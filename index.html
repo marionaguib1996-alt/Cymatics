@@ -416,7 +416,7 @@ input::placeholder{color:var(--text-dim)}
       <div class="logo-text">Cymatics</div>
       <div class="logo-sub">Music Academy</div>
     </div>
-    <span id="build-version" title="Build version — check this against what your developer tells you when reporting an issue, to confirm you're on the file they mean" style="font-size:10px;color:var(--text-muted);opacity:0.5;margin-left:8px;align-self:flex-end;padding-bottom:2px">v2026.07.13-349</span>
+    <span id="build-version" title="Build version — check this against what your developer tells you when reporting an issue, to confirm you're on the file they mean" style="font-size:10px;color:var(--text-muted);opacity:0.5;margin-left:8px;align-self:flex-end;padding-bottom:2px">v2026.07.13-350</span>
   </div>
   <div style="display:flex;align-items:center;gap:0">
     <div id="sync-health-badge" onclick="syncHealthClick()" title="Click to sync now" style="cursor:pointer;border-radius:6px;padding:6px 12px;font-size:13px;font-weight:600;margin-right:12px;display:inline-flex;align-items:center;gap:6px;background:var(--surface2,#242220);border:1px solid var(--border)">
@@ -734,6 +734,7 @@ input::placeholder{color:var(--text-dim)}
       </div>
       <div class="form-field"><label for="e-amount">Amount (EGP)</label><input id="e-amount" type="number" placeholder="0" min="0"></div>
     </div>
+    <label style="display:flex;align-items:center;gap:8px;font-size:13px;margin:4px 0 10px;cursor:pointer"><input id="e-recurring" type="checkbox" style="width:auto"> 🔁 Repeats every month (e.g. rent) — added again automatically at the start of each month</label>
     <button class="btn btn-gold" onclick="addExpense()">+ Add expense</button>
   </div>
   <div class="card">
@@ -803,8 +804,10 @@ input::placeholder{color:var(--text-dim)}
 <option value="">All Statuses</option>
 <option value="scheduled">Scheduled</option>
 <option value="attended">Attended</option>
-<option value="absent_paid">Absent &amp; Paid</option>
+<option value="absent_paid">Counted</option>
+<option value="exception">Not Counted (Exception)</option>
 <option value="absent_excused">Excused Absence</option>
+<option value="sickness">Sickness Excuse</option>
 <option value="teacher_absent">Teacher Absent</option>
 </select>
 <select id="lesson-archive-filter" onchange="renderLessons()">
@@ -992,6 +995,15 @@ input::placeholder{color:var(--text-dim)}
       <thead><tr><th>Student</th><th>Instrument</th><th>Teacher</th><th>Makeups Remaining</th><th>Days Remaining</th><th>Actions</th></tr></thead>
       <tbody id="report-makeups"></tbody>
     </table></div>
+  </div>
+
+  <div class="card" id="report-exceptions-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+      <div class="card-title" style="margin:0">⚠ Exceptions <span id="report-exceptions-count" class="badge badge-purple"></span></div>
+      <button class="btn btn-sm btn-gold" onclick="openAddManualException()">+ Add exception</button>
+    </div>
+    <div class="teacher-row-meta" style="margin:6px 0 10px">For the month selected above: lessons marked <b>Not Counted (Exception)</b> — the teacher is paid and the student still gets a make-up — plus any exception you add by hand.</div>
+    <div id="report-exceptions"></div>
   </div>
 
   <div class="report-section-header">📈 Trends</div>
@@ -1265,7 +1277,7 @@ input::placeholder{color:var(--text-dim)}
 
 
     <details id="cloud-repair-tools" style="margin-top:22px;border-top:1px solid var(--border);padding-top:14px">
-      <summary style="cursor:pointer;font-weight:600;padding:6px 0">🛠 Repair &amp; cleanup tools (19) — only when the Health Check points to one</summary>
+      <summary style="cursor:pointer;font-weight:600;padding:6px 0" onclick="setTimeout(renderPurgeTeacherChoices,0)">🛠 Repair &amp; cleanup tools (19) — only when the Health Check points to one</summary>
       <small style="display:block;margin:6px 0 4px;color:var(--text-muted)">One-off tools that fix a specific kind of data problem. Every one previews first and changes nothing until you confirm.</small>
     <div style="border-top:1px solid var(--border);margin:20px 0 16px;"></div>
     <div class="card-title" style="margin-bottom:10px">Clean Up Redundant Multi-Course Logins</div>
@@ -1303,9 +1315,14 @@ input::placeholder{color:var(--text-dim)}
     <div id="cloudclean-results" style="margin-top:14px"></div>
 
     <div style="border-top:1px solid var(--border);margin:20px 0 16px;"></div>
-    <div class="card-title" style="margin-bottom:10px">Clear Lesson Logs Before 18 Sep 2026</div>
+    <div class="card-title" style="margin-bottom:10px">Clear Lesson Logs</div>
+    <div class="form-grid">
+      <div class="form-field"><label for="purge-before">Clear logs dated before</label><input id="purge-before" type="date"></div>
+    </div>
+    <div style="margin:8px 0 4px;font-size:13px;font-weight:600">Teachers</div>
+    <div id="purge-teachers" style="display:flex;flex-wrap:wrap;gap:4px 14px;margin-bottom:10px"></div>
     <button class="btn" onclick="previewPurgeOldLogs()">🔍 Preview (changes nothing)</button>
-    <small style="display:block;margin-top:8px;color:var(--text-muted)">Permanently removes every lesson <b>log</b> dated before 18 Sep 2026 — from this device and from the cloud. <b>Lessons are not touched</b>, only the notes attached to them. These do <b>not</b> go to the Deletion Log and cannot be restored. Every other device drops its own copies automatically on its next load, and will never upload them again. Logs from 18 Sep onward are unaffected and stay restorable as normal.</small>
+    <small style="display:block;margin-top:8px;color:var(--text-muted)">Permanently removes the lesson <b>logs</b> of the teachers you tick, dated before the day you pick — from this device and from the cloud. <b>Lessons are not touched</b>, only the notes attached to them. These do <b>not</b> go to the Deletion Log and cannot be restored. Every device drops its own copies on its next load and never uploads them again, and those teachers can no longer log lessons before that day. (Logs before 18 Sep 2026 were already cleared for everyone.)</small>
     <div id="purgelogs-results" style="margin-top:14px"></div>
 
     <div style="border-top:1px solid var(--border);margin:20px 0 16px;"></div>
@@ -2766,6 +2783,28 @@ window.stampLastSync=stampLastSync;
 // back — which is exactly how deleted logs used to reappear.
 const LOG_PURGE_BEFORE='2026-09-18';
 
+// Mario (28 Nov 2026): "Clear Lesson Logs" now takes a date and teachers.
+// Each clear is a tombstone like the one above — {before, teachers} —
+// shared via app_meta (key log_purge_rules), so every device drops those
+// logs on load, never uploads them again, and logging stays closed for
+// those dates for those teachers. The 18 Sep rule above still applies to
+// everyone.
+function logPurgeRules(){ return Array.isArray(db.logPurgeRules) ? db.logPurgeRules : []; }
+function logCutoffFor(teacherName){
+  let c=LOG_PURGE_BEFORE;
+  const t=String(teacherName||'').trim().toLowerCase();
+  if(t) logPurgeRules().forEach(r=>{
+    if(r && /^\d{4}-\d{2}-\d{2}$/.test(String(r.before||'')) && (r.teachers||[]).map(x=>String(x).trim().toLowerCase()).includes(t) && r.before>c) c=r.before;
+  });
+  return c;
+}
+function logTeacherOf(log){
+  if(!log) return '';
+  if(log.teacherName) return log.teacherName;
+  const l=(db.lessons||[]).find(x=>String(x.id)===String(log.lessonId));
+  return (l && logMatchesLessonStudent(log, l)) ? (l.teacher||'') : '';
+}
+
 // Does this log belong to this lesson's student? Lesson ids were renumbered
 // when the cloud was rebuilt, so a log can point at a lesson that now
 // belongs to someone else. Anything inherited from the lesson — teacher,
@@ -2818,7 +2857,7 @@ function logEffectiveDate(log){
 // would be guessing.
 function logIsBeforeCutoff(log){
   const d=logEffectiveDate(log);
-  return !!d && d<LOG_PURGE_BEFORE;
+  return !!d && d<logCutoffFor(logTeacherOf(log));
 }
 
 // Drops logs dated before the cut-off from THIS device — the logs
@@ -2838,7 +2877,7 @@ function purgeOldLessonLogsLocally(){
       try{
         const body=JSON.parse(item.body||'null');
         const rows=Array.isArray(body)?body:[body];
-        const old=rows.some(r=>r && r.lesson_date && String(r.lesson_date)<LOG_PURGE_BEFORE);
+        const old=rows.some(r=>r && r.lesson_date && String(r.lesson_date)<logCutoffFor(r.teacher_id));
         if(old){ dequeued++; return false; }
       }catch(_){}
       return true;
@@ -2849,41 +2888,78 @@ function purgeOldLessonLogsLocally(){
   return {removed, dequeued};
 }
 
+function renderPurgeTeacherChoices(){
+  const host=document.getElementById('purge-teachers'); if(!host) return;
+  const ticked=new Set([...host.querySelectorAll('input:checked')].map(b=>b.value));
+  const names=(db.teacherProfiles||[]).filter(t=>(t.status||'active')!=='archived').map(t=>t.name).filter(Boolean).sort();
+  host.innerHTML=names.length
+    ? `<label style="display:flex;align-items:center;gap:6px;font-weight:600;cursor:pointer"><input type="checkbox" style="width:auto" onchange="document.querySelectorAll('#purge-teachers .purge-t').forEach(b=>b.checked=this.checked)"> All</label>`
+      + names.map(n=>`<label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" class="purge-t" style="width:auto" value="${escapeAttr(n)}" ${ticked.has(n)?'checked':''}> ${escapeHtml(n)}</label>`).join('')
+    : '<span style="color:var(--text-muted)">No teachers.</span>';
+}
+function purgeSelection(){
+  const before=String(document.getElementById('purge-before')?.value||'');
+  const teachers=[...document.querySelectorAll('#purge-teachers .purge-t')].filter(b=>b.checked).map(b=>b.value);
+  return {before, teachers};
+}
+function logsMatchingPurge(sel){
+  const set=new Set(sel.teachers.map(t=>String(t).trim().toLowerCase()));
+  return (db.lessonLogs||[]).filter(l=>{
+    const d=logEffectiveDate(l);
+    return d && d<sel.before && set.has(String(logTeacherOf(l)).trim().toLowerCase());
+  });
+}
 async function previewPurgeOldLogs(){
   const el=document.getElementById('purgelogs-results');
   if(!el) return;
-  const localOld=(db.lessonLogs||[]).filter(logIsBeforeCutoff).length;
+  if(!document.querySelector('#purge-teachers input')) renderPurgeTeacherChoices();
+  const sel=purgeSelection();
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(sel.before) || !sel.teachers.length){
+    el.innerHTML='<div style="color:var(--text-muted)">Pick a date and at least one teacher first.</div>'; return;
+  }
+  const localOld=logsMatchingPurge(sel).length;
   let cloudOld='?';
   try{
     if(window.supabaseClientV1){
       const {count,error}=await window.supabaseClientV1.from('lesson_updates')
-        .select('id',{count:'exact',head:true}).lt('lesson_date', LOG_PURGE_BEFORE);
+        .select('id',{count:'exact',head:true}).lt('lesson_date', sel.before).in('teacher_id', sel.teachers);
       if(!error) cloudOld=count;
     }
   }catch(_){}
   el.innerHTML=`<div style="padding:10px;border:1px solid var(--border);border-radius:6px;font-size:13px;line-height:1.9">
-      <div><b>${localOld}</b> old log(s) on this device</div>
-      <div><b>${cloudOld}</b> old log(s) in the cloud</div>
+      <div><b>${escapeHtml(sel.teachers.join(', '))}</b> — logs before <b>${escapeHtml(formatDateDMY(sel.before))}</b></div>
+      <div><b>${localOld}</b> log(s) on this device</div>
+      <div><b>${cloudOld}</b> log(s) in the cloud</div>
       <div style="color:var(--text-muted)">Lessons stay exactly as they are.</div>
-      <button class="btn btn-danger" style="margin-top:8px" onclick="applyPurgeOldLogs()">Permanently clear logs before 18 Sep</button>
+      <button class="btn btn-danger" style="margin-top:8px" onclick="applyPurgeOldLogs()">Permanently clear these logs</button>
     </div>`;
 }
 
 async function applyPurgeOldLogs(){
-  if(!confirm('Permanently delete every lesson log dated before 18 Sep 2026?\n\n'+
+  const sel=purgeSelection();
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(sel.before) || !sel.teachers.length){ showToast('Pick a date and at least one teacher.'); return; }
+  if(!confirm('Permanently delete the lesson logs of '+sel.teachers.join(', ')+' dated before '+formatDateDMY(sel.before)+'?\n\n'+
               'Only the logs — no lesson is touched.\n'+
               'This does NOT go to the Deletion Log and cannot be undone.')) return;
-  const local=purgeOldLessonLogsLocally();
+  db.logPurgeRules=logPurgeRules().concat([{before:sel.before, teachers:sel.teachers, at:new Date().toISOString()}]);
+  save();
   let cloudMsg='';
   try{
     if(window.supabaseClientV1){
-      // By DATE, not by id — ids were never reliable for these logs, and
-      // deleting by a local id is how the earlier merge hit "invalid bigint".
-      const {error}=await window.supabaseClientV1.from('lesson_updates')
-        .delete().lt('lesson_date', LOG_PURGE_BEFORE);
-      cloudMsg = error ? ' — cloud delete FAILED: '+error.message : ' and cleared from the cloud';
+      const {error:mErr}=await window.supabaseClientV1.from('app_meta').upsert([
+        {key:'log_purge_rules', value:'', value_string:JSON.stringify(db.logPurgeRules), updated_at:new Date().toISOString()}], {onConflict:'key'});
+      if(mErr) cloudMsg=' — the rule did NOT reach the cloud: '+mErr.message;
     }
-  }catch(e){ cloudMsg=' — cloud delete FAILED: '+e.message; }
+  }catch(e){ cloudMsg=' — the rule did NOT reach the cloud: '+e.message; }
+  const local=purgeOldLessonLogsLocally();
+  try{
+    if(window.supabaseClientV1){
+      // By DATE and teacher, not by id — ids were never reliable for logs.
+      const {error}=await window.supabaseClientV1.from('lesson_updates')
+        .delete().lt('lesson_date', sel.before).in('teacher_id', sel.teachers);
+      cloudMsg += error ? ' — cloud delete FAILED: '+error.message : ' and cleared from the cloud';
+    }
+  }catch(e){ cloudMsg+=' — cloud delete FAILED: '+e.message; }
   ['renderTeacherWorkspace','renderReports','renderDatabase']
     .forEach(fn=>{ if(typeof window[fn]==='function'){ try{ window[fn](); }catch(_){} } });
   showToast(local.removed+' old log(s) removed from this device'+cloudMsg);
@@ -5143,21 +5219,85 @@ function addExpense(){
   const cat=document.getElementById('e-cat').value;
   const amount=parseInt(document.getElementById('e-amount').value)||0;
   if(!desc||!amount){alert('Please fill in description and amount');return;}
+  const recurring=!!document.getElementById('e-recurring')?.checked;
   const expense={id:Date.now(),desc,cat,amount,month:currentMonth()};
+  if(recurring) expense.recurring=true;
   db.expenses.push(expense);
   save();
   document.getElementById('e-desc').value='';
   document.getElementById('e-amount').value='';
+  if(document.getElementById('e-recurring')) document.getElementById('e-recurring').checked=false;
   renderExpenses();renderOverview();
   if(typeof syncExpenseToSupabase==='function') syncExpenseToSupabase(expense);
 }
+// ── RECURRING EXPENSES (Mario, 28 Nov 2026) ──────────────────────────────
+// "Repeats every month" (rent…): each month gets its own copy, added
+// automatically after an admin cloud load, from the LATEST month in the
+// chain — so editing this month's amount carries into next month. Copies
+// point back at the first one (recurringFrom). Stopping it on the latest
+// month stops new copies; past months are never touched. Never creates a
+// month in the future. Cloud: expenses.recurring / expenses.recurring_from.
+function expenseRoot(e){ return (e && e.recurringFrom!=null && e.recurringFrom!=='') ? String(e.recurringFrom) : String(e && e.id); }
+function expenseChain(e){
+  const root=expenseRoot(e);
+  return (db.expenses||[]).filter(x=>(x.status_record||'active')!=='archived' && expenseRoot(x)===root);
+}
+function latestInChain(e){
+  return expenseChain(e).sort((a,b)=>String(b.month||'').localeCompare(String(a.month||'')))[0] || e;
+}
+function isRecurringChainActive(e){ const l=latestInChain(e); return !!(l && l.recurring); }
+function nextMonthKey(m){
+  const [y,mo]=String(m).split('-').map(Number); const d=new Date(y, mo, 1);
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+}
+function ensureRecurringExpenses(){
+  const today=(typeof getLocalTodayKey==='function') ? getLocalTodayKey() : new Date().toISOString().slice(0,10);
+  const thisMonth=today.slice(0,7);
+  const roots=new Set((db.expenses||[]).filter(e=>(e.status_record||'active')!=='archived' && (e.recurring || e.recurringFrom!=null)).map(expenseRoot));
+  const made=[];
+  roots.forEach(root=>{
+    const any=(db.expenses||[]).find(x=>expenseRoot(x)===root);
+    const last=latestInChain(any);
+    if(!last || !last.recurring || !/^\d{4}-\d{2}$/.test(String(last.month||''))) return;
+    let m=nextMonthKey(last.month), guard=0;
+    while(m<=thisMonth && guard++<24){
+      const mm=m;
+      if(!expenseChain(last).some(x=>x.month===mm)){
+        const copy={id:Date.now()+made.length+1, desc:last.desc, cat:last.cat, amount:last.amount, month:mm, recurring:true, recurringFrom:root};
+        db.expenses.push(copy); made.push(copy);
+      }
+      m=nextMonthKey(m);
+    }
+  });
+  if(made.length){
+    save();
+    made.forEach(c=>{ if(typeof syncExpenseToSupabase==='function') syncExpenseToSupabase(c); });
+    if(typeof renderExpenses==='function' && document.getElementById('expenses-tbody')){ try{ renderExpenses(); }catch(_){} }
+  }
+  return made.length;
+}
+function toggleExpenseRecurring(id){
+  const e=(db.expenses||[]).find(x=>String(x.id)===String(id)); if(!e) return;
+  const last=latestInChain(e);
+  const on=!isRecurringChainActive(e);
+  if(!on && !confirm('Stop repeating "'+(e.desc||'')+'"? Months already added stay; no new month is added.')) return;
+  last.recurring=on;
+  if(on && last.recurringFrom==null && String(last.id)!==expenseRoot(e)) last.recurringFrom=expenseRoot(e);
+  save();
+  if(typeof syncExpenseUpdateToSupabase==='function') syncExpenseUpdateToSupabase(last);
+  if(on) ensureRecurringExpenses();
+  renderExpenses();
+  showToast(on ? 'Repeats every month ✓' : 'Stopped repeating.');
+}
+
 function renderExpenses(){
   const month=currentMonth();
   const list=db.expenses.filter(e=>e.month===month && (e.status_record||'active')!=='archived');
   const tb=document.getElementById('expenses-tbody');
   if(!list.length){tb.innerHTML='<tr><td colspan="4"><div class="empty"><div class="empty-icon">🧾</div><div class="empty-text">No expenses recorded for this month.</div></div></td></tr>';}
   else{tb.innerHTML=list.map(e=>`<tr>
-    <td>${escapeHtml(e.desc)}</td>
+    <td>${escapeHtml(e.desc)}${isRecurringChainActive(e)?' <span class="badge badge-purple" title="Added again automatically every month">🔁 Monthly</span>':''}
+      ${(e.recurring || e.recurringFrom!=null) ? `<div><a href="#" style="font-size:11px" onclick="event.preventDefault();toggleExpenseRecurring(${e.id})">${isRecurringChainActive(e)?'Stop repeating':'Repeat every month'}</a></div>`:`<div><a href="#" style="font-size:11px;color:var(--text-muted)" onclick="event.preventDefault();toggleExpenseRecurring(${e.id})">Repeat every month</a></div>`}</td>
     <td><span class="badge badge-blue">${escapeHtml(e.cat)}</span></td>
     <td style="font-weight:600">${egp(e.amount)}</td>
     <td><button class="btn btn-sm" onclick="editExpense(${e.id})">Edit</button> ${(e.status_record||"active")==="archived"?`<button class="btn btn-sm btn-gold" onclick="restoreExpense(${e.id})">Restore</button>`:`<button class="btn btn-sm btn-danger" onclick="archiveExpense(${e.id})">Archive</button>`}</td>
@@ -5674,6 +5814,100 @@ async function startNewPolicy(){
   }
   closeModal(); renderPolicyCard();
   showToast('New policy from '+policyMonthLabel(from)+' — renewing students will show up to send it to.');
+}
+
+// ── EXCEPTIONS (Mario, 28 Nov 2026) ─────────────────────────────────────
+// Counted in Reports per month: lessons marked Not Counted (Exception)
+// plus exceptions added by hand (anything else the academy waived). Manual
+// ones live in db.exceptions ↔ cloud table `exceptions`.
+function exceptionsList(){ db.exceptions=db.exceptions||[]; return db.exceptions; }
+function exceptionsForMonth(month){
+  const fromLessons=(db.lessons||[]).filter(l=>isExceptionLesson(l) && String(l.date||'').slice(0,7)===month)
+    .map(l=>({kind:'lesson', id:l.id, date:l.date||'', student:l.student||'', teacher:l.teacher||'', note:l.notes||''}));
+  const manual=exceptionsList().filter(e=>String(e.date||'').slice(0,7)===month)
+    .map(e=>({kind:'manual', id:e.id, date:e.date||'', student:e.studentName||'', teacher:e.teacher||'', note:e.note||''}));
+  return fromLessons.concat(manual).sort((a,b)=>String(a.date).localeCompare(String(b.date)) || a.student.localeCompare(b.student));
+}
+function renderExceptionsReport(month){
+  const host=document.getElementById('report-exceptions'); if(!host) return;
+  const rows=exceptionsForMonth(month||currentMonth());
+  const cnt=document.getElementById('report-exceptions-count'); if(cnt) cnt.textContent=String(rows.length);
+  if(!rows.length){ host.innerHTML='<div style="color:var(--text-muted)">No exceptions this month.</div>'; return; }
+  const byTeacher={};
+  rows.forEach(r=>{ const k=r.teacher||'—'; byTeacher[k]=(byTeacher[k]||0)+1; });
+  const chips=Object.keys(byTeacher).sort().map(t=>`<span class="badge badge-blue">${escapeHtml(t)}: ${byTeacher[t]}</span>`).join(' ');
+  host.innerHTML=`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">${chips}</div>
+    <div class="table-wrap"><table><thead><tr><th>Date</th><th>Student</th><th>Teacher</th><th>Type</th><th>Note</th><th></th></tr></thead><tbody>${rows.map(r=>`<tr>
+      <td>${escapeHtml(formatDateDMY(r.date))}</td><td>${escapeHtml(r.student)}</td><td>${escapeHtml(r.teacher)}</td>
+      <td>${r.kind==='lesson'?'<span class="badge badge-purple">Lesson</span>':'<span class="badge badge-amber">Added</span>'}</td>
+      <td>${escapeHtml(r.note)}</td>
+      <td>${r.kind==='lesson'?`<button class="btn btn-sm" onclick="editLesson(${Number(r.id)})">Open</button>`:`<button class="btn btn-sm btn-danger" onclick="deleteManualException('${jsString(String(r.id))}')">Delete</button>`}</td>
+    </tr>`).join('')}</tbody></table></div>`;
+}
+function openAddManualException(){
+  const today=(typeof getLocalTodayKey==='function') ? getLocalTodayKey() : new Date().toISOString().slice(0,10);
+  const studs=(db.students||[]).filter(x=>(x.status||'active')!=='archived').sort((a,b)=>String(a.name||'').localeCompare(String(b.name||'')));
+  const teachers=(db.teacherProfiles||[]).filter(t=>(t.status||'active')!=='archived').map(t=>t.name);
+  openModal('Add exception', `
+    <div class="form-field wide"><label for="mx-student">Student</label>
+      <input id="mx-search" placeholder="Search…" oninput="filterManualExceptionStudents()" style="margin-bottom:6px">
+      <select id="mx-student" onchange="onManualExceptionStudent()"><option value="">— pick a student —</option>${studs.map(x=>`<option value="${escapeAttr(String(x.id))}" data-teacher="${escapeAttr(x.teacher||'')}">${escapeHtml(x.name||'?')}${x.instrument?' — '+escapeHtml(x.instrument):''}</option>`).join('')}</select></div>
+    <div class="form-field wide"><label for="mx-teacher">Teacher</label><select id="mx-teacher"><option value="">—</option>${teachers.map(t=>`<option>${escapeHtml(t)}</option>`).join('')}</select></div>
+    <div class="form-field wide"><label for="mx-date">Date</label><input id="mx-date" type="date" value="${today}"></div>
+    <div class="form-field wide"><label for="mx-note">What was the exception?</label><input id="mx-note" placeholder="e.g. late cancellation forgiven"></div>
+    <div style="text-align:right;margin-top:10px"><button class="btn btn-gold" onclick="saveManualException()">Add exception</button></div>`);
+}
+function filterManualExceptionStudents(){
+  const q=String(document.getElementById('mx-search')?.value||'').trim().toLowerCase();
+  const sel=document.getElementById('mx-student'); if(!sel) return;
+  [...sel.options].forEach((o,i)=>{ if(i===0) return; o.hidden=!!q && !o.textContent.toLowerCase().includes(q); });
+  const first=[...sel.options].find((o,i)=>i>0 && !o.hidden);
+  if(q && first){ sel.value=first.value; onManualExceptionStudent(); }
+}
+function onManualExceptionStudent(){
+  const sel=document.getElementById('mx-student'); const t=document.getElementById('mx-teacher');
+  const opt=sel && sel.options[sel.selectedIndex];
+  if(opt && t && opt.dataset.teacher) t.value=opt.dataset.teacher;
+}
+function saveManualException(){
+  const sid=String(document.getElementById('mx-student')?.value||'');
+  const st=(db.students||[]).find(x=>String(x.id)===sid);
+  const date=String(document.getElementById('mx-date')?.value||'');
+  if(!st){ showToast('Pick a student.'); return; }
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){ showToast('Pick a date.'); return; }
+  const ex={id:'ex_'+Date.now(), date, studentId:st.id, studentName:st.name||'',
+    teacher:String(document.getElementById('mx-teacher')?.value||st.teacher||''),
+    note:String(document.getElementById('mx-note')?.value||'').trim(), createdAt:new Date().toISOString()};
+  exceptionsList().push(ex);
+  save(); syncExceptionToSupabase(ex);
+  closeModal(); renderExceptionsReport(currentMonth());
+  showToast('Exception added.');
+}
+function deleteManualException(id){
+  const ex=exceptionsList().find(e=>String(e.id)===String(id)); if(!ex) return;
+  if(!confirm('Delete this exception ('+(ex.studentName||'')+', '+formatDateDMY(ex.date)+')?')) return;
+  if(typeof logRecordDeletion==='function') logRecordDeletion('exception', ex, 'Deleted from Reports');
+  db.exceptions=exceptionsList().filter(e=>String(e.id)!==String(id));
+  save(); deleteExceptionFromSupabase(id); renderExceptionsReport(currentMonth());
+}
+async function syncExceptionToSupabase(ex){
+  try{
+    if(!window.supabaseClientV1 || !ex) return;
+    if(typeof window.__noteOwnWrite==='function') window.__noteOwnWrite();
+    const {error}=await window.supabaseClientV1.from('exceptions').upsert({
+      id:String(ex.id), exception_date:ex.date||null, student_id:ex.studentId!=null?String(ex.studentId):null,
+      student_name:ex.studentName||'', teacher:ex.teacher||'', note:ex.note||'',
+      created_at:ex.createdAt||new Date().toISOString()
+    }, {onConflict:'id'});
+    if(error && typeof noteNotSaved==='function') noteNotSaved('exceptions', error.message);
+  }catch(err){ console.warn('Exception sync failed:', err.message); }
+}
+async function deleteExceptionFromSupabase(id){
+  try{
+    if(!window.supabaseClientV1 || id==null) return;
+    const {error}=await window.supabaseClientV1.from('exceptions').delete().eq('id', String(id));
+    if(error) console.warn('Exception delete failed:', error.message);
+  }catch(err){ console.warn('Exception delete failed:', err.message); }
 }
 
 // ── EVENTS (Mario, 6 Nov 2026) ─────────────────────────────────────────
@@ -6781,7 +7015,7 @@ function excusedMakeupsLeft(student){
   if(!student) return 0;
   return (db.lessons||[]).filter(l=>
     (l.status_record||'active')!=='archived' &&
-    l.status==='absent_excused' &&
+    (l.status==='absent_excused' || (l.status==='absent_paid' && l.excuseType==='exception')) &&
     typeof isMakeupOwed==='function' && isMakeupOwed(l) &&
     lessonBelongsToStudent(l, student)
   ).length;
@@ -7161,7 +7395,12 @@ function addLesson(studentId){
  const s=db.students.find(x=>x.id==studentId);
  if(!s) return;
  const date=dmyToIso(document.getElementById('lesson_date_'+studentId).value);
+ // A choice: a status, or 'exception' / 'sickness' (see STATUS_CHOICES).
  const status=document.getElementById('lesson_status_'+studentId).value;
+ if(status==='sickness'){
+   const used=sicknessUsedInMonth(s, String(date||'').slice(0,7), null);
+   if(used){ alert(sicknessBlockedMessage(s, used)); return; }
+ }
 
  // v155 fix (item 4): if this student already has a SCHEDULED lesson on
  // this exact date — e.g. auto-scheduled when they were added, or from a
@@ -7198,7 +7437,8 @@ function createLoggedLesson(s, date, status){
  });
 }
 
-function finishAddLesson(s, date, status, res){
+function finishAddLesson(s, date, statusChoice, res){
+ const {status, excuseType}=choiceToStatus(statusChoice);
  db.lessons.push({
    id:Date.now(),
    studentId:s.id,
@@ -7208,6 +7448,7 @@ function finishAddLesson(s, date, status, res){
    date:date,
    time:s.lessonTime||'',
    status:status,
+   excuseType: excuseType || undefined,
    month:String(date||'').slice(0,7) || currentMonth(),
    extraCharge: res.charge>0 ? res.charge : undefined,
    unpaid: res.charge>0 ? !res.paid : undefined
@@ -7253,7 +7494,7 @@ function finishAddLesson(s, date, status, res){
    neighbour.isDoubleSession=true;
    neighbour.isExtendedDuration=true;   // occupies 90 minutes everywhere
    neighbour.timeOverridden=true;
-   if(lesson.status==='attended' || lesson.status==='absent_paid') neighbour.status=lesson.status;
+   if(lesson.status==='attended' || lesson.status==='absent_paid'){ neighbour.status=lesson.status; neighbour.excuseType=lesson.excuseType||null; }
    // Carry the charge across so the money follows the surviving lesson.
    if(lesson.extraCharge!=null){ neighbour.extraCharge=lesson.extraCharge; neighbour.unpaid=lesson.unpaid; }
    // One session, one log: drop the one just created for the absorbed half.
@@ -7309,7 +7550,8 @@ function resolveLessonLogCollision(existingLessonId, studentId, status, choice){
     markLessonAttended(existingLessonId);
     return;
   }
-  l.status=status;
+  const picked=choiceToStatus(status);
+  l.status=picked.status; l.excuseType=picked.excuseType||null;
   save();
   renderLessons();
   renderTeachers();
@@ -7384,11 +7626,7 @@ logger.innerHTML=lessonStudents.map(s=>`
     <td><div style="display:flex;gap:4px"><input type="text" placeholder="dd/mm/yyyy" maxlength="10" oninput="maskDateInput(this)" id="lesson_date_${s.id}" value="${isoToDmy(new Date().toISOString().slice(0,10))}"><button type="button" class="btn btn-sm" onclick="openDatePicker('lesson_date_${s.id}')">📅</button></div></td>
     <td>
       <select id="lesson_status_${s.id}">
-       <option value="scheduled">Scheduled</option>
-       <option value="attended">Attended</option>
-       <option value="absent_paid">Absent &amp; Paid</option>
-       <option value="absent_excused">Excused Absence</option>
-              <option value="teacher_absent">Teacher Absent</option>
+       ${STATUS_CHOICES.map(st=>`<option value="${st}">${escapeHtml(STATUS_LABELS[st])}</option>`).join('')}
       </select>
     </td>
     <td><button class="btn btn-gold btn-sm" onclick="addLesson(${s.id})">Log</button></td>
@@ -7431,7 +7669,7 @@ list=list.filter(l=>{
     (!fd||lessonWeekday===fd)&&
     (!ft||(l.teacher||'').toLowerCase()===ft)&&
     (!fi||(l.instrument||'').toLowerCase()===fi)&&
-    (!fst||l.status===fst);
+    (!fst||lessonStatusChoice(l)===fst);
 });
 const sort=(document.getElementById('sort-lessons')||{}).value||'date_asc';
 list.sort((a,b)=>{
@@ -7451,7 +7689,7 @@ if(archiveView==='archived') all=all.filter(l=>(l.status_record||'active')==='ar
 const sum=document.getElementById('lesson-summary');
 if(sum){sum.innerHTML=`<div class="metric"><div class="metric-label">Lessons</div><div class="metric-value">${all.length}</div></div>
 <div class="metric green"><div class="metric-label">Attended</div><div class="metric-value green">${all.filter(x=>x.status==='attended').length}</div></div>
-<div class="metric red"><div class="metric-label">Absent &amp; Paid</div><div class="metric-value red">${all.filter(x=>x.status==='absent_paid').length}</div></div>
+<div class="metric red"><div class="metric-label">Counted</div><div class="metric-value red">${all.filter(x=>x.status==='absent_paid').length}</div></div>
 <div class="metric amber"><div class="metric-label">Excused</div><div class="metric-value amber">${all.filter(x=>x.status==='absent_excused').length}</div></div>
 <div class="metric red"><div class="metric-label">Makeups Owed</div><div class="metric-value red">${all.filter(l=>isMakeupOwed(l)).length}</div></div>
 <div class="metric" title="Trial lessons in the week shown below (Friday to Thursday)"><div class="metric-label">Trials</div><div class="metric-value">${all.filter(l=>isTrialLessonRecord(l)).length}</div></div>`;}
@@ -7493,10 +7731,11 @@ if(sum){sum.innerHTML=`<div class="metric"><div class="metric-label">Lessons</di
     <td><span class="badge ${
       attendedUnpaid?'badge-amber':
       l.status==='attended'?'badge-green':
+      lessonStatusChoice(l)==='exception'?'badge-purple':
       l.status==='absent_paid'?'badge-red':
       l.status==='absent_excused'?'badge-amber':
       l.status==='scheduled'?'badge-blue':'badge-red'
-    }">${attendedUnpaid?'Attended (Unpaid)':escapeHtml(STATUS_LABELS[l.status]||l.status)}</span>
+    }">${attendedUnpaid?'Attended (Unpaid)':escapeHtml(lessonStatusLabel(l))}</span>
     ${l.notes ? '<br><span class="badge badge-purple" style="margin-top:3px" title="'+escapeAttr(l.notes)+'">📝 Notes</span>' : ''}
     ${owed ? (linkedMakeup ? '<br><span class="badge badge-blue" style="margin-top:3px">Makeup Booked</span>' : '<br><span class="badge badge-red" style="margin-top:3px">Makeup Owed</span>') : ''}
     ${(!owed && l.makeupResolved) ? '<br><span class="badge badge-green" style="margin-top:3px">Made Up ✓</span>' : ''}
@@ -7626,7 +7865,47 @@ function getLessonTimeOptions(teacherName, dayName, currentTime, date, excludeLe
   }).join('');
 }
 
-const STATUS_LABELS={attended:'Attended',absent_paid:'Absent & Paid',absent_excused:'Excused Absence',teacher_absent:'Teacher Absent',scheduled:'Scheduled'};
+const STATUS_LABELS={attended:'Attended',absent_paid:'Counted',absent_excused:'Excused Absence',teacher_absent:'Teacher Absent',scheduled:'Scheduled',
+  exception:'Not Counted (Exception)', sickness:'Sickness Excuse'};
+// Mario (28 Nov 2026). Two new choices, stored as a TYPE on an existing
+// status so every payroll / make-up rule keeps working unchanged:
+//   Not Counted (Exception) = Counted (absent_paid — the teacher is paid)
+//                             + excuseType 'exception' → the student is
+//                             ALSO owed a make-up. Counted in Reports.
+//   Sickness Excuse         = Excused Absence (absent_excused — a make-up
+//                             owed, the teacher not paid) + excuseType
+//                             'sickness'. Once per month per student.
+// Students and teachers see both as an excused absence. The type is the
+// cloud column lessons.excuse_type.
+const STATUS_CHOICES=['scheduled','attended','absent_paid','exception','absent_excused','sickness','teacher_absent'];
+function lessonStatusChoice(l){
+  if(!l) return 'scheduled';
+  if(l.status==='absent_paid' && l.excuseType==='exception') return 'exception';
+  if(l.status==='absent_excused' && l.excuseType==='sickness') return 'sickness';
+  return l.status||'scheduled';
+}
+function choiceToStatus(choice){
+  if(choice==='exception') return {status:'absent_paid', excuseType:'exception'};
+  if(choice==='sickness') return {status:'absent_excused', excuseType:'sickness'};
+  return {status:choice||'scheduled', excuseType:null};
+}
+function lessonStatusLabel(l){ const c=lessonStatusChoice(l); return STATUS_LABELS[c]||c; }
+function isExceptionLesson(l){ return !!(l && l.status==='absent_paid' && l.excuseType==='exception' && (l.status_record||'active')!=='archived'); }
+// The sickness excuse already used this calendar month by this student
+// (any of their courses), other than lesson `exceptId`. Null when free.
+function sicknessUsedInMonth(student, month, exceptId){
+  if(!student || !month) return null;
+  const people=[student].concat(typeof getLinkedCourses==='function' ? getLinkedCourses(student) : []);
+  return (db.lessons||[]).find(l=>
+    String(l.id)!==String(exceptId) && (l.status_record||'active')!=='archived' &&
+    l.status==='absent_excused' && l.excuseType==='sickness' &&
+    String(l.date||'').slice(0,7)===month &&
+    people.some(p=>lessonBelongsToStudent(l, p))
+  ) || null;
+}
+function sicknessBlockedMessage(student, used){
+  return (student && student.name || 'This student')+' already used the sickness excuse this month ('+formatDateDMY(used.date)+').\n\nIt can be used once per month — mark this one as Excused Absence or another status instead.';
+}
 
 function editLesson(id){
  const l=db.lessons.find(x=>x.id===id);
@@ -7670,7 +7949,7 @@ function editLesson(id){
        })()}
      </select></div>
      <div class="form-field"><label for="el-status">Status</label><select id="el-status">
-       ${VALID_STATUSES.map(st=>`<option value="${st}" ${st===l.status?'selected':''}>${escapeHtml(STATUS_LABELS[st]||st)}</option>`).join('')}
+       ${STATUS_CHOICES.map(st=>`<option value="${st}" ${st===lessonStatusChoice(l)?'selected':''}>${escapeHtml(STATUS_LABELS[st]||st)}</option>`).join('')}
      </select></div>
      <div class="form-field" style="display:flex;align-items:flex-end;padding-bottom:8px">
        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:normal">
@@ -7694,13 +7973,13 @@ function editLesson(id){
      This is a <b>double session</b> — 90 minutes, covering ${Number(l.makeupCreditsDue)||1} make-up${(Number(l.makeupCreditsDue)||1)===1?'':'s'}.
      ${(l.status==='attended'||l.status==='absent_paid') ? 'It has been attended, so the credit was used — undoing gives it back.' : 'Not attended yet, so no credit has been used.'}
    </div>
-   <div class="form-field wide" style="margin-bottom:10px"><label for="el-double-split">When marked Absent &amp; Paid</label>
+   <div class="form-field wide" style="margin-bottom:10px"><label for="el-double-split">When marked Counted</label>
      <select id="el-double-split">
-       <option value="both">Both sessions absent &amp; paid (teacher paid for 2)</option>
-       <option value="one_makeup">1 absent &amp; paid + 1 make-up owed (teacher paid for 1)</option>
-       <option value="one_attended">1 attended + 1 absent &amp; paid (teacher paid for 2)</option>
+       <option value="both">Both sessions counted (teacher paid for 2)</option>
+       <option value="one_makeup">1 counted + 1 make-up owed (teacher paid for 1)</option>
+       <option value="one_attended">1 attended + 1 counted (teacher paid for 2)</option>
      </select>
-     <small style="color:var(--text-muted);display:block;margin-top:2px">Used only when the status above is Absent &amp; Paid. The last two split it into two 45-minute sessions.</small></div>
+     <small style="color:var(--text-muted);display:block;margin-top:2px">Used only when the status above is Counted. The last two split it into two 45-minute sessions.</small></div>
    <button class="btn" style="width:100%" onclick="undoDoubleSession('${escapeAttr(String(l.id))}')">
      ↩ Make it a single session again<div style="font-size:11px;opacity:0.75;font-weight:400">Returns the make-up credit and keeps the lesson where it is</div>
    </button>` : ''}
@@ -7750,8 +8029,15 @@ function saveEditLesson(id){
    : (timeEl?.value||'');
  const t=document.getElementById('el-teacher')?.value||'';
  const i=document.getElementById('el-instrument')?.value||'';
- const s=document.getElementById('el-status')?.value||l.status;
+ const statusChoice=document.getElementById('el-status')?.value||lessonStatusChoice(l);
+ const {status:s, excuseType}=choiceToStatus(statusChoice);
  const prevStatus=l.status;
+ if(statusChoice==='sickness' && lessonStatusChoice(l)!=='sickness'){
+   const who=(db.students||[]).find(st=>lessonBelongsToStudent(l, st));
+   const d0=dmyToIso(document.getElementById('el-date')?.value||'')||l.date;
+   const used=sicknessUsedInMonth(who, String(d0||'').slice(0,7), l.id);
+   if(used){ alert(sicknessBlockedMessage(who, used)); return; }
+ }
  let unpaid=!!document.getElementById('el-unpaid')?.checked;
  const payrollAmountRaw=document.getElementById('el-payroll-amount')?.value;
  const customPayrollAmount=(payrollAmountRaw==null||payrollAmountRaw==='')?null:Number(payrollAmountRaw);
@@ -7765,7 +8051,7 @@ function saveEditLesson(id){
  // identical, and without this the repair would helpfully undo exactly
  // the change that was just made on purpose.
  const timeWasChangedByHand = (l.time !== tm);
- l.date=d; l.time=tm; l.teacher=t; l.instrument=i; l.status=s; l.customPayrollAmount=customPayrollAmount; l.notes=notes; l.notesShowToTeacher=notesShowToTeacher;
+ l.date=d; l.time=tm; l.teacher=t; l.instrument=i; l.status=s; l.excuseType=excuseType||null; l.customPayrollAmount=customPayrollAmount; l.notes=notes; l.notesShowToTeacher=notesShowToTeacher;
  if(timeWasChangedByHand) l.timeOverridden=true;
  l.month=String(d||'').slice(0,7) || l.month;
  // Newly marking this lesson attended (and not manually flagged unpaid):
@@ -7870,7 +8156,7 @@ function showHistory(studentId){
  const refunds=(db.refunds||[]).filter(r=>r.studentId===studentId);
  const totalRefunded=refunds.reduce((a,r)=>a+Number(r.amount||0),0);
  document.getElementById('history-title').textContent=student.name+' - '+(student.instrument||'');
- document.getElementById('history-content').innerHTML=lessons.map(l=>'<div>'+l.date+' - '+(STATUS_LABELS[l.status]||l.status)+'</div>').join('')+
+ document.getElementById('history-content').innerHTML=lessons.map(l=>'<div>'+l.date+' - '+lessonStatusLabel(l)+'</div>').join('')+
  '<hr><b>Attended:</b> '+attended+'<br><b>Absent Paid:</b> '+absentPaid+'<br><b>Teacher Absent:</b> '+teacherAbsent+'<br><b>Makeups Owed:</b> '+makeupsOwed+
  (refunds.length ? '<hr><b>Refunds:</b> '+egp(totalRefunded)+' total<br>'+refunds.map(r=>escapeHtml(formatDateDMY(r.date))+' — '+egp(r.amount)+(r.reason?' ('+escapeHtml(r.reason)+')':'')).join('<br>') : '');
  document.getElementById('history-modal').style.display='block';
@@ -8182,6 +8468,7 @@ function restoreStudent(id){
 
 function renderReports(){
  const month=currentMonth();
+ try{ renderExceptionsReport(month); }catch(_){}
 
  const rt=document.getElementById('report-teachers');
  if(rt){
@@ -9176,7 +9463,8 @@ const DELETABLE_RECORD_TYPES={
   lessonLog:        {collection:'lessonLogs',       label:'Lesson log',       describe:r=>(r.studentName||'?')+' — '+(r.lessonDate||'?')},
   product:          {collection:'products',         label:'Product',          describe:r=>(r.name||'?')+' · '+(r.qty||0)+' in stock'},
   sale:             {collection:'sales',            label:'Sale',             describe:r=>(r.qty||0)+' × '+(r.productName||'?')+' — '+(r.date||'?')},
-  event:            {collection:'events',           label:'Event',            describe:r=>(r.name||'?')+' — '+((r.participants||[]).length)+' student(s)'}
+  event:            {collection:'events',           label:'Event',            describe:r=>(r.name||'?')+' — '+((r.participants||[]).length)+' student(s)'},
+  exception:        {collection:'exceptions',       label:'Exception',        describe:r=>(r.studentName||'?')+' — '+(r.date||'?')}
 };
 
 // Generic counterpart to logStudentDeletion, for every OTHER record type.
@@ -9224,6 +9512,7 @@ function pushRestoredRecordToCloud(type, r){
     case 'product':         return call(typeof syncProductToSupabase==='function' ? syncProductToSupabase : null);
     case 'sale':            return call(typeof syncSaleToSupabase==='function' ? syncSaleToSupabase : null);
     case 'event':           return call(typeof syncEventToSupabase==='function' ? syncEventToSupabase : null);
+    case 'exception':       return call(typeof syncExceptionToSupabase==='function' ? syncExceptionToSupabase : null);
     case 'refund':
       if(!window.supabaseClientV1) return;
       return window.supabaseClientV1.from('refunds').insert([{
@@ -11762,7 +12051,7 @@ async function pushAllDataToCloud(alreadyConfirmed){
       archived_with_student:l.archivedWithStudent||false, unpaid:l.unpaid||false,
       custom_payroll_amount:(l.customPayrollAmount!=null && l.customPayrollAmount!=='')?Number(l.customPayrollAmount):null,
       notes_show_to_teacher: l.notesShowToTeacher==null ? null : !!l.notesShowToTeacher, makeup_credits_due: l.makeupCreditsDue!=null ? Number(l.makeupCreditsDue) : null,
-      was_trial: !!l.wasTrial, absence_reason: l.absenceReason||null, archived_by_cutoff: l.archivedByCutoff||null,
+      was_trial: !!l.wasTrial, absence_reason: l.absenceReason||null, archived_by_cutoff: l.archivedByCutoff||null, excuse_type: l.excuseType||null,
       plan_notes:l.planNotes||'',
       makeup_expired_unused:l.makeupExpiredUnused||false,
       is_extended_duration:l.isExtendedDuration||false,
@@ -11814,7 +12103,8 @@ async function pushAllDataToCloud(alreadyConfirmed){
 
   setStatus('⏳ Pushing expenses...');
   for(const e of (db.expenses||[])){
-    const payload={description:e.desc||'', category:e.cat||'', amount:e.amount||0, month:e.month||'', status_record:e.status_record||'active'};
+    const payload={description:e.desc||'', category:e.cat||'', amount:e.amount||0, month:e.month||'', status_record:e.status_record||'active',
+      recurring:!!e.recurring, recurring_from:(e.recurringFrom!=null && e.recurringFrom!=='')?Number(e.recurringFrom):null};
     const r=await upsertToCloud('expenses', e.supabase_id?'id':null, e.supabase_id, payload);
     if(r.ok){ summary.expenses++; if(r.action==='inserted' && r.data?.id){ e.supabase_id=r.data.id; } }
     else summary.failed++;
@@ -11888,6 +12178,11 @@ async function pushAllDataToCloud(alreadyConfirmed){
     id:String(e.id), name:e.name||'', event_date:e.date||null, fee:Number(e.fee)||0,
     participants:e.participants||[], notes:e.notes||'',
     created_at:e.createdAt||new Date().toISOString(), updated_at:new Date().toISOString()
+  }));
+
+  await pushList('exceptions', db.exceptions||[], 'exceptions', 'id', e=>({
+    id:String(e.id), exception_date:e.date||null, student_id:e.studentId!=null?String(e.studentId):null,
+    student_name:e.studentName||'', teacher:e.teacher||'', note:e.note||'', created_at:e.createdAt||new Date().toISOString()
   }));
 
   await pushList('sales', db.sales, 'sales', 'id', sa=>({
@@ -13537,7 +13832,7 @@ async function _autoLoadFromCloudImpl(){
        unpaid: !!l.unpaid,
        customPayrollAmount: (l.custom_payroll_amount!=null) ? l.custom_payroll_amount : null,
        notesShowToTeacher: (l.notes_show_to_teacher!=null) ? !!l.notes_show_to_teacher : undefined, makeupCreditsDue: (l.makeup_credits_due!=null) ? l.makeup_credits_due : undefined,
-       wasTrial: !!l.was_trial || undefined, absenceReason: l.absence_reason || undefined, archivedByCutoff: l.archived_by_cutoff || undefined,
+       wasTrial: !!l.was_trial || undefined, absenceReason: l.absence_reason || undefined, archivedByCutoff: l.archived_by_cutoff || undefined, excuseType: l.excuse_type || undefined,
        planNotes: l.plan_notes||'',
        makeupExpiredUnused: !!l.makeup_expired_unused,
        isExtendedDuration: !!l.is_extended_duration,
@@ -13759,6 +14054,16 @@ async function _autoLoadFromCloudImpl(){
      }
    }catch(evErr){ /* silent — non-critical */ }
 
+   // Manual exceptions (v350) — same pattern; kept if the table is missing.
+   try{
+     const {data:exRows,error:eEx}=await client.from('exceptions').select('*');
+     if(!eEx && exRows){
+       db.exceptions=exRows.map(r=>({id:r.id, date:r.exception_date||'', studentId:r.student_id, studentName:r.student_name||'',
+         teacher:r.teacher||'', note:r.note||'', createdAt:r.created_at||''}));
+       save();
+     }
+   }catch(exErr){ /* silent — non-critical */ }
+
    try{
      const {data:saleRows,error:eSale}=await client.from('sales').select('*');
      if(eSale){ /* table may not exist yet — silent */ }
@@ -13860,11 +14165,12 @@ async function _autoLoadFromCloudImpl(){
      (lessons?.length||0)+' lessons · '+
      (payments?.length||0)+' payments';
    try{
-     const {data:meta}=await client.from('app_meta').select('key,value_string').in('key',['policy_message','policy_link','policy_version']);
+     const {data:meta}=await client.from('app_meta').select('key,value_string').in('key',['policy_message','policy_link','policy_version','log_purge_rules']);
      if(Array.isArray(meta)){
        const m={}; meta.forEach(r=>{ m[r.key]=r.value_string||''; });
        let version=null;
        try{ version=m.policy_version ? JSON.parse(m.policy_version) : null; }catch(_){ version=null; }
+       try{ const pr=m.log_purge_rules ? JSON.parse(m.log_purge_rules) : null; if(Array.isArray(pr)) db.logPurgeRules=pr; }catch(_){}
        db.policySettings={message:m.policy_message||'', link:m.policy_link||'', version};
      }
    }catch(_){}
@@ -14090,14 +14396,14 @@ try{
      try{
        const body=JSON.parse(it.body||'null');
        const rows=Array.isArray(body)?body:[body];
-       return rows.some(r=>r && r.lesson_date && String(r.lesson_date)<LOG_PURGE_BEFORE);
+       return rows.some(r=>r && r.lesson_date && String(r.lesson_date)<logCutoffFor(r.teacher_id));
      }catch(_){ return false; }
    };
    const dropped=items.filter(beforeCut);
    if(dropped.length){
      items=items.filter(it=>dropped.indexOf(it)===-1);
      saveOutbox(items);
-     console.warn('Dropped '+dropped.length+' queued log write(s) from before '+LOG_PURGE_BEFORE+' — those logs were cleared.');
+     console.warn('Dropped '+dropped.length+' queued log write(s) from before the log cut-off — those logs were cleared.');
      if(!items.length) return;
    }
 
@@ -14371,7 +14677,7 @@ const NOT_SAVED_LABELS={students:'a student',lessons:'a lesson',lesson_updates:'
   expenses:'an expense',other_revenue:'other revenue',refunds:'a refund',waiting_list:'a waiting-list entry',
   practice_sessions:'a practice session',deletion_log:'a deletion record',notes:'a note',resources:'a resource',
   sales:'a sale',products:'a product',instruments:'an instrument',wishlists:'a wishlist',
-  reminders_sent:'a reminder record',renewals_dismissed:'a renewal dismissal',events:'an event'};
+  reminders_sent:'a reminder record',renewals_dismissed:'a renewal dismissal',events:'an event',exceptions:'an exception'};
 function noteNotSaved(table, detail){
   if(typeof updateSyncHealthBadge==='function'){ try{ updateSyncHealthBadge(); }catch(_){} }
   if(!(typeof session!=='undefined' && session && session.role==='admin')) return;
@@ -15159,7 +15465,7 @@ async function syncLessonToSupabase(lesson){
      unpaid: lesson.unpaid||false,
      custom_payroll_amount: (lesson.customPayrollAmount!=null && lesson.customPayrollAmount!=='') ? Number(lesson.customPayrollAmount) : null,
      notes_show_to_teacher: lesson.notesShowToTeacher==null ? null : !!lesson.notesShowToTeacher, makeup_credits_due: lesson.makeupCreditsDue!=null ? Number(lesson.makeupCreditsDue) : null,
-     was_trial: !!lesson.wasTrial, absence_reason: lesson.absenceReason||null, archived_by_cutoff: lesson.archivedByCutoff||null,
+     was_trial: !!lesson.wasTrial, absence_reason: lesson.absenceReason||null, archived_by_cutoff: lesson.archivedByCutoff||null, excuse_type: lesson.excuseType||null,
      plan_notes: lesson.planNotes||'',
      makeup_expired_unused: lesson.makeupExpiredUnused||false,
      is_extended_duration: lesson.isExtendedDuration||false,
@@ -15281,7 +15587,7 @@ async function syncLessonToSupabase(lesson){
         unpaid: !!l.unpaid,
         customPayrollAmount: (l.custom_payroll_amount!=null) ? l.custom_payroll_amount : null,
         notesShowToTeacher: (l.notes_show_to_teacher!=null) ? !!l.notes_show_to_teacher : undefined, makeupCreditsDue: (l.makeup_credits_due!=null) ? l.makeup_credits_due : undefined,
-        wasTrial: !!l.was_trial || undefined, absenceReason: l.absence_reason || undefined, archivedByCutoff: l.archived_by_cutoff || undefined,
+        wasTrial: !!l.was_trial || undefined, absenceReason: l.absence_reason || undefined, archivedByCutoff: l.archived_by_cutoff || undefined, excuseType: l.excuse_type || undefined,
         planNotes: l.plan_notes||'',
         makeupExpiredUnused: !!l.makeup_expired_unused,
         isExtendedDuration: !!l.is_extended_duration,
@@ -15365,7 +15671,7 @@ async function syncLessonUpdateToSupabase(lesson){
         unpaid: lesson.unpaid||false,
         custom_payroll_amount: (lesson.customPayrollAmount!=null && lesson.customPayrollAmount!=='') ? Number(lesson.customPayrollAmount) : null,
         notes_show_to_teacher: lesson.notesShowToTeacher==null ? null : !!lesson.notesShowToTeacher, makeup_credits_due: lesson.makeupCreditsDue!=null ? Number(lesson.makeupCreditsDue) : null,
-        was_trial: !!lesson.wasTrial, absence_reason: lesson.absenceReason||null, archived_by_cutoff: lesson.archivedByCutoff||null,
+        was_trial: !!lesson.wasTrial, absence_reason: lesson.absenceReason||null, archived_by_cutoff: lesson.archivedByCutoff||null, excuse_type: lesson.excuseType||null,
         plan_notes: lesson.planNotes||'',
         makeup_expired_unused: lesson.makeupExpiredUnused||false,
         is_extended_duration: lesson.isExtendedDuration||false,
@@ -15476,7 +15782,9 @@ function restoreLesson(id){
         desc: e.description || '',
         cat: e.category || '',
         amount: Number(e.amount || 0),
-        month: e.month || ''
+        month: e.month || '',
+        recurring: !!e.recurring || undefined,
+        recurringFrom: (e.recurring_from!=null) ? e.recurring_from : undefined
       }));
 
       save();
@@ -15571,7 +15879,9 @@ async function syncExpenseToSupabase(expense){
         description: expense.desc,
         category: expense.cat,
         amount: expense.amount,
-        month: expense.month
+        month: expense.month,
+        recurring: !!expense.recurring,
+        recurring_from: (expense.recurringFrom!=null && expense.recurringFrom!=='') ? Number(expense.recurringFrom) : null
       }])
       .select()
       .single();
@@ -15582,8 +15892,11 @@ async function syncExpenseToSupabase(expense){
     }
 
     if(data){
+      const oldId=expense.id;
       expense.id = data.id;
       expense.supabase_id = data.id;
+      // Monthly copies point at the first one by id — follow the new id.
+      (db.expenses||[]).forEach(x=>{ if(x!==expense && x.recurringFrom!=null && String(x.recurringFrom)===String(oldId)) x.recurringFrom=data.id; });
       save();
     }
   }catch(err){
@@ -15605,7 +15918,9 @@ async function syncExpenseUpdateToSupabase(expense){
         description: expense.desc,
         category: expense.cat,
         amount: expense.amount,
-        month: expense.month
+        month: expense.month,
+        recurring: !!expense.recurring,
+        recurring_from: (expense.recurringFrom!=null && expense.recurringFrom!=='') ? Number(expense.recurringFrom) : null
       })
       .eq('id', expense.supabase_id);
 
@@ -17042,7 +17357,7 @@ function renderTeacherWorkspace(){
       makeupsList.innerHTML=owed.map(l=>{
         const reason = isManualMakeupRecord(l) ? 'Make-up owed'
           : l.status==='teacher_absent' ? 'Teacher was absent'
-          : l.status==='absent_excused' ? 'Excused absence' : 'Missed session';
+          : (l.status==='absent_excused' || l.excuseType==='exception') ? 'Excused absence' : 'Missed session';
         return `<div class="teacher-row">
           <div>
             <div class="teacher-row-title">${escapeHtml(l.student||'Student')}</div>
@@ -17326,7 +17641,7 @@ function renderTeacherWorkspace(){
       // are billed by calendar month, so borrowing the payroll window here
       // put late-August sessions under September and made the counts look
       // wrong against every other screen.
-      if(d<LOG_PURGE_BEFORE) return false;
+      if(d<logCutoffFor(l.teacher)) return false;
       return d.slice(0,7)===logsMonthKey;
     });
     const logByLessonId={};
@@ -17361,7 +17676,7 @@ function renderTeacherWorkspace(){
         // Sessions before the cut-off aren't listed and can't be logged,
         // so counting them told a teacher they owed four logs while the
         // list showed nothing to do — the badge and the list have to agree.
-        if(String(l.date||l.lesson_date||'')<LOG_PURGE_BEFORE) return false;
+        if(String(l.date||l.lesson_date||'')<logCutoffFor(l.teacher)) return false;
         const lg=logByLessonId[String(l.id)];
         // Same test as the admin report: nothing written = still to log.
         // Also ignores a log belonging to another student, which renumbered
@@ -17454,9 +17769,9 @@ function openTeacherLessonLogForLesson(lessonId){
   // Logs before the cut-off are cleared and refused on upload. Without this
   // a teacher could type a whole log for an old lesson and watch it vanish
   // on the next sync — so say so up front instead.
-  if(String(lesson.date||'')<LOG_PURGE_BEFORE){
+  if(String(lesson.date||'')<logCutoffFor(lesson.teacher)){
     openModal('Lesson Log', `<div class="teacher-empty" style="text-align:left">
-      Logging is open for lessons from <b>${escapeHtml(formatLedgerDate(LOG_PURGE_BEFORE))}</b> onward.
+      Logging is open for lessons from <b>${escapeHtml(formatLedgerDate(logCutoffFor(lesson.teacher)))}</b> onward.
       This lesson is earlier, so there is nothing to fill in here.</div>`);
     return;
   }
@@ -17569,7 +17884,7 @@ function openTeacherLogsForStudent(studentName){
     // away. This hides the ROW ONLY — the lesson itself still counts
     // everywhere it should: payable lessons, make-ups owed, attendance and
     // every total.
-    if(String(l.date||l.lesson_date||'')<LOG_PURGE_BEFORE) return false;
+    if(String(l.date||l.lesson_date||'')<logCutoffFor(l.teacher)) return false;
     const d=String(l.date||l.lesson_date||'').slice(0,10);
     // Calendar month — see the note on the student list above.
     return d.slice(0,7)===logsMonthKey;
@@ -17577,15 +17892,21 @@ function openTeacherLogsForStudent(studentName){
 
   const rows=sessions.map((l,i)=>{
     const log=logByLessonId[String(l.id)];
-    const hasContent=!!(log && ((log.topicCovered||'').trim() || log.performanceRating));
+    // Same test as the student list's badge: ANY field written (notes,
+    // homework, next goal, topic or rating) counts as logged. Requiring a
+    // topic or a rating left a session saved with only notes or homework
+    // reading "To log" here while the list above already said Logged.
+    const hasContent=!!log && lessonLogHasWriting(log) && (typeof logMatchesLessonStudent!=='function' || logMatchesLessonStudent(log, l));
     const editTarget=log ? `openTeacherLessonLogEditor('${jsString(log.id)}')` : `openTeacherLessonLogForLesson('${jsString(String(l.id))}')`;
     return `
     <div class="teacher-row">
       <div>
         <div class="teacher-row-title">${escapeHtml(formatTeacherLessonDate(l.date||l.lesson_date))}${i===sessions.length-1?' <span class="badge badge-green" style="font-size:10px">Latest Session</span>':''}${hasContent?'':' <span class="badge badge-amber" style="font-size:10px">To log</span>'}</div>
         <div class="teacher-row-meta">
-          ${escapeHtml(l.instrument||'')}${hasContent?' - Performance '+renderStars(log.performanceRating):''}
+          ${escapeHtml(l.instrument||'')}${(hasContent && Number(log.performanceRating)>0)?' - Performance '+renderStars(log.performanceRating):''}
           ${(log&&log.topicCovered)?'<br>Topic: '+escapeHtml(log.topicCovered):''}
+          ${(hasContent && String(log.teacherNotes||'').trim())?'<br>Notes: '+escapeHtml(String(log.teacherNotes).trim().slice(0,80))+(String(log.teacherNotes).trim().length>80?'…':''):''}
+          ${(hasContent && String(log.homework||'').trim())?'<br>Homework: '+escapeHtml(String(log.homework).trim().slice(0,80))+(String(log.homework).trim().length>80?'…':''):''}
           ${(log&&log.nextLessonGoal)?'<br>Goal: '+escapeHtml(log.nextLessonGoal):''}
         </div>
       </div>
@@ -18196,7 +18517,7 @@ function openAdminStudentProfile(studentId,studentName){
           }).join('') || teacherEmpty('No payment history yet.')}</div>
           <div class="card-title" style="margin-top:18px">Attendance Summary</div>
           <div class="summary-row"><span class="s-label">Attended</span><span class="s-val green">${attended}</span></div>
-          <div class="summary-row"><span class="s-label">Absent &amp; Paid</span><span class="s-val red">${absentPaid}</span></div>
+          <div class="summary-row"><span class="s-label">Counted</span><span class="s-val red">${absentPaid}</span></div>
           <div class="summary-row"><span class="s-label">Excused</span><span class="s-val amber">${excused}</span></div>
           <div class="summary-row"><span class="s-label">Teacher Absent</span><span class="s-val red">${teacherAbsent}</span></div>
           <div class="card-title" style="margin-top:18px">Current Goal</div>
@@ -18322,7 +18643,7 @@ window.lessonLogCoverage=function(monthKey){
     if(lm!==String(m)) return;
     // Lessons before the log cut-off can't be logged any more, so counting
     // them would show permanent gaps no teacher could ever close.
-    if(String(l.date||'')<LOG_PURGE_BEFORE) return;
+    if(String(l.date||'')<logCutoffFor(l.teacher)) return;
     const t=l.teacher||'(no teacher)';
     if(!rows.has(t)) rows.set(t, {teacher:t, taught:0, logged:0, blank:0, missing:[], lastLogged:null});
     const r=rows.get(t);
@@ -18402,7 +18723,7 @@ window.showTeacherLogs=function(teacherName){
     (l.teacher||'')===teacherName &&
     l.status==='attended' &&
     (l.status_record||'active')!=='archived' &&
-    String(l.date||'')>=LOG_PURGE_BEFORE &&
+    String(l.date||'')>=logCutoffFor(teacherName) &&
     String(l.date || l.month || '').slice(0,7)===String(month)
   ).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
 
@@ -22673,7 +22994,7 @@ function renderCalendarPage(){
         // target, and clicking it opens that student's absence record.
         const dropTime=full ? freesAt : slot;
         html+=`<div onclick="editLesson(${absentPaidHere.id})" ondragover="calendarDragOverCell(event)" ondragleave="calendarDragLeaveCell(event)" ondrop="calendarDropOnCell(event,'${escapeAttr(t.name)}','${targetDate}','${dropTime}')" title="${escapeHtml(absentPaidHere.student||'Student')} — Absent &amp; Paid. Slot is free — click to view, or drop a lesson here to book it" style="background:#5c1a1a;border:1px solid #8a2424;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#f5b8b8;text-align:center;padding:2px;cursor:pointer">
-          ${escapeHtml(absentPaidHere.student||'Student')}<br><span style="font-weight:400;font-size:9px;opacity:0.85">Absent &amp; Paid</span>
+          ${escapeHtml(absentPaidHere.student||'Student')}<br><span style="font-weight:400;font-size:9px;opacity:0.85">${escapeHtml(lessonStatusLabel(absentPaidHere))}</span>
         </div>`;
       } else {
         // GREEN: available (either the slot's own nominal time, or —
@@ -22928,6 +23249,9 @@ function isMakeupOwed(lesson){
   // emergency) owes a makeup. A no-notice no-show forfeits the session (no makeup).
   // Teacher-side absences always owe a makeup.
   const owingStatuses=['teacher_absent','absent_excused'];
+  // Not Counted (Exception): the teacher is paid AND the student is owed
+  // a make-up (the academy's call).
+  if(lesson.status==='absent_paid' && lesson.excuseType==='exception') return true;
   return owingStatuses.includes(lesson.status);
 }
 
@@ -23028,7 +23352,7 @@ function previewBulkResolveOldMakeups(){
     +'<div style="font-size:13px;color:#c8d8e8;line-height:1.8">'
     + rows.map(function(l){
         const s=(db.students||[]).find(function(st){ return lessonBelongsToStudent(l, st); });
-        return escapeHtml((s?s.name:l.student)||'?')+' — '+escapeHtml(formatLedgerDate(l.date))+' ('+escapeHtml(STATUS_LABELS[l.status]||l.status)+')';
+        return escapeHtml((s?s.name:l.student)||'?')+' — '+escapeHtml(formatLedgerDate(l.date))+' ('+escapeHtml(lessonStatusLabel(l))+')';
       }).join('<br>')
     +'</div></div>'
     +'<button class="btn btn-gold" style="margin-top:12px" onclick="applyBulkResolveOldMakeups()">Mark these '+rows.length+' as made up</button>';
@@ -23357,8 +23681,8 @@ function splitDoubleSessionForAbsence(l, mode){
   db.lessons.push(second);
   if(typeof syncLessonToSupabase==='function'){ try{ syncLessonToSupabase(second); }catch(_){} }
   if(typeof showToast==='function') showToast(mode==='one_attended'
-    ? 'Split into two sessions: 1 attended + 1 absent & paid.'
-    : 'Split into two sessions: 1 absent & paid + 1 make-up owed.');
+    ? 'Split into two sessions: 1 attended + 1 counted.'
+    : 'Split into two sessions: 1 counted + 1 make-up owed.');
   return second;
 }
 
@@ -25346,8 +25670,13 @@ async function syncPracticeSessionUpdateToSupabase(session){
           cat:e.category||'',
           amount:Number(e.amount)||0,
           month:e.month||'',
-          status_record:e.status_record||'active'
+          status_record:e.status_record||'active',
+          recurring:!!e.recurring || undefined,
+          recurringFrom:(e.recurring_from!=null) ? e.recurring_from : undefined
         }));
+        // Monthly copies are added by the ADMIN only, after a real cloud
+        // load, so two devices can't each add the same month.
+        if(session && session.role==='admin' && session.loggedIn){ try{ ensureRecurringExpenses(); }catch(_){} }
       }
       if(instrumentRows){
         db.instruments=instrumentRows.map(i=>({id:i.id, name:i.name||'', quantity:i.quantity||1, sessionMinutes:Number(i.session_minutes)||45}));
@@ -26719,7 +27048,7 @@ function renderRevenueTrendChart(){
   // without that no events arrive and nothing else changes.
   const LIVE_TABLES=['students','lessons','lesson_updates','payments','payment_amounts','teachers','teacher_paid',
     'teacher_absences','waiting_list','expenses','other_revenue','refunds','practice_sessions','notes','sales',
-    'products','instruments','wishlists','reminders_sent','renewals_dismissed','resources','deletion_log','events'];
+    'products','instruments','wishlists','reminders_sent','renewals_dismissed','resources','deletion_log','events','exceptions'];
   const liveTiming={debounce:3000, ownEchoMs:5000, retryMs:15000, minGap:10000};
   window.__liveTiming=liveTiming;
   let liveChannel=null, liveClient=null, liveTimer=null, lastOwnWriteAt=0;
