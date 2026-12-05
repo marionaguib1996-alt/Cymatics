@@ -416,7 +416,7 @@ input::placeholder{color:var(--text-dim)}
       <div class="logo-text">Cymatics</div>
       <div class="logo-sub">Music Academy</div>
     </div>
-    <span id="build-version" title="Build version — check this against what your developer tells you when reporting an issue, to confirm you're on the file they mean" style="font-size:10px;color:var(--text-muted);opacity:0.5;margin-left:8px;align-self:flex-end;padding-bottom:2px">v2026.07.13-350</span>
+    <span id="build-version" title="Build version — check this against what your developer tells you when reporting an issue, to confirm you're on the file they mean" style="font-size:10px;color:var(--text-muted);opacity:0.5;margin-left:8px;align-self:flex-end;padding-bottom:2px">v2026.07.13-351</span>
   </div>
   <div style="display:flex;align-items:center;gap:0">
     <div id="sync-health-badge" onclick="syncHealthClick()" title="Click to sync now" style="cursor:pointer;border-radius:6px;padding:6px 12px;font-size:13px;font-weight:600;margin-right:12px;display:inline-flex;align-items:center;gap:6px;background:var(--surface2,#242220);border:1px solid var(--border)">
@@ -495,7 +495,7 @@ input::placeholder{color:var(--text-dim)}
       <div class="form-field"><label for="s-phone1">Phone</label><input id="s-phone1"></div>
       <div class="form-field"><label for="s-phone2">Parent Phone</label><input id="s-phone2"></div>
       <div class="form-field"><label for="s-parent-email">Email</label><input id="s-parent-email" type="email"></div>
-      <div class="form-field"><label for="s-age">Age</label><input id="s-age" type="number" min="1" max="120" step="1" placeholder="e.g. 10"></div>
+      <div class="form-field"><label for="s-dob">Date of Birth</label><input id="s-dob" type="text" placeholder="dd/mm/yyyy" maxlength="10" oninput="maskDateInput(this)"></div>
       <div class="form-field"><label for="s-joined-date">Starting Date</label><div style="display:flex;gap:4px"><input id="s-joined-date" type="text" placeholder="dd/mm/yyyy" maxlength="10" oninput="maskDateInput(this)" onchange="if(typeof updateStudentTimeSlotOptions==='function') updateStudentTimeSlotOptions()"><button type="button" class="btn btn-sm" onclick="openDatePicker('s-joined-date')">📅</button></div></div>
       <div class="form-field"><label for="s-day">Lesson Day</label><select id="s-day">
       <option>Sunday</option><option>Monday</option><option>Tuesday</option><option>Wednesday</option><option>Thursday</option><option>Friday</option><option>Saturday</option>
@@ -4595,7 +4595,7 @@ function editStudent(id){
      </div>
      <div class="form-field"><label for="es-discount-percent">Discount — per MONTH (%)</label><input id="es-discount-percent" type="number" min="0" max="100" step="1" placeholder="e.g. 10 for 10% off" value="${s.discountPercent!=null?escapeAttr(s.discountPercent):''}"><small style="color:var(--text-muted);display:block;margin-top:2px">A percentage taken off the normal monthly total, whatever the session count turns out to be. Leave blank to charge the standard rate with no discount.</small></div>
      <div class="form-field"><label for="es-custom-pay">Custom Pay — next renewal only (EGP)</label><input id="es-custom-pay" type="number" min="0" step="1" placeholder="e.g. couldn't reschedule a make-up" value="${s.customPay!=null?escapeAttr(s.customPay):''}"><small style="color:var(--text-muted);display:block;margin-top:2px">A one-time flat total for the NEXT renewal only (e.g. adjusting for a make-up that couldn't be rescheduled). Clears itself automatically once that renewal is processed.</small></div>
-     <div class="form-field"><label for="es-age">Age</label><input id="es-age" type="number" min="1" max="120" step="1" placeholder="e.g. 10" value="${escapeAttr(studentAge(s))}">${s.dob?`<small style="color:var(--text-muted);display:block;margin-top:2px">From date of birth ${escapeHtml(formatDateDMY(s.dob))}. Typing an age here replaces it.</small>`:''}</div>
+     <div class="form-field"><label for="es-dob">Date of Birth</label><input id="es-dob" type="text" placeholder="dd/mm/yyyy" maxlength="10" oninput="maskDateInput(this)" value="${escapeAttr(s.dob?isoToDmy(String(s.dob).slice(0,10)):'')}"><small style="color:var(--text-muted);display:block;margin-top:2px">${s.dob?('Age '+escapeHtml(String(studentAge(s)))):((studentAge(s)!=='')?('No date of birth yet — age on file: '+escapeHtml(String(studentAge(s)))+'. Add the date of birth to replace it.'):'')}</small></div>
      <div class="form-field"><label for="es-joined">Starting Date</label><div style="display:flex;gap:4px"><input id="es-joined" type="text" placeholder="dd/mm/yyyy" maxlength="10" oninput="maskDateInput(this)" value="${escapeAttr(isoToDmy(s.joined_date))}"><button type="button" class="btn btn-sm" onclick="openDatePicker('es-joined')">📅</button></div></div>
      <div class="form-field"><label for="es-phone1">Phone</label><input id="es-phone1" value="${escapeAttr(s.phone1)}"></div>
      <div class="form-field"><label for="es-phone2">Parent Phone</label><input id="es-phone2" value="${escapeAttr(s.phone2)}"></div>
@@ -4670,6 +4670,10 @@ function saveEditStudent(id){
  if(!first_name){showToast('First name is required'); return;}
  const teacherVal=document.getElementById('es-teacher')?.value||'';
  if(!teacherVal){showToast('Please select a teacher'); return;}
+ {
+   const dobRaw=(document.getElementById('es-dob')?.value||'').trim();
+   if(dobRaw && !validBirthDate(dmyToIso(dobRaw))){ alert('Date of birth must be a real past date written dd/mm/yyyy.'); return; }
+ }
 
  const oldDay=s.lesson_day, oldTime=s.lessonTime, oldTeacher=s.teacher, oldPlan=s.plan, oldName=s.name;
 
@@ -4798,20 +4802,23 @@ function saveEditStudent(id){
  s.discountPercent=(discountPercentRaw==null||discountPercentRaw==='')?null:Math.max(0,Math.min(100,Number(discountPercentRaw)));
  const customPayRaw=document.getElementById('es-custom-pay')?.value;
  s.customPay=(customPayRaw==null||customPayRaw==='')?null:Number(customPayRaw);
- // Age is stored with the date it was entered so it can be rolled
- // forward accurately instead of silently going stale. Only rewritten
- // when the value actually changes, so simply opening and saving the
- // modal doesn't reset the recorded-on date.
+ // Date of birth again (v351). A typed age (v2xx–v350) is kept only as a
+ // fallback for students who don't have a birth date yet; once a date of
+ // birth is entered it takes over (studentAge prefers it). Clearing the
+ // field removes the birth date but leaves any old age on file. Like the
+ // other personal details, it applies to every linked course of the person.
  {
-   const raw=document.getElementById('es-age')?.value;
-   const entered=(raw===''||raw==null)?null:Number(raw);
-   const current=studentAge(s);
-   if(entered==null){
-     s.age=null; s.ageRecordedAt=null;
-   } else if(Number.isFinite(entered) && entered!==current){
-     s.age=entered;
-     s.ageRecordedAt=new Date().toISOString().slice(0,10);
-     s.dob=null; // an explicitly entered age supersedes the old birth date
+   const dobRaw=(document.getElementById('es-dob')?.value||'').trim();
+   const dobIso=dobRaw ? dmyToIso(dobRaw) : '';
+   const before=s.dob ? String(s.dob).slice(0,10) : '';
+   if(dobIso!==before){
+     s.dob=dobIso||null;
+     const linkedDob=(typeof getLinkedCourses==='function') ? getLinkedCourses(s) : [];
+     linkedDob.forEach(function(other){
+       other.dob=s.dob;
+       other._localModifiedAt=Date.now();
+       if(typeof syncStudentUpdateToSupabase==='function'){ try{ syncStudentUpdateToSupabase(other); }catch(_){} }
+     });
    }
  }
  s.joined_date=dmyToIso(document.getElementById('es-joined')?.value||'');
@@ -8187,6 +8194,18 @@ function studentAge(s){
   const m=now.getMonth()-rec.getMonth();
   if(m<0 || (m===0 && now.getDate()<rec.getDate())) years--;
   return base+Math.max(0, years);
+}
+
+// A believable birth date: a real calendar date, not in the future, and
+// not more than 100 years ago (catches a mistyped year like 0215).
+function validBirthDate(iso){
+  if(!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return false;
+  const d=new Date(iso+'T00:00:00');
+  // Compared on local parts: a real date round-trips, 31/02 does not.
+  if(isNaN(d.getTime()) || d.getFullYear()!==Number(iso.slice(0,4)) || d.getMonth()+1!==Number(iso.slice(5,7)) || d.getDate()!==Number(iso.slice(8,10))) return false;
+  const today=new Date(); today.setHours(0,0,0,0);
+  if(d>today) return false;
+  return Number(iso.slice(0,4)) >= today.getFullYear()-100;
 }
 
 function calcAge(dob){
@@ -12576,7 +12595,8 @@ function openAddCourseForm(studentId){
 
   document.getElementById('s-first').value=student.first_name||'';
   document.getElementById('s-last').value=student.last_name||'';
-  document.getElementById('s-age').value=studentAge(student);
+  document.getElementById('s-dob').value=student.dob?isoToDmy(String(student.dob).slice(0,10)):'';
+  window._pendingAgeCarry=(!student.dob && student.age!=null && student.age!=='') ? {age:student.age, ageRecordedAt:student.ageRecordedAt||null} : null;
   document.getElementById('s-phone1').value=student.phone1||'';
   document.getElementById('s-phone2').value=student.phone2||'';
   document.getElementById('s-parent-email').value=student.email||'';
@@ -12593,6 +12613,7 @@ function openAddCourseForm(studentId){
 
 function cancelAddCourseForm(){
   window._pendingLinkedPersonId=null;
+  window._pendingAgeCarry=null;
   document.getElementById('add-student-card-title').textContent='Add student';
   document.getElementById('add-course-banner').style.display='none';
 }
@@ -12610,6 +12631,8 @@ addStudent=function(){
  // the time it happens. Catch it here instead, same as the name check.
  const teacherVal=document.getElementById('s-teacher')?.value||'';
  if(!teacherVal){alert('Please select a teacher'); return;}
+ { const dobRaw=(document.getElementById('s-dob')?.value||'').trim();
+   if(dobRaw && !validBirthDate(dmyToIso(dobRaw))){ alert('Date of birth must be a real past date written dd/mm/yyyy.'); return; } }
  const phone1=document.getElementById('s-phone1')?.value.trim()||'';
  const fullName=(first+' '+last).trim().toLowerCase();
 
@@ -12642,8 +12665,11 @@ addStudent=function(){
    first_name:first,
    last_name:last,
    name:(first+' '+last).trim(),
-   age:(function(){ const v=document.getElementById('s-age')?.value; return (v===''||v==null)?null:Number(v); })(),
-   ageRecordedAt:(function(){ const v=document.getElementById('s-age')?.value; return (v===''||v==null)?null:new Date().toISOString().slice(0,10); })(),
+   dob:dmyToIso(document.getElementById('s-dob')?.value||'')||null,
+   // A "+ Course" for someone whose record only has an old typed age
+   // carries that age over, so the new course doesn't start blank.
+   age:(linkedPersonId && window._pendingAgeCarry && !dmyToIso(document.getElementById('s-dob')?.value||'')) ? window._pendingAgeCarry.age : null,
+   ageRecordedAt:(linkedPersonId && window._pendingAgeCarry && !dmyToIso(document.getElementById('s-dob')?.value||'')) ? window._pendingAgeCarry.ageRecordedAt : null,
    teacher:document.getElementById('s-teacher').value,
    instrument:document.getElementById('s-instrument').value,
    phone1:document.getElementById('s-phone1')?.value||'',
@@ -12705,7 +12731,7 @@ addStudent=function(){
      if(typeof updateWaitingBadge==='function') updateWaitingBadge();
    }
  }
- ['s-first','s-last','s-age','s-phone1','s-phone2','s-parent-email','s-joined-date'].forEach(id=>{
+ ['s-first','s-last','s-dob','s-phone1','s-phone2','s-parent-email','s-joined-date'].forEach(id=>{
    const el=document.getElementById(id);
    if(el) el.value='';
  });
@@ -18506,7 +18532,7 @@ function openAdminStudentProfile(studentId,studentName){
         <div>
           <div class="card-title">Student Information</div>
           <div class="summary-row"><span class="s-label">Teacher</span><span class="s-val">${escapeHtml(student.teacher||'--')}</span></div>
-          <div class="summary-row"><span class="s-label">Age</span><span class="s-val">${(student.age!=null && student.age!=='') ? escapeHtml(String(student.age)) : '--'}</span></div>
+          <div class="summary-row"><span class="s-label">Age</span><span class="s-val">${(studentAge(student)!=='') ? escapeHtml(String(studentAge(student))) : '--'}</span></div>
           <div class="summary-row"><span class="s-label">Phone</span><span class="s-val">${escapeHtml(student.phone1||'--')}</span></div>
           <div class="summary-row"><span class="s-label">Parent Phone</span><span class="s-val">${escapeHtml(student.phone2||'--')}</span></div>
           <div class="summary-row"><span class="s-label">Email</span><span class="s-val">${escapeHtml(student.email||'--')}</span></div>
