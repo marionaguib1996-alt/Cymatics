@@ -416,7 +416,7 @@ input::placeholder{color:var(--text-dim)}
       <div class="logo-text">Cymatics</div>
       <div class="logo-sub">Music Academy</div>
     </div>
-    <span id="build-version" title="Build version — check this against what your developer tells you when reporting an issue, to confirm you're on the file they mean" style="font-size:10px;color:var(--text-muted);opacity:0.5;margin-left:8px;align-self:flex-end;padding-bottom:2px">v2026.07.13-351</span>
+    <span id="build-version" title="Build version — check this against what your developer tells you when reporting an issue, to confirm you're on the file they mean" style="font-size:10px;color:var(--text-muted);opacity:0.5;margin-left:8px;align-self:flex-end;padding-bottom:2px">v2026.07.13-352</span>
   </div>
   <div style="display:flex;align-items:center;gap:0">
     <div id="sync-health-badge" onclick="syncHealthClick()" title="Click to sync now" style="cursor:pointer;border-radius:6px;padding:6px 12px;font-size:13px;font-weight:600;margin-right:12px;display:inline-flex;align-items:center;gap:6px;background:var(--surface2,#242220);border:1px solid var(--border)">
@@ -523,16 +523,23 @@ input::placeholder{color:var(--text-dim)}
       </div>
       <div class="form-field"><label for="s-level">Level</label><select id="s-level"><option value="">— Level —</option><option value="Beginner">Beginner</option><option value="Intermediate +">Intermediate +</option></select></div>
       <div class="form-field"><label for="s-plan">Payment plan</label>
-        <select id="s-plan" onchange="updateStudentTimeSlotOptions()">
+        <select id="s-plan" onchange="updateStudentTimeSlotOptions();togglePackageFields('s')">
           <option value="trial">Trial Session (500 EGP)</option>
           <option value="monthly">Monthly — auto (500 EGP / session)</option>
           <option value="weekly">Weekly session (600 EGP)</option>
           <option value="group-monthly">Group Monthly — 1hr, auto (750 EGP / session)</option>
           <option value="group-trial">Group Trial — 1hr (750 EGP)</option>
           <option value="weekly-group">Weekly Group Session — 1hr (850 EGP)</option>
-          <option value="artist">Artist — 8 lessons, 3mo max (5,000 EGP)</option>
-          <option value="premium">Premium — 12 lessons, 4mo max (7,000 EGP)</option>
+          <option value="package">Package — set lessons, one payment</option>
         </select>
+      </div>
+      <div class="form-field" id="s-package-fields" style="display:none">
+        <label for="s-package-lessons">Package: lessons &amp; agreed total</label>
+        <div style="display:flex;gap:6px">
+          <input id="s-package-lessons" type="number" min="1" step="1" value="12" title="Lessons in the package (with Custom Dates: the number of dates picked)" oninput="updatePackagePriceHint('s')" style="max-width:80px">
+          <input id="s-package-price" type="number" min="0" step="1" placeholder="Normal: 6000 — type the agreed total">
+        </div>
+        <small style="color:var(--text-muted)">Blank total = lessons × 500. Paid once; covers every lesson whatever month it falls in.</small>
       </div>
       <div class="form-field wide">
         <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:normal;text-transform:none;letter-spacing:normal;font-size:13px;color:var(--text)">
@@ -543,7 +550,7 @@ input::placeholder{color:var(--text-dim)}
           <div class="teacher-row-meta" style="margin-bottom:6px">Pick specific dates by hand — any day of the week — instead of auto-scheduling from the regular lesson day.</div>
           <div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap">
             <input id="s-custom-date" type="text" placeholder="dd/mm/yyyy" maxlength="10" oninput="maskDateInput(this)" style="max-width:150px">
-            <button type="button" class="btn btn-sm" onclick="openDatePicker('s-custom-date')">📅</button>
+            <button type="button" class="btn btn-sm" onclick="openMultiDatePicker('s-custom-date')" title="Pick several dates at once">📅</button>
             <button type="button" class="btn btn-sm btn-gold" onclick="addNewStudentCustomDate()">+ Add date</button>
           </div>
           <div id="s-custom-date-chips" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"></div>
@@ -1718,8 +1725,8 @@ function instrumentEmoji(name){
   return INSTRUMENT_EMOJI[String(name).trim().toLowerCase()] || '🎵';
 }
 
-const PLAN_LABELS = {'trial':'Trial Session','monthly':'Monthly','group-monthly':'Group Monthly','weekly':'Weekly','weekly-group':'Weekly Group Session','group':'Group (1hr)','group-trial':'Group Trial','lesson-1':'1 Lesson Left','lesson-2':'2 Lessons Left','lesson-3':'3 Lessons Left','monthly-4':'Monthly (4 wks)','monthly-5':'Monthly (5 wks)','group-1':'Group · 1 Lesson Left','group-2':'Group · 2 Lessons Left','group-3':'Group · 3 Lessons Left','artist':'Artist (8 lessons)','premium':'Premium (12 lessons)'};
-const PLAN_AMOUNTS = {'trial':500,'monthly':2000,'group-monthly':3000,'weekly':600,'weekly-group':850,'lesson-1':500,'lesson-2':1000,'lesson-3':1500,'monthly-4':2000,'monthly-5':2500,'group':3000,'group-trial':750,'group-1':750,'group-2':1500,'group-3':2250,'artist':5000,'premium':7000};
+const PLAN_LABELS = {'trial':'Trial Session','monthly':'Monthly','group-monthly':'Group Monthly','weekly':'Weekly','weekly-group':'Weekly Group Session','group':'Group (1hr)','group-trial':'Group Trial','lesson-1':'1 Lesson Left','lesson-2':'2 Lessons Left','lesson-3':'3 Lessons Left','monthly-4':'Monthly (4 wks)','monthly-5':'Monthly (5 wks)','group-1':'Group · 1 Lesson Left','group-2':'Group · 2 Lessons Left','group-3':'Group · 3 Lessons Left','artist':'Artist (8 lessons)','premium':'Premium (12 lessons)','package':'Package'};
+const PLAN_AMOUNTS = {'trial':500,'monthly':2000,'group-monthly':3000,'weekly':600,'weekly-group':850,'lesson-1':500,'lesson-2':1000,'lesson-3':1500,'monthly-4':2000,'monthly-5':2500,'group':3000,'group-trial':750,'group-1':750,'group-2':1500,'group-3':2250,'artist':5000,'premium':7000,'package':0};
 // Artist/Premium: a fixed-count LESSON BUNDLE sold as one flat, one-time
 // price — not a recurring monthly plan. Each has a hard deadline (a
 // number of months from when the bundle started) by which all sessions
@@ -1732,13 +1739,87 @@ const BUNDLE_PLANS = {
   artist:  {sessions:8,  deadlineMonths:3, price:5000, label:'Artist'},
   premium: {sessions:12, deadlineMonths:4, price:7000, label:'Premium'}
 };
-function isBundlePlan(plan){ return plan==='artist' || plan==='premium'; }
+function isBundlePlan(plan){ return plan==='artist' || plan==='premium' || plan==='package'; }
+
+// PACKAGE (v352, Mario 7 Dec 2026): a set number of lessons for one agreed
+// total — e.g. 12 lessons for 5,500 instead of 12 × 500 = 6,000 — paid ONCE
+// and covering every one of those lessons whichever months they fall in.
+// Replaces Artist/Premium in the pickers (students already on those keep
+// them). Rides on the bundle machinery: paid once (isStudentPaidForMonth),
+// Renewals Due when the lessons run out. Unlike Artist/Premium it has no
+// expiry deadline.
+const PACKAGE_RATE=500;
+function packageLessonsOf(s){ const n=Math.round(Number(s && s.packageLessons)); return n>0 ? n : 0; }
+function packagePriceOf(s){
+  const p=s && s.packagePrice;
+  if(p!=null && p!=='' && !Number.isNaN(Number(p))) return Math.round(Number(p));
+  return packageLessonsOf(s)*PACKAGE_RATE;
+}
+function bundleDefFor(s){
+  if(s && s.plan==='package') return {sessions:packageLessonsOf(s), deadlineMonths:null, price:packagePriceOf(s), label:'Package'};
+  return (s && BUNDLE_PLANS[s.plan]) || null;
+}
+// Shows/hides a form's Package fields (prefix 's' Add Student, 'es' Edit
+// Student, 'rn' Renew) and keeps the price hint at lessons × 500.
+function togglePackageFields(prefix){
+  const plan=document.getElementById(prefix+'-plan')?.value||'';
+  const box=document.getElementById(prefix+'-package-fields');
+  if(box) box.style.display = plan==='package' ? '' : 'none';
+  updatePackagePriceHint(prefix);
+}
+// Makes a package ONE payment. Its lessons are the student's lessons from
+// bundleStartDate on (when converting: from the first lesson this month).
+// The whole price sits on the first month that's paid (or, if none is, on
+// the package's first month as the amount due); any other month inside the
+// package that was marked paid keeps its "paid" record but at 0, so
+// revenue counts the money once. Returns {anchor, months}.
+function settlePackagePayment(s, opts){
+  if(!s) return null;
+  const o=opts||{};
+  const now=new Date();
+  const todayKey=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
+  const own=(db.lessons||[]).filter(l=>lessonBelongsToStudent(l, s) && (l.status_record||'active')!=='archived' && l.date)
+    .sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+  let start=(!o.converting && s.bundleStartDate) ? s.bundleStartDate : '';
+  if(!start){
+    const first=own.find(l=>String(l.date)>=todayKey.slice(0,7)+'-01');
+    start=first ? first.date : todayKey;
+  }
+  const span=own.filter(l=>String(l.date)>=start);
+  s.bundleStartDate=start; delete s.bundleDeadline;
+  s.packageLessons = o.lessons || packageLessonsOf(s) || span.length || 1;
+  if(o.price!=null) s.packagePrice=o.price;
+  else if(s.packagePrice==null || s.packagePrice==='') s.packagePrice=s.packageLessons*PACKAGE_RATE;
+  const price=packagePriceOf(s);
+  const months=Array.from(new Set(span.map(l=>String(l.date).slice(0,7)).concat([start.slice(0,7)]))).sort();
+  const paidMonths=months.filter(m=>!!(db.payments||{})[s.id+'_'+m]);
+  const anchor=paidMonths.length ? paidMonths[0] : months[0];
+  db.paymentAmounts=db.paymentAmounts||{}; db.paymentStudentNames=db.paymentStudentNames||{};
+  s.amountsDue=Object.assign({}, s.amountsDue||{});
+  months.forEach(m=>{
+    const key=s.id+'_'+m;
+    if((db.payments||{})[key]){
+      const amt = m===anchor ? price : 0;
+      db.paymentAmounts[key]=amt; db.paymentStudentNames[key]=s.name||'';
+      if(typeof syncPaymentAmountToSupabase==='function'){ try{ syncPaymentAmountToSupabase(key, amt, s.name||''); }catch(_){} }
+    }
+    if(m===anchor && !paidMonths.length) s.amountsDue[m]=price;
+    else delete s.amountsDue[m];
+  });
+  return {anchor, months};
+}
+
+function updatePackagePriceHint(prefix){
+  const n=Math.round(Number(document.getElementById(prefix+'-package-lessons')?.value||0));
+  const price=document.getElementById(prefix+'-package-price');
+  if(price) price.placeholder = n>0 ? ('Normal: '+(n*PACKAGE_RATE)+' — type the agreed total') : 'Agreed total';
+}
 
 // Plans a NEW student or renewal can be put on. The per-lesson-count
 // plans (lesson-1/2/3, group-1/2/3, monthly-4/5) are intentionally absent
 // here — existing students keep them until their next renewal, but going
 // forward the auto-calculating 'monthly' / 'group-monthly' replace them.
-const SELECTABLE_PLANS=['trial','monthly','weekly','group-monthly','group-trial','weekly-group','artist','premium'];
+const SELECTABLE_PLANS=['trial','monthly','weekly','group-monthly','group-trial','weekly-group','package'];
 // Build option HTML for a plan dropdown, always including the student's
 // CURRENT plan even if it's a legacy one (so it shows correctly selected
 // and isn't silently changed just by opening the editor).
@@ -1879,6 +1960,9 @@ function computeRenewalPrice(student, sessionCount, opts){
     // An explicit one-time total — the admin has already decided the
     // number, so no rate maths and no further deduction on top.
     return {amount:Number(student.customPay)||0, rate:null, billableCount:count, creditedSessions:0, source:'customPay'};
+  }
+  if(student && (o.planOverride||student.plan)==='package'){
+    return {amount:packagePriceOf(student), rate:null, billableCount:count, creditedSessions:0, source:'package'};
   }
 
   const billableCount=Math.max(0, count-creditedSessions);
@@ -2065,6 +2149,8 @@ function repairDetachedPaymentKeys(){
 
 function getStudentPlanAmount(student){
   if(!student) return 0;
+  // A package's price is the agreed total — already the final figure.
+  if(student.plan==='package') return packagePriceOf(student);
   // The right session count for THIS billing cycle, by plan type — needed
   // whether a custom per-lesson rate applies or the standard rate does.
   let sessionCount;
@@ -2076,7 +2162,7 @@ function getStudentPlanAmount(student){
     const n=monthlyScheduledSessionCount(student);
     sessionCount = n>0 ? n : (isWeekly ? 1 : 4);
   } else {
-    sessionCount = (typeof getPlanSessionCount==='function' ? getPlanSessionCount(student.plan) : 0) || 1;
+    sessionCount = (typeof getPlanSessionCount==='function' ? getPlanSessionCount(student.plan, student) : 0) || 1;
   }
   let baseAmount;
   if(student.plan==='monthly' || student.plan==='group-monthly' || isWeekly){
@@ -2432,7 +2518,7 @@ function resumeStudent(id){
   // exactly like the resume having failed), ask, offering their plan's
   // normal session count as the sensible default.
   if(owed===0 && s.lesson_day && s.lessonTime){
-    const suggested=(typeof getPlanSessionCount==='function') ? (getPlanSessionCount(s.plan)||0) : 0;
+    const suggested=(typeof getPlanSessionCount==='function') ? (getPlanSessionCount(s.plan, s)||0) : 0;
     if(suggested>0){
       const answer=prompt(
         'No paused-lesson count is recorded for '+(s.name||'this student')+
@@ -3346,9 +3432,10 @@ function applyBundlePlanDeadline(student, firstLessonDate){
     delete student.bundleDeadline;
     return;
   }
-  const months=BUNDLE_PLANS[student.plan].deadlineMonths;
+  const months=(bundleDefFor(student)||{}).deadlineMonths;
   student.bundleStartDate=firstLessonDate;
-  student.bundleDeadline=addMonthsToDateString(firstLessonDate, months);
+  if(months) student.bundleDeadline=addMonthsToDateString(firstLessonDate, months);
+  else delete student.bundleDeadline; // a Package has no expiry
 }
 
 // Enforces the hard deadline: once it passes, any of the bundle's
@@ -4584,9 +4671,17 @@ function editStudent(id){
        <button type="button" class="btn btn-sm" onclick="applyEditStudentCustomTime()">Use this time</button>
      </div></div>
      <div class="form-field"><label for="es-level">Level</label><select id="es-level">${['','Beginner','Intermediate +'].map(v=>`<option value="${v}" ${(s.level||'')===v?'selected':''}>${v||'— Level —'}</option>`).join('')}</select></div>
-     <div class="form-field"><label for="es-plan">Payment Plan</label><select id="es-plan" onchange="onEditStudentDayChange(${s.id})">
+     <div class="form-field"><label for="es-plan">Payment Plan</label><select id="es-plan" onchange="onEditStudentDayChange(${s.id});togglePackageFields('es')">
        ${planOptionsHtml(s.plan)}
      </select></div>
+     <div class="form-field" id="es-package-fields" style="display:${s.plan==='package'?'':'none'}">
+       <label for="es-package-lessons">Package: lessons &amp; agreed total</label>
+       <div style="display:flex;gap:6px">
+         <input id="es-package-lessons" type="number" min="1" step="1" value="${packageLessonsOf(s)||''}" placeholder="auto" title="Blank = the lessons already on their calendar from this month on" oninput="updatePackagePriceHint('es')" style="max-width:80px">
+         <input id="es-package-price" type="number" min="0" step="1" value="${(s.plan==='package' && s.packagePrice!=null && s.packagePrice!=='')?escapeAttr(s.packagePrice):''}" placeholder="Agreed total">
+       </div>
+       <small style="color:var(--text-muted)">Switching to Package keeps the lessons already booked and makes them one payment, counted in the month it starts. Blank lessons = count the ones on the calendar from this month on.</small>
+     </div>
      <div class="form-field"><label>Session Type</label>
        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:normal;text-transform:none;letter-spacing:normal;font-size:13px;color:var(--text);margin-top:6px">
          <input id="es-online" type="checkbox" style="width:auto" ${s.isOnline?'checked':''}>
@@ -4833,8 +4928,26 @@ function saveEditStudent(id){
  const planChanged=(oldPlan!==s.plan);
  let rescheduledCount=0;
  let countAdjustMsg='';
+ // Package: the lessons already booked BECOME the package — nothing is
+ // rescheduled — and its one payment is settled up (see settlePackagePayment).
+ let packageMsg='';
+ if(s.plan==='package'){
+   const lessonsRaw=String(document.getElementById('es-package-lessons')?.value||'').trim();
+   const priceRaw=String(document.getElementById('es-package-price')?.value||'').trim();
+   const before={lessons:s.packageLessons, price:s.packagePrice, start:s.bundleStartDate};
+   const res=settlePackagePayment(s, {
+     lessons: lessonsRaw==='' ? null : Math.max(1, Math.round(Number(lessonsRaw)||0)),
+     price: priceRaw==='' ? null : Math.max(0, Math.round(Number(priceRaw)||0)),
+     converting: planChanged
+   });
+   if(res && (planChanged || before.lessons!==s.packageLessons || before.price!==s.packagePrice)){
+     packageMsg=' — package of '+s.packageLessons+' lessons for '+egp(packagePriceOf(s))+(res.anchor?(', counted in '+res.anchor):'');
+   }
+ } else if(planChanged && oldPlan==='package'){
+   if(typeof applyBundlePlanDeadline==='function') applyBundlePlanDeadline(s, null);
+ }
 
- if((scheduleChanged || planChanged) && s.lesson_day && s.lessonTime){
+ if((scheduleChanged || (planChanged && s.plan!=='package')) && s.lesson_day && s.lessonTime){
    const futureScheduled=(db.lessons||[]).filter(l=>
      lessonBelongsToStudent(l, s) &&
      l.status==='scheduled' &&
@@ -4845,8 +4958,8 @@ function saveEditStudent(id){
    // When the plan changed, the target number of future lessons is what
    // the new plan specifies; otherwise keep whatever count already exists
    // (just moving them to the new slot).
-   const planTarget=getPlanSessionCount(s.plan);
-   const targetCount=planChanged ? (planTarget||existingCount) : existingCount;
+   const planTarget=getPlanSessionCount(s.plan, s);
+   const targetCount=(planChanged && s.plan!=='package') ? (planTarget||existingCount) : existingCount;
 
    if(existingCount || targetCount){
      // Remove all existing future scheduled lessons, then re-create exactly
@@ -4904,7 +5017,7 @@ function saveEditStudent(id){
  if(typeof renderCalendarPage==='function') renderCalendarPage();
  renderDatabase();
  if(window.syncStudentUpdateToSupabase) syncStudentUpdateToSupabase(s);
- showToast(countAdjustMsg ? 'Student updated'+countAdjustMsg : (rescheduledCount ? 'Student updated — '+rescheduledCount+' lesson(s) rescheduled to the new slot' : 'Student updated'));
+ showToast(packageMsg ? 'Student updated'+packageMsg : (countAdjustMsg ? 'Student updated'+countAdjustMsg : (rescheduledCount ? 'Student updated — '+rescheduledCount+' lesson(s) rescheduled to the new slot' : 'Student updated')));
 }
 
 function convertTrial(id){
@@ -4934,6 +5047,13 @@ function convertTrial(id){
      <div class="form-field"><label for="rn-plan">Convert To</label><select id="rn-plan" onchange="onRenewPlanChange(${id})">
        ${planOptionsHtml('monthly')}
      </select></div>
+     <div class="form-field" id="rn-package-fields" style="display:none">
+       <label for="rn-package-lessons">Lessons in the package</label>
+       <input id="rn-package-lessons" type="number" min="1" step="1" value="12" oninput="updatePackagePriceHint('rn')">
+     </div>
+     <div class="form-field"><label for="rn-agreed-total">Agreed total (EGP)</label>
+       <input id="rn-agreed-total" type="number" min="0" step="1" placeholder="Blank = the normal price" oninput="if(typeof updateRenewCustomPreview==='function') updateRenewCustomPreview()">
+     </div>
    </div>
    <div class="form-field wide" style="margin-top:10px">
      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:normal">
@@ -4953,7 +5073,7 @@ function convertTrial(id){
        <label for="rn-custom-date">Add date(s)</label>
        <div style="display:flex;gap:4px">
          <input id="rn-custom-date" type="text" placeholder="dd/mm/yyyy" maxlength="10" oninput="maskDateInput(this)">
-         <button type="button" class="btn btn-sm" onclick="openDatePicker('rn-custom-date')">📅</button>
+         <button type="button" class="btn btn-sm" onclick="openMultiDatePicker('rn-custom-date')" title="Pick several dates at once">📅</button>
          <button type="button" class="btn btn-sm btn-gold" onclick="addRenewCustomDate(${id})">+ Add</button>
        </div>
        <div id="rn-custom-date-chips" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px"></div>
@@ -6686,11 +6806,15 @@ function renderRenewalsDue(){
     // "the deadline forced an early stop" — no separate flag needed.
     if(isBundlePlan(s.plan)){
       if((db.renewalsDismissed||{})[s.id+'_bundle']) return;
-      const def=BUNDLE_PLANS[s.plan];
+      const def=bundleDefFor(s);
+      // A package counts only its own lessons — earlier packages/months
+      // of the same student would otherwise inflate "used".
+      const fromDate=(s.plan==='package' && s.bundleStartDate) ? s.bundleStartDate : '';
       const sessionsCompleted=(db.lessons||[]).filter(l=>
         lessonBelongsToStudent(l, s) &&
         (l.status_record||'active')!=='archived' &&
-        (l.status==='attended' || l.status==='absent_paid')
+        (l.status==='attended' || l.status==='absent_paid') &&
+        (!fromDate || String(l.date||'')>=fromDate)
       ).length;
       const remindedAt=(db.remindersSent||{})[s.id+'_bundle_renewal']||null;
       rows.push({
@@ -6897,8 +7021,10 @@ function renderRenewalsDue(){
     // silent about which of the two very different reasons applies.
     const statusBadge = isBundleRow
       ? (sessionsCompleted>=sessionsTotal
-          ? `<span class="badge badge-red" style="font-size:10px" title="All ${sessionsTotal} sessions were used">Bundle finished (${sessionsCompleted}/${sessionsTotal})</span>`
-          : `<span class="badge badge-amber" style="font-size:10px" title="The ${BUNDLE_PLANS[s.plan]?BUNDLE_PLANS[s.plan].deadlineMonths:''}-month deadline passed before all sessions were used — the remainder was removed">Deadline reached (${sessionsCompleted}/${sessionsTotal} used)</span>`)
+          ? `<span class="badge badge-red" style="font-size:10px" title="All ${sessionsTotal} sessions were used">${s.plan==='package'?'Package':'Bundle'} finished (${sessionsCompleted}/${sessionsTotal})</span>`
+          : (s.plan==='package'
+              ? `<span class="badge badge-amber" style="font-size:10px" title="No lessons left on the calendar">Package ended (${sessionsCompleted}/${sessionsTotal} used)</span>`
+              : `<span class="badge badge-amber" style="font-size:10px" title="The ${BUNDLE_PLANS[s.plan]?BUNDLE_PLANS[s.plan].deadlineMonths:''}-month deadline passed before all sessions were used — the remainder was removed">Deadline reached (${sessionsCompleted}/${sessionsTotal} used)</span>`))
       : `<span class="badge badge-red" style="font-size:10px">Finished this month</span>`;
     // For a single course, the meta line is exactly as before. For a
     // consolidated group, each course gets its own "instrument · day
@@ -7092,7 +7218,7 @@ function sendRenewalReminder(studentId){
     // stop here, under the same reminder key renderRenewalsDue reads back
     // for the "✓ Reminded" badge.
     if(typeof isBundlePlan==='function' && isBundlePlan(student.plan)){
-      const def=BUNDLE_PLANS[student.plan];
+      const def=bundleDefFor(student);
       const amount=(typeof getStudentPlanAmount==='function') ? getStudentPlanAmount(student) : def.price;
       const eMusicNote=String.fromCodePoint(0x1F3B6);
       let msg='Hi! Hope you enjoyed your '+def.label+' plan '+eMusicNote+'\n\n'
@@ -12033,6 +12159,7 @@ async function pushAllDataToCloud(alreadyConfirmed){
       skill_level:s.skillLevel||'', current_goal:s.currentGoal||'', milestones:s.milestones||[],
       linked_person_id:s.linkedPersonId?String(s.linkedPersonId):null,
       custom_pay:(s.customPay!=null && s.customPay!=='')?Number(s.customPay):null,
+      package_lessons:(s.packageLessons!=null && s.packageLessons!=='')?Number(s.packageLessons):null, package_price:(s.packagePrice!=null && s.packagePrice!=='')?Number(s.packagePrice):null,
       auto_archived: s.autoArchivedAsStaleTrial ? 'trial' : (s.autoArchivedAsStaleMonthly ? 'monthly' : null),
       unarchived_at: s.unarchivedAt||null,
       policy_sent_at: s.policySentAt||null,
@@ -12679,6 +12806,16 @@ addStudent=function(){
    lessonTime:document.getElementById('s-time')?.value||'',
    isOnline:!!document.getElementById('s-online')?.checked,
    plan:document.getElementById('s-plan').value,
+   packageLessons:(document.getElementById('s-plan').value==='package')
+     ? ((document.getElementById('s-custom-dates-toggle')?.checked && (window._newStudentCustomDates||[]).length)
+         ? (window._newStudentCustomDates||[]).length
+         : (Math.round(Number(document.getElementById('s-package-lessons')?.value||0))||12))
+     : null,
+   packagePrice:(function(){
+     if(document.getElementById('s-plan').value!=='package') return null;
+     const raw=String(document.getElementById('s-package-price')?.value||'').trim();
+     return raw==='' ? null : Math.max(0, Math.round(Number(raw)||0));
+   })(),
    level:document.getElementById('s-level')?.value||'',
    joined_date:dmyToIso(document.getElementById('s-joined-date')?.value||''),
    created_at: new Date().toISOString(),
@@ -12731,7 +12868,7 @@ addStudent=function(){
      if(typeof updateWaitingBadge==='function') updateWaitingBadge();
    }
  }
- ['s-first','s-last','s-dob','s-phone1','s-phone2','s-parent-email','s-joined-date'].forEach(id=>{
+ ['s-first','s-last','s-dob','s-phone1','s-phone2','s-parent-email','s-joined-date','s-package-price'].forEach(id=>{
    const el=document.getElementById(id);
    if(el) el.value='';
  });
@@ -13370,6 +13507,8 @@ async function _autoLoadFromCloudImpl(){
        milestones: Array.isArray(s.milestones) ? s.milestones : [],
        linkedPersonId: s.linked_person_id||'',
        customPay: (s.custom_pay!=null) ? s.custom_pay : null,
+       packageLessons: (s.package_lessons!=null) ? Number(s.package_lessons) : null,
+       packagePrice: (s.package_price!=null) ? Number(s.package_price) : null,
        bundleStartDate: s.bundle_start_date || undefined,
        bundleDeadline: s.bundle_deadline || undefined,
        autoArchivedAsStaleTrial: s.auto_archived==='trial' || undefined,
@@ -14829,6 +14968,7 @@ async function _addStudentToSupabaseImpl(student){
       milestones: student.milestones || [],
       linked_person_id: student.linkedPersonId ? String(student.linkedPersonId) : null,
       custom_pay: (student.customPay!=null && student.customPay!=='') ? Number(student.customPay) : null,
+      package_lessons: (student.packageLessons!=null && student.packageLessons!=='') ? Number(student.packageLessons) : null, package_price: (student.packagePrice!=null && student.packagePrice!=='') ? Number(student.packagePrice) : null,
       auto_archived: student.autoArchivedAsStaleTrial ? 'trial' : (student.autoArchivedAsStaleMonthly ? 'monthly' : null),
       unarchived_at: student.unarchivedAt||null,
       policy_sent_at: student.policySentAt||null,
@@ -15072,6 +15212,7 @@ async function syncStudentUpdateToSupabase(student){
       milestones: student.milestones || [],
       linked_person_id: student.linkedPersonId ? String(student.linkedPersonId) : null,
       custom_pay: (student.customPay!=null && student.customPay!=='') ? Number(student.customPay) : null,
+      package_lessons: (student.packageLessons!=null && student.packageLessons!=='') ? Number(student.packageLessons) : null, package_price: (student.packagePrice!=null && student.packagePrice!=='') ? Number(student.packagePrice) : null,
       auto_archived: student.autoArchivedAsStaleTrial ? 'trial' : (student.autoArchivedAsStaleMonthly ? 'monthly' : null),
       unarchived_at: student.unarchivedAt||null,
       policy_sent_at: student.policySentAt||null,
@@ -16975,6 +17116,116 @@ function changeDatePickerMonth(year,month,delta){
   if(newMonth<0){ newMonth=11; newYear--; }
   if(newMonth>11){ newMonth=0; newYear++; }
   renderDatePickerCalendar(newYear,newMonth);
+}
+
+// ── Multi-date picker (v352) ──────────────────────────────────────────────
+// The 📅 beside a Custom Dates field opens a calendar where every click
+// adds that date straight to the list (click again to take it off) and the
+// calendar stays open — instead of pick, + Add, reopen, one at a time.
+// Clicking a weekday heading (Su…Sa) toggles every remaining one of that
+// weekday in the month. Typing a date + "+ Add" still works, and is still
+// how the same date goes in twice (two sessions that day).
+const MULTI_PICK_TARGETS={
+  's-custom-date':{
+    list:function(){ return (window._newStudentCustomDates=window._newStudentCustomDates||[]); },
+    refresh:function(){ renderNewStudentCustomDateChips(); }
+  },
+  'rn-custom-date':{
+    list:function(){ return (window._renewCustomDates=window._renewCustomDates||[]); },
+    refresh:function(){ renderRenewCustomDateChips(); if(typeof updateRenewCustomPreview==='function') updateRenewCustomPreview(); }
+  }
+};
+let _multiPickTargetId=null;
+function openMultiDatePicker(inputId){
+  if(!MULTI_PICK_TARGETS[inputId]) return openDatePicker(inputId);
+  _multiPickTargetId=inputId;
+  _datePickerTargetId=inputId; // lets the outside-click closer ignore the field and its 📅
+  const input=document.getElementById(inputId);
+  if(!input) return;
+  const list=MULTI_PICK_TARGETS[inputId].list();
+  const anchor=list.length ? list[list.length-1] : new Date().toISOString().slice(0,10);
+  renderMultiDatePicker(Number(anchor.slice(0,4)), Number(anchor.slice(5,7))-1);
+  const pop=document.getElementById('date-picker-popover');
+  pop.style.display='block';
+  const rect=input.getBoundingClientRect();
+  pop.style.top=(window.scrollY+rect.bottom+4)+'px';
+  pop.style.left=(window.scrollX+rect.left)+'px';
+  setTimeout(()=>{ document.addEventListener('click', closeDatePickerOnOutsideClick); },0);
+}
+function renderMultiDatePicker(year, month){
+  const pop=document.getElementById('date-picker-popover');
+  const t=MULTI_PICK_TARGETS[_multiPickTargetId];
+  if(!pop || !t) return;
+  const list=t.list();
+  const monthNames=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const startWeekday=new Date(Date.UTC(year,month,1)).getUTCDay();
+  const daysInMonth=new Date(Date.UTC(year,month+1,0)).getUTCDate();
+  const todayIso=new Date().toISOString().slice(0,10);
+  let cells='';
+  for(let i=0;i<startWeekday;i++) cells+='<div></div>';
+  for(let d=1;d<=daysInMonth;d++){
+    const iso=year+'-'+String(month+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');
+    const n=list.filter(x=>x===iso).length;
+    const past=iso<todayIso;
+    const style='padding:6px 0;text-align:center;border-radius:4px;font-size:12px;position:relative;'
+      +(past?'opacity:.35;cursor:default;':'cursor:pointer;')
+      +(n?'background:var(--gold,#d4af37);color:#111;font-weight:700;':'')
+      +(iso===todayIso?'outline:1px solid var(--gold,#d4af37);':'');
+    cells+=`<div class="mdp-day" data-iso="${iso}" ${past?'':`onclick="toggleMultiPickDay('${iso}',${year},${month})"`} style="${style}">${d}${n>1?`<sup style="font-size:9px">×${n}</sup>`:''}</div>`;
+  }
+  const heads=['Su','Mo','Tu','We','Th','Fr','Sa'].map((h,i)=>`<div onclick="toggleMultiPickWeekday(${year},${month},${i})" style="cursor:pointer" title="Every ${['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][i]} left in this month">${h}</div>`).join('');
+  pop.innerHTML=`
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+      <button type="button" class="btn btn-sm" onclick="event.stopPropagation();changeMultiPickMonth(${year},${month},-1)">‹</button>
+      <strong style="font-size:13px">${monthNames[month]} ${year}</strong>
+      <button type="button" class="btn btn-sm" onclick="event.stopPropagation();changeMultiPickMonth(${year},${month},1)">›</button>
+    </div>
+    <div style="font-size:11px;color:var(--text-muted);margin-bottom:6px">Tap days to add or remove them · tap a weekday heading for every one this month</div>
+    <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:2px;font-size:11px;color:var(--text-muted);text-align:center;margin-bottom:4px">${heads}</div>
+    <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:2px">${cells}</div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px">
+      <span id="mdp-count" style="font-size:12px;color:var(--gold)">${list.length} date${list.length===1?'':'s'} picked</span>
+      <button type="button" class="btn btn-sm btn-gold" onclick="closeMultiDatePicker()">Done</button>
+    </div>`;
+}
+function changeMultiPickMonth(year, month, delta){
+  let m=month+delta, y=year;
+  if(m<0){ m=11; y--; } if(m>11){ m=0; y++; }
+  renderMultiDatePicker(y, m);
+}
+function toggleMultiPickDay(iso, year, month){
+  const t=MULTI_PICK_TARGETS[_multiPickTargetId];
+  if(!t) return;
+  if(iso<new Date().toISOString().slice(0,10)) return;
+  const list=t.list();
+  const at=list.lastIndexOf(iso);
+  if(at>=0) list.splice(at,1); else { list.push(iso); list.sort(); }
+  t.refresh();
+  renderMultiDatePicker(year, month);
+}
+function toggleMultiPickWeekday(year, month, dow){
+  const t=MULTI_PICK_TARGETS[_multiPickTargetId];
+  if(!t) return;
+  const todayIso=new Date().toISOString().slice(0,10);
+  const daysInMonth=new Date(Date.UTC(year,month+1,0)).getUTCDate();
+  const days=[];
+  for(let d=1; d<=daysInMonth; d++){
+    if(new Date(Date.UTC(year,month,d)).getUTCDay()!==dow) continue;
+    const iso=year+'-'+String(month+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');
+    if(iso>=todayIso) days.push(iso);
+  }
+  const list=t.list();
+  const allIn=days.length && days.every(d=>list.includes(d));
+  if(allIn){ days.forEach(d=>{ const at=list.lastIndexOf(d); if(at>=0) list.splice(at,1); }); }
+  else { days.forEach(d=>{ if(!list.includes(d)) list.push(d); }); list.sort(); }
+  t.refresh();
+  renderMultiDatePicker(year, month);
+}
+function closeMultiDatePicker(){
+  const pop=document.getElementById('date-picker-popover');
+  if(pop) pop.style.display='none';
+  document.removeEventListener('click', closeDatePickerOnOutsideClick);
+  _multiPickTargetId=null;
 }
 
 function pickDatePickerDay(iso){
@@ -19340,7 +19591,8 @@ function scheduleWeeklyLessonsFrom(student, firstDate, count, teacherForAbsenceC
 
 // Single source of truth for how many recurring lessons a plan schedules.
 // group/group-trial map to their base equivalents (4 weekly / 1 trial).
-function getPlanSessionCount(plan){
+function getPlanSessionCount(plan, student){
+  if(plan==='package') return packageLessonsOf(student);
   // 'monthly'/'group-monthly' are auto-calculated from the remaining
   // lesson-days in the month (see planSessionCountFrom); the 4 here is
   // only a fallback for callers that don't supply a start date.
@@ -19376,7 +19628,7 @@ function planSessionCountFrom(student, startDateKey){
   if(student.plan==='monthly' || student.plan==='group-monthly'){
     return weekdayOccurrencesLeftInMonth(startDateKey, student.lesson_day);
   }
-  return getPlanSessionCount(student.plan);
+  return getPlanSessionCount(student.plan, student);
 }
 
 function scheduleMonthlyLessons(student, startPreference){
@@ -19478,6 +19730,10 @@ function renewStudentSubscription(id, preCheckIdsCsv){
                oninput="onRenewPlanChange(${id})">
         <small style="color:var(--text-muted)">Renewal is when a discount is usually agreed, so it's editable here. Blank means none. Applies from this cycle on.</small>
       </div>
+      <div class="form-field" id="rn-package-fields" style="display:${student.plan==='package'?'':'none'}">
+        <label for="rn-package-lessons">Lessons in the package</label>
+        <input id="rn-package-lessons" type="number" min="1" step="1" value="${packageLessonsOf(student)||12}" oninput="updatePackagePriceHint('rn')">
+      </div>
       <div class="form-field" id="rn-date-field" style="display:${isWeeklyPlan(student.plan)?'block':'none'}">
         <label for="rn-date">Session Date</label>
         <div style="display:flex;gap:4px">
@@ -19502,12 +19758,23 @@ function renewStudentSubscription(id, preCheckIdsCsv){
         <label for="rn-custom-date">Add date(s)</label>
         <div style="display:flex;gap:4px">
           <input id="rn-custom-date" type="text" placeholder="dd/mm/yyyy" maxlength="10" oninput="maskDateInput(this)">
-          <button type="button" class="btn btn-sm" onclick="openDatePicker('rn-custom-date')">📅</button>
+          <button type="button" class="btn btn-sm" onclick="openMultiDatePicker('rn-custom-date')" title="Pick several dates at once">📅</button>
           <button type="button" class="btn btn-sm btn-gold" onclick="addRenewCustomDate(${id})">+ Add</button>
         </div>
         <div id="rn-custom-date-chips" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px"></div>
       </div>
+      <div class="form-field wide">
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:normal">
+          <input id="rn-custom-package" type="checkbox" style="width:auto" onchange="this.dataset.touched='1';updateRenewCustomPreview()">
+          One payment for all these dates (package) — counted once, not split by month
+        </label>
+      </div>
       <div id="rn-custom-preview" style="margin-top:6px;font-size:13px;color:var(--gold);font-weight:600"></div>
+    </div>
+    <div class="form-field wide" style="margin-top:10px">
+      <label for="rn-agreed-total">Agreed total (EGP)</label>
+      <input id="rn-agreed-total" type="number" min="0" step="1" placeholder="${(student.plan==='package' && student.packagePrice!=null && student.packagePrice!=='') ? 'Blank = '+Number(student.packagePrice)+' (same as last package)' : 'Blank = the normal price'}" oninput="updateRenewCustomPreview()">
+      <small style="color:var(--text-muted)">Only when the price isn't the standard one (e.g. 5,500 instead of 6,000). For a package it's the package price.</small>
     </div>
     <div class="form-field wide" style="margin-top:10px">
       <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:normal">
@@ -19596,7 +19863,16 @@ function updateRenewCustomPreview(){
   // Priced through the SAME canonical function the confirmation uses, so
   // the preview can never quote a different number than what's charged —
   // and so credit for teacher-absent sessions is reflected here too.
-  const p=computeRenewalPrice(student||{}, dates.length, {planOverride: isGroup?'group-monthly':(student?.plan||'monthly')});
+  const p=computeRenewalPrice(student||{}, dates.length, {planOverride: isGroup?'group-monthly':(student?.plan==='package'?'monthly':(student?.plan||'monthly'))});
+  syncRenewCustomPackageBox(dates);
+  const asPackage=!isGroup && !!document.getElementById('rn-custom-package')?.checked;
+  const agreedRaw=String(document.getElementById('rn-agreed-total')?.value||'').trim();
+  if(agreedRaw!=='' || asPackage){
+    const total=agreedRaw!=='' ? Math.max(0, Math.round(Number(agreedRaw)||0)) : dates.length*PACKAGE_RATE;
+    host.textContent=dates.length+' session'+(dates.length===1?'':'s')+' · '+(asPackage?'one package payment':'agreed total')+' = '+egp(total)
+      +(agreedRaw!==''?'  (normal: '+egp(asPackage?dates.length*PACKAGE_RATE:p.amount)+')':'');
+    return;
+  }
   let line;
   if(p.source==='customPay'){
     line=dates.length+' session'+(dates.length===1?'':'s')+' · Custom Pay = '+egp(p.amount);
@@ -19609,6 +19885,16 @@ function updateRenewCustomPreview(){
     line+='  (credit for '+p.creditedSessions+' session'+(p.creditedSessions===1?'':'s')+' the teacher missed)';
   }
   host.textContent=line;
+}
+
+// Ticks "One payment for all these dates" by itself once the picked dates
+// reach into more than one month — that's what a package is — unless the
+// admin has set the box by hand.
+function syncRenewCustomPackageBox(dates){
+  const box=document.getElementById('rn-custom-package');
+  if(!box || box.dataset.touched==='1') return;
+  const months=new Set((dates||[]).map(d=>String(d).slice(0,7)));
+  box.checked = months.size>1;
 }
 
 // Toggles the payment-method choice's visibility based on whether "Mark
@@ -19655,7 +19941,7 @@ function renewCourseWithExistingSettings(courseId, markPaid, paymentMethod){
     : nextWeekdayOnOrAfter(todayKey, lessonDay);
   if(soonestPossible && firstNewDate<soonestPossible) firstNewDate=soonestPossible;
 
-  const sessionCounts={trial:1,'group-trial':1,weekly:1,'weekly-group':1,'lesson-1':1,'lesson-2':2,'lesson-3':3,artist:BUNDLE_PLANS.artist.sessions,premium:BUNDLE_PLANS.premium.sessions};
+  const sessionCounts={trial:1,'group-trial':1,weekly:1,'weekly-group':1,'lesson-1':1,'lesson-2':2,'lesson-3':3,artist:BUNDLE_PLANS.artist.sessions,premium:BUNDLE_PLANS.premium.sessions,package:packageLessonsOf(course)};
   const count=(plan==='monthly'||plan==='group-monthly')
     ? weekdayOccurrencesLeftInMonth(firstNewDate, lessonDay)
     : (sessionCounts[plan]||4);
@@ -19730,6 +20016,7 @@ function onRenewPlanChange(id){
   if(field) field.style.display = isWeeklyPlan(plan) ? 'block' : 'none';
   const startField=document.getElementById('rn-startdate-field');
   if(startField) startField.style.display = isWeeklyPlan(plan) ? 'none' : 'block';
+  if(typeof togglePackageFields==='function') togglePackageFields('rn');
 }
 
 function onRenewTeacherChange(id){
@@ -19807,10 +20094,32 @@ function confirmRenewal(id){
   if(!lessonDay){ showToast('Please choose a lesson day'); return; }
   if(!lessonTime){ showToast('Please choose a time slot'); return; }
 
-  const sessionCounts={'trial':1,'monthly':4,'group-monthly':4,'monthly-4':4,'monthly-5':5,'weekly':1,'weekly-group':1,'lesson-1':1,'lesson-2':2,'lesson-3':3,'group':4,'group-trial':1,'group-1':1,'group-2':2,'group-3':3,'artist':BUNDLE_PLANS.artist.sessions,'premium':BUNDLE_PLANS.premium.sessions};
+  // Package: how many lessons, and the agreed total (blank = lessons × 500).
+  let packageLessons=0;
+  if(plan==='package'){
+    packageLessons=Math.round(Number(document.getElementById('rn-package-lessons')?.value||0)) || packageLessonsOf(student);
+    if(!(packageLessons>0)){ showToast('How many lessons are in the package?'); return; }
+  }
+  const sessionCounts={'trial':1,'monthly':4,'group-monthly':4,'monthly-4':4,'monthly-5':5,'weekly':1,'weekly-group':1,'lesson-1':1,'lesson-2':2,'lesson-3':3,'group':4,'group-trial':1,'group-1':1,'group-2':2,'group-3':3,'artist':BUNDLE_PLANS.artist.sessions,'premium':BUNDLE_PLANS.premium.sessions,'package':packageLessons};
   // For the auto monthly plans the real count is computed below, once the
   // first new date is known. This fixed value is just a validity check.
   if(!sessionCounts[plan]){ showToast('Please choose a valid plan'); return; }
+  // "Agreed total" — the one box for a price that isn't the standard one
+  // (e.g. 5,500 instead of 6,000). For a package it IS the package price;
+  // for any other plan it's a one-time Custom Pay for this renewal.
+  {
+    const agreedRaw=String(document.getElementById('rn-agreed-total')?.value||'').trim();
+    const agreed=agreedRaw==='' ? null : Math.max(0, Math.round(Number(agreedRaw)||0));
+    if(plan==='package'){
+      student.packageLessons=packageLessons;
+      // Blank keeps the price of the package they're renewing (same number
+      // of lessons) — renewing "the same again" needs no typing at all.
+      const samePackage=student.packagePrice!=null && student.packagePrice!=='' && packageLessons===packageLessonsOf(student);
+      student.packagePrice = agreed!=null ? agreed : (samePackage ? Number(student.packagePrice) : packageLessons*PACKAGE_RATE);
+    } else if(agreed!=null){
+      student.customPay=agreed;
+    }
+  }
 
   // Before changing the plan away from trial, mark the student's existing
   // (pre-conversion) lessons as having been trial sessions. The ledger's
@@ -19962,6 +20271,12 @@ function confirmRenewal(id){
       const d=addDaysToDateString(firstNewDate, i*7);
       if(d) coveredMonths.add(d.slice(0,7));
     }
+    // A package is ONE payment: recorded once, in the month it starts,
+    // instead of being split across every month its lessons reach.
+    if(plan==='package' && coveredMonths.size>1){
+      const first=Array.from(coveredMonths).sort()[0];
+      coveredMonths.clear(); coveredMonths.add(first);
+    }
     coveredMonths.forEach(m=>{
       const key=student.id+'_'+m;
       db.payments[key]=markPaid;
@@ -20111,7 +20426,21 @@ function confirmRenewalCustomDates(id, student){
   // while picking specific dates — the Group Session checkbox IS that
   // choice, so it needs to actually update the student's plan, not just
   // affect this batch's price.
-  student.plan = isGroup ? 'group-monthly' : 'monthly';
+  // "One payment for all these dates" makes it a Package: one charge,
+  // counted in its first month, not split month by month.
+  const asPackage=!isGroup && !!document.getElementById('rn-custom-package')?.checked;
+  const agreedRaw=String(document.getElementById('rn-agreed-total')?.value||'').trim();
+  const agreed=agreedRaw==='' ? null : Math.max(0, Math.round(Number(agreedRaw)||0));
+  if(asPackage){
+    student.plan='package';
+    student.packageLessons=dates.length;
+    student.packagePrice = agreed!=null ? agreed : dates.length*PACKAGE_RATE;
+    if(typeof applyBundlePlanDeadline==='function') applyBundlePlanDeadline(student, dates[0]);
+  } else {
+    student.plan = isGroup ? 'group-monthly' : 'monthly';
+    if(typeof applyBundlePlanDeadline==='function') applyBundlePlanDeadline(student, null);
+    if(agreed!=null) student.customPay=agreed;
+  }
 
   // Custom Dates REPLACES the student's upcoming schedule — it's not an
   // addition on top of whatever was already booked. Without this, a
@@ -20139,6 +20468,7 @@ function confirmRenewalCustomDates(id, student){
   // ignore all three of those.
   const pricing=computeRenewalPrice(student, dates.length, {planOverride: isGroup?'group-monthly':(student.plan||'monthly')});
   const rate=pricing.rate;
+  if(asPackage && pricing) pricing.amount=packagePriceOf(student);
   const created=[];
   dates.forEach((date,i)=>{
     // A picked date can legitimately coincide with a lesson that already
@@ -20175,7 +20505,7 @@ function confirmRenewalCustomDates(id, student){
 
   const markPaid=!!document.getElementById('rn-mark-paid')?.checked;
   const paymentMethod=window._renewPaymentMethod||'InstaPay';
-  const coveredMonths=new Set(dates.map(d=>d.slice(0,7)));
+  const coveredMonths=new Set(asPackage ? [dates[0].slice(0,7)] : dates.map(d=>d.slice(0,7)));
   coveredMonths.forEach(m=>{
     const key=student.id+'_'+m;
     db.payments[key]=markPaid;
@@ -20251,7 +20581,7 @@ function confirmRenewalCustomDates(id, student){
         // ambiguous — start today, or next week? Ask instead of guessing.
         const now=new Date();
         const todayWeekday=WEEKDAY_NAMES[now.getDay()];
-        const needsPrompt=student.lesson_day===todayWeekday && getPlanSessionCount(student.plan)>0;
+        const needsPrompt=student.lesson_day===todayWeekday && getPlanSessionCount(student.plan, student)>0;
         if(needsPrompt){
           promptStudentStartWhen(student);
         } else {
@@ -20384,6 +20714,10 @@ function finalizeNewStudentSchedule(student, startPreference){
   if(customDates.length){
     let made=0;
     db.lessons=db.lessons||[];
+    if(student.plan==='package'){
+      student.packageLessons=customDates.length;
+      if(typeof applyBundlePlanDeadline==='function') applyBundlePlanDeadline(student, customDates.slice().sort()[0]);
+    }
     customDates.forEach(function(iso, i){
       // Don't stack a second record on a date that already has one —
       // same guard the renewal custom-dates path uses.
