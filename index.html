@@ -85,6 +85,9 @@ body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;min
 .card-title{font-size:13px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:var(--text-muted);margin-bottom:1rem;display:flex;align-items:center;gap:8px}
 .report-section-header{font-family:'DM Serif Display',serif;font-size:1.15rem;color:var(--gold-light);margin:2rem 0 0.75rem;padding-bottom:0.5rem;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px}
 .report-section-header:first-of-type{margin-top:0}
+.export-center .export-group{margin-top:10px}
+.export-center .export-group-title{font-size:12px;font-weight:600;color:var(--text-muted);margin-bottom:6px}
+.export-center .export-group .btn{margin:0 6px 6px 0}
 .card-title::before{content:'';display:inline-block;width:3px;height:14px;background:var(--gold);border-radius:2px}
 
 /* METRIC GRID */
@@ -416,7 +419,7 @@ input::placeholder{color:var(--text-dim)}
       <div class="logo-text">Cymatics</div>
       <div class="logo-sub">Music Academy</div>
     </div>
-    <span id="build-version" title="Build version — check this against what your developer tells you when reporting an issue, to confirm you're on the file they mean" style="font-size:10px;color:var(--text-muted);opacity:0.5;margin-left:8px;align-self:flex-end;padding-bottom:2px">v2026.07.13-358</span>
+    <span id="build-version" title="Build version — check this against what your developer tells you when reporting an issue, to confirm you're on the file they mean" style="font-size:10px;color:var(--text-muted);opacity:0.5;margin-left:8px;align-self:flex-end;padding-bottom:2px">v2026.07.13-360</span>
   </div>
   <div style="display:flex;align-items:center;gap:0">
     <div id="sync-health-badge" onclick="syncHealthClick()" title="Click to sync now" style="cursor:pointer;border-radius:6px;padding:6px 12px;font-size:13px;font-weight:600;margin-right:12px;display:inline-flex;align-items:center;gap:6px;background:var(--surface2,#242220);border:1px solid var(--border)">
@@ -957,6 +960,7 @@ input::placeholder{color:var(--text-dim)}
       <div class="form-field"><label for="ev-fee">Fee per student (EGP)</label><input id="ev-fee" type="number" min="0" placeholder="1000"></div>
     </div>
     <button class="btn btn-gold" style="margin-top:10px" onclick="createAcademyEvent()">+ Create event</button>
+    <div id="ev-import-hint"></div>
   </div>
   <div class="card-title">Events</div>
   <div id="events-list"></div>
@@ -1110,12 +1114,31 @@ input::placeholder{color:var(--text-dim)}
 
   <div class="report-section-header">📤 Export</div>
 
-<div class="card">
+<div class="card export-center">
     <div class="card-title">Export Center</div>
-    <button class="btn btn-gold" onclick="exportAttendanceCSV()">Attendance CSV</button>
-    <button class="btn btn-gold" onclick="exportPayrollCSV()">Payroll CSV</button>
-    <button class="btn btn-gold" onclick="exportStudentsCSV()">Students CSV</button>
-    <button class="btn btn-gold" onclick="exportHomeworkCSV()">Homework CSV</button>
+    <div style="font-size:12px;color:var(--text-muted);margin:-4px 0 10px">CSV files that open in Excel or Google Sheets. <b>(month)</b> = the month picked at the top of the app.</div>
+    <div class="export-group"><div class="export-group-title">💰 Money</div>
+      <button class="btn btn-gold" onclick="exportMonthlySummaryCSV()" title="Last 12 months: income, payroll, expenses and net profit — the same figures as Overview">Monthly summary (12 months)</button>
+      <button class="btn btn-gold" onclick="exportMoneyLedgerCSV()" title="Every recorded line of money in and out: lesson fees, extra sessions, products, other revenue, event fees, refunds, expenses">Money ledger (all)</button>
+      <button class="btn btn-gold" onclick="exportUnpaidCSV()" title="Students still owing for the month, with phone numbers">Unpaid (month)</button>
+      <button class="btn btn-gold" onclick="exportRenewalsDueCSV()" title="Everyone in Renewals Due right now, with amounts and phone numbers">Renewals due</button>
+    </div>
+    <div class="export-group"><div class="export-group-title">🎓 Students & lessons</div>
+      <button class="btn btn-gold" onclick="exportStudentsCSV()">Students</button>
+      <button class="btn btn-gold" onclick="exportAttendanceCSV()">Attendance</button>
+      <button class="btn btn-gold" onclick="exportLessonLogsCSV()">Lesson logs (month)</button>
+      <button class="btn btn-gold" onclick="exportHomeworkCSV()">Homework</button>
+      <button class="btn btn-gold" onclick="exportWaitingListCSV()">Waiting list</button>
+    </div>
+    <div class="export-group"><div class="export-group-title">👩‍🏫 Teachers</div>
+      <button class="btn btn-gold" onclick="exportPayrollCSV()">Payroll (month)</button>
+      <button class="btn btn-gold" onclick="exportTeachersCSV()">Teachers</button>
+      <button class="btn btn-gold" onclick="exportTeacherAbsencesCSV()">Teacher absences</button>
+    </div>
+    <div class="export-group"><div class="export-group-title">🎤 Events</div>
+      <button class="btn btn-gold" onclick="exportEventPaymentsCSV()">Event payments</button>
+      <button class="btn btn-gold" onclick="exportPrepSessionsCSV()">Prep sessions</button>
+    </div>
   </div>
 </div>
 
@@ -7343,12 +7366,197 @@ function createAcademyEvent(){
 }
 function deleteEvent(eventId){
   const ev=findEvent(eventId); if(!ev) return;
-  if(!confirm('Delete "'+ev.name+'" and its payment list?\n\nIt can be restored from the Deletion Log.')) return;
+  const nActs=evActs(ev).length, nPf=evPerformers(ev).length, nPrep=eventSessionsList().filter(s=>String(s.eventId)===String(ev.id) && s.status!=='cancelled').length;
+  const parts=[(ev.participants||[]).length+' on the payment list'];
+  if(nPf) parts.push(nPf+' performers'); if(nActs) parts.push(nActs+' acts');
+  if(nPrep) parts.push(nPrep+' prep session'+(nPrep===1?'':'s')+' (they leave the calendar and payroll)');
+  if(!confirm('Delete "'+ev.name+'"?\n\nThis removes the whole event: '+parts.join(', ')+'.\n\nIt can be restored from Database → Deletion Log.')) return;
+  if(String(window._openEventId)===String(eventId)) window._openEventId=null;
   if(typeof logRecordDeletion==='function') logRecordDeletion('event', ev, 'Deleted from the Events page');
   db.events=eventsList().filter(e=>String(e.id)!==String(eventId));
   save(); deleteEventFromSupabase(eventId); renderEventsPage();
   showToast('Event deleted.');
 }
+// ── Import "Cymatics Live" (10 Dec 2026) as a past event (v360) ──────────
+// Mario planned this concert in a Google Sheet before the planner existed.
+// This puts it into the Events tab once — through the normal event save, so
+// it lands in Supabase like any other event. Students are matched by EXACT
+// full name only (ids change; first names are never enough). Any name that
+// doesn't match is shown in a preview to pick the right student, or keep as
+// a non-student. If an event for the concert already exists (its payment
+// list), the plan is added to it and its payments are left alone.
+const CYMATICS_LIVE_2026={
+  key:'cymatics-live-2026', name:'Cymatics Live', date:'2026-12-10',
+  settings:{startTime:'20:00', mc:'Mariam Daba', changeover:2, bandChangeover:5},
+  guests:['Mario','Joe','Mr Manuel'],
+  cancelled:['A01'],
+  // [number, format, [[name, role]...], songs, length]
+  acts:[
+    ['A01', 'Voice-over', [['Mohammad Mostafa', 'Voice-over']], ['Show intro'], '1:00'],
+    ['A02', 'Solo with backing track', [['Mahmoud Ahmed', 'Drums']], ['Neseena (Cairokee)'], '3:31'],
+    ['A03', 'Solo with backing track', [['Justin Pierre', 'Guitar']], ['Should I Stay or Should I Go (The Clash)'], '3:14'],
+    ['A04', 'Solo with backing track', [['Katie', 'Vocals']], ['Mary Did You Know'], '3:26'],
+    ['A05', 'Solo with live accompaniment', [['Michelle Kamel', 'Piano'], ['Mr Manuel', 'Accompaniment']], ['Married Life (Up)', 'Pirates of the Caribbean'], '5:30'],
+    ['A06', 'Solo with backing track', [['Maha Hesham', 'Violin']], ['Autumn Leaves'], '2:25'],
+    ['A07', 'Solo with live accompaniment', [['Sandro Shehata', 'Guitar'], ['Mario', 'Accompaniment'], ['Joe', 'Accompaniment']], ['Sunshine of Your Love (Cream)'], '2:00'],
+    ['A08', 'Solo with live accompaniment', [['Reem Waleed', 'Classical guitar'], ['Mario', 'Accompaniment']], ['Sahar El Layali (Fairuz)'], '2:30'],
+    ['A09', 'Solo', [['Yassen Amr', 'Piano']], ['Für Elise (Beethoven)'], '3:00'],
+    ['A10', 'Solo with backing track', [['Irini Kamel', 'Vocals']], ['Ben (Michael Jackson)'], '2:53'],
+    ['A11', 'Solo with backing track', [['Omar Ahmed', 'Guitar']], ['The Loner (Gary Moore)'], '3:19'],
+    ['A12', 'Solo with backing track', [['Bassel', 'Vocals'], ['Joe', 'Tabla']], ['Ama Barawa'], '5:40'],
+    ['A13', 'Band', [['Taleen', 'Vocals'], ['Nouran Ahmed', 'Guitar 1'], ['Shady Hazem', 'Guitar 2'], ['Asser Arnaouty', 'Bass'], ['Lama Ali', 'Drums'], ['Jana Arnaouty', 'Keys']], ['Creep (Radiohead)'], '3:53'],
+    ['A14', 'Solo with backing track', [['Adham Nash', 'Guitar']], ['Sharp Dressed Man (ZZ Top)'], '4:19'],
+    ['A15', 'Solo with backing track', [['Khaled El Sukhon', 'Violin']], ['The Swan (Saint-Saëns)'], '3:06'],
+    ['A16', 'Solo', [['Mai Magdy', 'Vocals']], ['Her own original song'], '4:19'],
+    ['A17', 'Solo with backing track', [['Habiba Abdelwahed', 'Violin']], ["Can't Help Falling in Love"], '2:47'],
+    ['A18', 'Solo with live accompaniment', [['Ghada Saeed', 'Piano'], ['Mario', 'Accompaniment']], ['Fly Me to the Moon'], '2:00'],
+    ['A19', 'Band', [['Taleen', 'Vocals'], ['Nouran Ahmed', 'Guitar 1'], ['Sandro Shehata', 'Guitar 2'], ['Mario', 'Bass'], ['Lara Saeed', 'Drums'], ['Ghada Saeed', 'Keys']], ['Zombie (The Cranberries)'], '4:30'],
+    ['A20', 'Solo with backing track', [['Marcus Fouad', 'Guitar']], ['Kryptonite (3 Doors Down)'], '4:18'],
+    ['A21', 'Band', [['Jana Arnaouty', 'Vocals'], ['Ahmed Asser', 'Guitar 1'], ['Omar Tag', 'Guitar 2'], ['Mario', 'Bass'], ['Malak Haitham', 'Drums'], ['Asser Arnaouty', 'Keys']], ["Sweet Child O' Mine (Guns N' Roses)"], '5:44'],
+    ['A22', 'Solo with backing track', [['Yassin Maged', 'Guitar']], ['Still Got the Blues (Gary Moore)'], '3:30'],
+    ['A23', 'Solo', [['Heba El Zayad', 'Piano']], ['Fairuz medley'], '6:00'],
+    ['A24', 'Band', [['Youssef Bakry', 'Vocals'], ['Saleem Ashraf', 'Guitar 1'], ['Shady Hazem', 'Guitar 2'], ['Mario', 'Bass'], ['Asser Arnaouty', 'Drums'], ['Ghada Saeed', 'Keys']], ['Blackbird (Alter Bridge)'], '8:00'],
+    ['A25', 'Band', [['Youssef Bakry', 'Vocals'], ['Youssef Bakry', 'Guitar 2'], ['Saleem Ashraf', 'Lead guitar'], ['Asser Arnaouty', 'Bass'], ['Malak Haitham', 'Drums'], ['Heba El Zayad', 'Keys']], ["November Rain (Guns N' Roses)"], '7:30'],
+  ]
+};
+function cymaticsLiveImported(){
+  return eventsList().some(e=>(e.settings||{}).importedFrom===CYMATICS_LIVE_2026.key);
+}
+// An event already made for this concert (e.g. its payment list).
+function cymaticsLiveExistingEvent(){
+  return eventsList().find(e=>/cymatics\s*live/i.test(String(e.name||'')) && (!e.date || e.date===CYMATICS_LIVE_2026.date))
+      || eventsList().find(e=>e.date===CYMATICS_LIVE_2026.date) || null;
+}
+function cymaticsLiveStudentNames(){
+  const out=[];
+  CYMATICS_LIVE_2026.acts.forEach(a=>a[2].forEach(([n])=>{ if(!CYMATICS_LIVE_2026.guests.includes(n) && !out.includes(n)) out.push(n); }));
+  return out;
+}
+const _liveNorm=v=>String(v||'').trim().replace(/\s+/g,' ').toLowerCase();
+// One entry per PERSON (linked courses are one person).
+function _livePersonKey(st){ return studentPersonCourses(st).map(c=>String(c.id)).sort().join('|'); }
+function cymaticsLiveExactMatches(name){
+  const seen=new Set(), out=[];
+  const same=(db.students||[]).filter(s=>_liveNorm(s.name)===_liveNorm(name))
+    .sort((a,b)=>Number((a.status||'active')==='archived')-Number((b.status||'active')==='archived'));
+  same.forEach(s=>{ const k=_livePersonKey(s); if(!seen.has(k)){ seen.add(k); out.push(s); } });
+  return out;
+}
+// A suggestion only (shown in the preview to confirm): the one student whose
+// full name starts with this name, e.g. "Katie" → "Katie Samir".
+function cymaticsLiveSuggestion(name){
+  const n=_liveNorm(name)+' ', seen=new Set(), out=[];
+  (db.students||[]).filter(s=>_liveNorm(s.name).startsWith(n)).forEach(s=>{ const k=_livePersonKey(s); if(!seen.has(k)){ seen.add(k); out.push(s); } });
+  return out.length===1 ? out[0] : null;
+}
+function cymaticsLivePlan(){
+  return cymaticsLiveStudentNames().map(name=>{
+    const exact=cymaticsLiveExactMatches(name);
+    return {name, student:exact.length===1?exact[0]:null, ambiguous:exact.length>1, options:exact, suggestion:exact.length?null:cymaticsLiveSuggestion(name)};
+  });
+}
+function cymaticsLiveImportHintHtml(){
+  if(cymaticsLiveImported()) return '';
+  return `<div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+    <span style="font-size:12px;color:var(--text-muted)">Planned Cymatics Live (10 Dec 2026) in the Google Sheet?</span>
+    <button class="btn btn-sm" onclick="openImportCymaticsLive()">⬇ Import Cymatics Live</button></div>`;
+}
+function openImportCymaticsLive(){
+  if(cymaticsLiveImported()){ showToast('Cymatics Live is already imported.'); return; }
+  const target=cymaticsLiveExistingEvent();
+  if(target && evActs(target).length){
+    alert('"'+target.name+'" already has acts in its plan, so importing would add them twice.\n\nDelete those acts first, or delete that event, then import.');
+    return;
+  }
+  const plan=cymaticsLivePlan();
+  const students=(db.students||[]).slice().sort((a,b)=>String(a.name||'').localeCompare(String(b.name||'')));
+  const seen=new Set(), people=students.filter(s=>{ const k=_livePersonKey(s); if(seen.has(k)) return false; seen.add(k); return true; });
+  const matched=plan.filter(p=>p.student), todo=plan.filter(p=>!p.student);
+  const pickRow=(p,i)=>{
+    const opts=(p.ambiguous ? p.options : people);
+    return `<div style="display:flex;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid var(--border);flex-wrap:wrap">
+      <span style="min-width:140px"><b>${escapeHtml(p.name)}</b>${p.ambiguous?' <small style="color:var(--amber-text)">(same name twice — pick one)</small>':''}</span>
+      <select class="cl-pick" data-name="${escapeAttr(p.name)}" style="flex:1;min-width:180px">
+        <option value="">— not a student (no fee) —</option>
+        ${opts.map(s=>`<option value="${escapeAttr(String(s.id))}"${p.suggestion&&String(p.suggestion.id)===String(s.id)?' selected':''}>${escapeHtml(s.name||'')}${(s.status||'active')==='archived'?' (archived)':''}${p.suggestion&&String(p.suggestion.id)===String(s.id)?' — suggested, check':''}</option>`).join('')}
+      </select></div>`;
+  };
+  const acts=CYMATICS_LIVE_2026.acts.length, live=acts-CYMATICS_LIVE_2026.cancelled.length;
+  openModal('Import Cymatics Live — preview', `
+    <div style="font-size:13px;line-height:1.6">
+      ${target
+        ? `Adds the concert plan to your existing event <b>${escapeHtml(target.name)}</b>${target.date?' ('+escapeHtml(formatDateDMY(target.date))+')':''}. Its payments stay exactly as they are.`
+        : `Creates a past event <b>Cymatics Live · 10/12/2026</b>.
+           <div class="form-field" style="margin-top:6px;max-width:220px"><label for="cl-fee">Fee per student (EGP)</label><input id="cl-fee" type="number" min="0" placeholder="0"></div>`}
+      <ul style="margin:8px 0 8px 18px;padding:0">
+        <li>${acts} acts (A01–A${String(acts).padStart(2,'0')}) — ${live} in the running order, A01 (voice-over intro) cancelled</li>
+        <li>Start 8:00 PM · MC Mariam Daba · changeovers 2 min, bands 5 min</li>
+        <li>${matched.length} students matched by exact name · ${CYMATICS_LIVE_2026.guests.length} non-students (${CYMATICS_LIVE_2026.guests.join(', ')})</li>
+        <li>Everyone confirmed, every act marked ready. Student performers join the Payments list (not paid) unless already on it.</li>
+      </ul>
+      ${todo.length ? `<div style="font-weight:600;margin-top:10px">${todo.length} name${todo.length===1?'':'s'} to check</div>
+        <div style="font-size:12px;color:var(--text-muted);margin-bottom:4px">These don't match a student's full name. Pick the student, or leave as a non-student.</div>
+        <div id="cl-picks">${todo.map(pickRow).join('')}</div>` : '<div style="color:var(--green-text)">✓ Every student matched.</div>'}
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px">
+      <button class="btn btn-gold" onclick="confirmImportCymaticsLive()">Import</button>
+    </div>`);
+}
+function confirmImportCymaticsLive(){
+  if(cymaticsLiveImported()){ closeModal(); showToast('Cymatics Live is already imported.'); return; }
+  let ev=cymaticsLiveExistingEvent();
+  if(ev && evActs(ev).length){ closeModal(); showToast('That event already has acts — nothing imported.'); return; }
+  // name → student (exact matches, then what was picked in the preview)
+  const chosen={};
+  cymaticsLivePlan().forEach(p=>{ if(p.student) chosen[p.name]=p.student; });
+  document.querySelectorAll('.cl-pick').forEach(sel=>{
+    const st=sel.value ? (db.students||[]).find(s=>String(s.id)===String(sel.value)) : null;
+    if(st) chosen[sel.dataset.name]=st;
+  });
+  const created=!ev;
+  if(!ev){
+    const fee=Number(document.getElementById('cl-fee')?.value||0)||0;
+    ev={id:'ev_'+Date.now(), name:CYMATICS_LIVE_2026.name, date:CYMATICS_LIVE_2026.date, fee, participants:[], createdAt:new Date().toISOString()};
+    eventsList().push(ev);
+  }
+  Object.assign(evSettings(ev), CYMATICS_LIVE_2026.settings, {importedFrom:CYMATICS_LIVE_2026.key});
+  const pfByName={};
+  const addStudent=(name, st)=>{
+    let p=evPerformers(ev).find(x=>x.kind==='student' && performerStudent(ev,x) && _livePersonKey(performerStudent(ev,x))===_livePersonKey(st));
+    if(!p){ p=newStudentPerformer(st); evPerformers(ev).push(p); }
+    p.status='confirmed';
+    ensureEventParticipant(ev, st);
+    pfByName[name]=p;
+  };
+  const addGuest=name=>{
+    let p=evPerformers(ev).find(x=>x.kind!=='student' && _liveNorm(x.name)===_liveNorm(name));
+    if(!p){
+      const prof=(db.teacherProfiles||[]).find(t=>_liveNorm(t.name)===_liveNorm(name));
+      p={id:'pf_'+Date.now()+'_'+Math.random().toString(36).slice(2,6), kind:'guest', studentId:null, teacherProfileId:prof?prof.id:null,
+         name, instruments:[], teacher:'', level:'', genre:'', songIdeas:'', notes:'', status:'confirmed', tagTitle:'', outReason:'', outAt:''};
+      evPerformers(ev).push(p);
+    }
+    pfByName[name]=p;
+  };
+  cymaticsLiveStudentNames().forEach(n=>{ if(chosen[n]) addStudent(n, chosen[n]); else addGuest(n); });
+  CYMATICS_LIVE_2026.guests.forEach(addGuest);
+  // Mohammad Mostafa's only act (the intro) was cancelled — keep him as a performer.
+  CYMATICS_LIVE_2026.acts.forEach(([num, format, ps, songs, len])=>{
+    const performers=ps.map(([n, role])=>({performerId:pfByName[n].id, role}));
+    const a=newEventAct(ev, {format, songs:songs.slice(), lengthSec:parseActLength(len), performers});
+    a.readiness='ready';
+    if(a.backingNeeded) a.backingReady=true;
+    if(CYMATICS_LIVE_2026.cancelled.includes(num)){ a.cancelled=true; a.cancelledAt=CYMATICS_LIVE_2026.date; }
+    evActs(ev).push(a);
+    normalizeRunningOrder(ev);
+  });
+  window._openEventId=ev.id;
+  window._eventTab=window._eventTab||{}; window._eventTab[ev.id]='summary';
+  closeModal();
+  commitEvent(ev);
+  showToast(created ? 'Cymatics Live imported as a past event.' : 'Concert plan added to "'+ev.name+'".');
+}
+
 // People who can be added: active students, one row per person.
 function eventCandidates(ev){
   const inIt=new Set(((ev && ev.participants)||[]).map(p=>String(p.studentId)));
@@ -7466,6 +7674,8 @@ function renderEventsPage(){
   const host=document.getElementById('events-list'); if(!host) return;
   // Inline editing re-renders on every change; put the cursor back where it was.
   const act=document.activeElement, keepId=(act && act.id && host.contains(act)) ? act.id : null;
+  const hint=document.getElementById('ev-import-hint');
+  if(hint && typeof cymaticsLiveImportHintHtml==='function') hint.innerHTML=cymaticsLiveImportHintHtml();
   renderEventsPageInner(host);
   if(typeof announceEventPresence==='function'){ try{ announceEventPresence(); }catch(_){} }
   if(keepId){ const el=document.getElementById(keepId); if(el && typeof el.focus==='function'){ try{ el.focus(); }catch(_){} } }
@@ -7485,7 +7695,7 @@ function renderEventsPageInner(host){
           <span class="badge badge-green">${sm.paid} paid</span><span class="badge badge-red">${sm.unpaid} not paid</span>
           <span class="badge badge-blue">${egp(sm.collected)} collected</span>${sm.unpaid?`<span class="badge badge-amber">${egp(sm.outstanding)} to collect</span>`:''}
         </div></div>
-      <span style="color:var(--text-muted)">${open?'▲':'▼'}</span></div>`;
+      <span style="display:flex;gap:8px;align-items:center">${open?`<button class="btn btn-sm btn-danger" title="Delete this whole event" onclick="event.stopPropagation();deleteEvent('${id}')">🗑 Delete event</button>`:''}<span style="color:var(--text-muted)">${open?'▲':'▼'}</span></span></div>`;
     if(!open) return `<div class="card" style="margin-bottom:10px">${head}</div>`;
     // An event with no planning yet (a workshop, or one from before the
     // planner) opens on Payments, exactly as it used to.
@@ -7516,8 +7726,7 @@ function renderEventsPageInner(host){
     }).join('');
     return `<div class="card" style="margin-bottom:10px">${head}<div class="ev-presence" data-event="${escapeAttr(String(ev.id))}">${eventPresenceBannerHtml(ev.id)}</div>${tabBar}
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin:10px 0">${fbtn('all','All ('+sm.total+')')}${fbtn('unpaid','Not paid ('+sm.unpaid+')')}${fbtn('paid','Paid ('+sm.paid+')')}
-        <span style="flex:1"></span>${sm.unpaid?`<button class="btn btn-sm" onclick="openMarkAllEventPaid('${id}')">✓ Mark all paid</button>`:''}<button class="btn btn-sm btn-gold" onclick="openAddEventStudents('${id}')">+ Add students</button>
-        <button class="btn btn-sm btn-danger" onclick="deleteEvent('${id}')">Delete event</button></div>
+        <span style="flex:1"></span>${sm.unpaid?`<button class="btn btn-sm" onclick="openMarkAllEventPaid('${id}')">✓ Mark all paid</button>`:''}<button class="btn btn-sm btn-gold" onclick="openAddEventStudents('${id}')">+ Add students</button></div>
       ${rows || '<div style="color:var(--text-muted);padding:6px 0">'+(sm.total?'Nobody in this list.':'No students yet — press "+ Add students".')+'</div>'}
     </div>`;
   }).join('');
@@ -7533,9 +7742,9 @@ function instrumentShortLabel(name){
   return n;
 }
 
-function renderOverview(){
-  try{ renderPolicyCard(); }catch(_){}
-  const month=currentMonth();
+// v359: the Overview's money figures for ANY month, so exports (Monthly
+// summary, Unpaid) use exactly the numbers Overview shows.
+function overviewFigures(month){
   const monthStudents=db.students.filter(s=>(s.status||'active')!=='archived' && !s.frozen);
   let collected=0,outstanding=0;
   const unpaid=[];
@@ -7622,6 +7831,12 @@ function renderOverview(){
   const eventFees=(typeof eventFeesForMonth==='function') ? eventFeesForMonth(month) : {total:0, count:0};
   const netProfit=collected+totalOtherRevenue+totalProductRevenue+extras.paid+eventFees.total-totalTeacher-totalExp-totalRefunds;   // stock purchases are in totalExp
   const totalLiabilities=pendingTeacher+totalExp+outstanding;
+  return {monthStudents,collected,outstanding,unpaid,teacherMonth,totalTeacherTaught,totalTeacher,teacherStillScheduled,pendingTeacher,monthExp,totalExp,totalRefunds,totalOtherRevenue,productStats,totalProductRevenue,totalProductCost,extras,eventFees,netProfit,totalLiabilities};
+}
+function renderOverview(){
+  try{ renderPolicyCard(); }catch(_){}
+  const month=currentMonth();
+  const {monthStudents,collected,outstanding,unpaid,teacherMonth,totalTeacherTaught,totalTeacher,teacherStillScheduled,pendingTeacher,monthExp,totalExp,totalRefunds,totalOtherRevenue,productStats,totalProductRevenue,totalProductCost,extras,eventFees,netProfit,totalLiabilities}=overviewFigures(month);
 
   // Profit banner
   const banner=document.getElementById('profit-banner');
@@ -8066,9 +8281,10 @@ function renewalRowDays(row){
   return days;
 }
 
-function renderRenewalsDue(){
+function renderRenewalsDue(opts){
+  const rowsOnly=!!(opts && opts.rowsOnly===true);   // v359: Renewals Due CSV export
   const host=document.getElementById('renewals-due-list');
-  if(!host) return;
+  if(!host && !rowsOnly) return;
   const now=new Date();
   const monthKey=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
   const rows=[];
@@ -8180,6 +8396,7 @@ function renderRenewalsDue(){
   // what's really one decision. sendRenewalReminder already auto-detects
   // and combines linked pending courses into one message; this makes the
   // LIST agree with that instead of still listing them apart.
+  if(rowsOnly) return rows;
   const grouped=[];
   const consumed=new Set();
   rows.forEach(row=>{
@@ -10151,35 +10368,192 @@ function renderReports(){
 }
 
 function downloadCSV(name, rows){
- let csv=rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
- const blob=new Blob([csv],{type:'text/csv'});
+ // BOM so Excel reads Arabic names correctly; empty values stay blank.
+ let csv=rows.map(r=>r.map(v=>`"${String(v==null?'':v).replace(/"/g,'""')}"`).join(',')).join('\r\n');
+ const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'});
  const a=document.createElement('a');
  a.href=URL.createObjectURL(blob);
  a.download=name;
  a.click();
 }
 
-function exportAttendanceCSV(){
- const rows=[['Date','Student','Instrument','Teacher','Status']];
- db.lessons.filter(l=>(l.status_record||'active')!=='archived').forEach(l=>rows.push([l.date,l.student,l.instrument,l.teacher,l.status]));
- downloadCSV('attendance.csv',rows);
+// ── Export Center (v359) ────────────────────────────────────────────────
+// Every export is built from the same figures the app shows, so a CSV
+// never disagrees with the screen. Month-based exports use the month
+// picked at the top of the app. Files open in Excel and Google Sheets.
+function csvDateStamp(){ return new Date().toISOString().slice(0,10); }
+function csvStatusOf(s){ return (s.status||'active')==='archived' ? 'Archived' : (s.frozen ? 'Frozen' : 'Active'); }
+function csvPlanLabel(plan){ return (typeof PLAN_LABELS!=='undefined' && PLAN_LABELS[plan]) || plan || ''; }
+function csvDmy(iso){ const v=String(iso||'').slice(0,10); return /^\d{4}-\d{2}-\d{2}$/.test(v) ? v.slice(8,10)+'/'+v.slice(5,7)+'/'+v.slice(0,4) : (iso||''); }
+function csvMonths(lastN){
+  const out=[], now=new Date(currentMonth()+'-01T12:00:00');
+  for(let i=lastN-1;i>=0;i--){ const d=new Date(now.getFullYear(), now.getMonth()-i, 1); out.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')); }
+  return out;
 }
 
-function exportPayrollCSV(){
- const rows=[['Teacher','Month','Payable Lessons','Amount Due']];
+// 1. Monthly summary — the Overview figures, one row per month (last 12).
+function monthlySummaryRows(){
+  const rows=[['Month','Lesson fees collected','Still outstanding','Extra sessions (paid)','Product sales','Other revenue','Event fees','Refunds','Teacher payroll','Expenses','Net profit']];
+  csvMonths(12).forEach(m=>{
+    const f=overviewFigures(m);
+    rows.push([formatMonthName(m), f.collected, f.outstanding, f.extras.paid, f.totalProductRevenue, f.totalOtherRevenue,
+      f.eventFees.total, f.totalRefunds, f.totalTeacher, f.totalExp, f.netProfit]);
+  });
+  return rows;
+}
+function exportMonthlySummaryCSV(){ downloadCSV('monthly-summary-'+currentMonth()+'.csv', monthlySummaryRows()); }
+
+// 2. Money ledger — every recorded line of money in and out (all months).
+function moneyLedgerRows(){
+  const rows=[['Date','Month','Type','Description','Person','Method','Amount in','Amount out']];
+  const lines=[];
+  const byId=id=>(db.students||[]).find(s=>String(s.id)===String(id));
+  Object.keys(db.payments||{}).forEach(key=>{
+    if(!db.payments[key]) return;
+    const cut=key.lastIndexOf('_'); if(cut<1) return;
+    const id=key.slice(0,cut), month=key.slice(cut+1);
+    if(!/^\d{4}-\d{2}$/.test(month)) return;
+    const s=byId(id);
+    const name=(db.paymentStudentNames||{})[key] || (s&&s.name) || '';
+    if(!name) return;   // no student and no name on record: an orphan key
+    const amt=((db.paymentAmounts||{})[key]!=null) ? Number(db.paymentAmounts[key]) : (s ? getStudentPlanAmount(s) : 0);
+    lines.push({date:'', month, type:'Lesson fees', desc:s ? [s.instrument, csvPlanLabel(s.plan)].filter(Boolean).join(' · ') : '', person:name, method:(db.paymentMethods||{})[key]||'', in:amt, out:''});
+  });
+  (db.lessons||[]).forEach(l=>{
+    const fee=Number(l.extraCharge);
+    if(!(fee>0) || l.unpaid || (l.status_record||'active')==='archived') return;
+    lines.push({date:l.date||'', month:String(l.month||l.date||'').slice(0,7), type:'Extra session', desc:[l.instrument, l.teacher].filter(Boolean).join(' · '), person:l.student||'', method:'', in:fee, out:''});
+  });
+  (db.sales||[]).forEach(x=>lines.push({date:x.date||'', month:x.month||String(x.date||'').slice(0,7), type:'Product sale',
+    desc:(Number(x.qty)||0)+' × '+(x.productName||''), person:x.studentName||'', method:'', in:(Number(x.qty)||0)*(Number(x.unitPrice)||0), out:''}));
+  (db.otherRevenue||[]).filter(r=>(r.status_record||'active')!=='archived').forEach(r=>lines.push({date:'', month:r.month||'', type:'Other revenue', desc:r.desc||'', person:'', method:'', in:Number(r.amount)||0, out:''}));
+  eventsList().forEach(ev=>(ev.participants||[]).forEach(p=>{
+    if(!p.paid) return;
+    lines.push({date:p.paidAt||'', month:String(p.paidAt||'').slice(0,7), type:'Event fee', desc:ev.name||'Event', person:p.name||'', method:p.method||'', in:Number(p.amount)||0, out:''});
+  }));
+  (db.refunds||[]).forEach(r=>lines.push({date:r.date||'', month:r.month||'', type:'Refund', desc:r.reason||'', person:r.studentName||'', method:'', in:'', out:Number(r.amount)||0}));
+  (db.expenses||[]).filter(e=>(e.status_record||'active')!=='archived').forEach(e=>lines.push({date:'', month:e.month||'', type:'Expense · '+(e.cat||'Other'), desc:(e.desc||'')+(e.recurring?' (monthly)':''), person:'', method:'', in:'', out:Number(e.amount)||0}));
+  lines.sort((a,b)=>(a.month||'').localeCompare(b.month||'') || (a.date||'').localeCompare(b.date||'') || a.type.localeCompare(b.type));
+  lines.forEach(x=>rows.push([csvDmy(x.date), x.month, x.type, x.desc, x.person, x.method, x.in, x.out]));
+  return rows;
+}
+function exportMoneyLedgerCSV(){ downloadCSV('money-ledger-'+csvDateStamp()+'.csv', moneyLedgerRows()); }
+
+// 3. Unpaid this month — the Overview "still outstanding" list, with phones.
+function unpaidRows(){
+  const rows=[['Student','Instrument','Teacher','Plan','Amount','Phone','Parent phone']];
+  overviewFigures(currentMonth()).unpaid.forEach(s=>rows.push([s.name, s.instrument||'', s.teacher||'', csvPlanLabel(s.plan),
+    getStudentPlanAmount(s), s.phone1||'', s.phone2||'']));
+  return rows;
+}
+function exportUnpaidCSV(){ downloadCSV('unpaid-'+currentMonth()+'.csv', unpaidRows()); }
+
+// 4. Renewals due right now — one row per course, as Renewals Due lists them.
+function renewalsDueRows(){
+  const rows=[['Student','Instrument','Teacher','Lesson day','Time','Next','Lessons','Amount','Reminder sent','Phone','Parent phone']];
+  (renderRenewalsDue({rowsOnly:true})||[]).forEach(r=>{
+    const s=r.s;
+    rows.push([s.name, s.instrument||'', s.teacher||'', s.lesson_day||'', s.lessonTime||'',
+      r.needsLessonDay ? 'Needs a lesson day' : (r.nextMonthName||''), r.isBundleRow ? (r.sessionsCompleted+'/'+r.sessionsTotal+' used') : r.lessonCount,
+      r.amount, r.remindedAt ? csvDmy(String(r.remindedAt).slice(0,10)) : '', s.phone1||'', s.phone2||'']);
+  });
+  return rows;
+}
+function exportRenewalsDueCSV(){ downloadCSV('renewals-due-'+csvDateStamp()+'.csv', renewalsDueRows()); }
+
+// 5. Students — full contact and schedule details (archived left out).
+function exportStudentsCSV(){
+  const rows=[['Student','Instrument','Teacher','Plan','Status','Lesson day','Time','Phone','Parent phone','Email','Date of birth','Age','Joined','Paid this month']];
+  const month=currentMonth();
+  db.students.filter(s=>(s.status||'active')!=='archived').forEach(s=>rows.push([s.name,s.instrument||'',s.teacher||'',csvPlanLabel(s.plan),
+    csvStatusOf(s), s.lesson_day||'', s.lessonTime||'', s.phone1||'', s.phone2||'', s.email||'', s.dob?csvDmy(s.dob):'',
+    (typeof studentAge==='function'?studentAge(s):''), csvDmy(s.joined_date||''), db.payments[s.id+'_'+month]?'Yes':'No']));
+  downloadCSV('students-'+csvDateStamp()+'.csv',rows);
+}
+
+// 6. Attendance — every lesson with its time and readable status.
+function exportAttendanceCSV(){
+ const rows=[['Date','Time','Student','Instrument','Teacher','Status']];
+ db.lessons.filter(l=>(l.status_record||'active')!=='archived')
+   .slice().sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')) || String(a.time||'').localeCompare(String(b.time||'')))
+   .forEach(l=>rows.push([l.date,l.time||'',l.student,l.instrument,l.teacher,(typeof lessonStatusLabel==='function'?lessonStatusLabel(l):l.status)]));
+ downloadCSV('attendance-'+csvDateStamp()+'.csv',rows);
+}
+
+// 7. Lesson logs — what teachers wrote, for the month picked.
+function lessonLogRows(){
+  const month=currentMonth();
+  const rows=[['Date','Student','Teacher','Instrument','Topic covered','Notes','Next lesson goal','Homework','Homework status','Rating']];
+  (typeof visibleLessonLogs==='function' ? visibleLessonLogs() : (db.lessonLogs||[]))
+    .map(log=>normalizeLessonLog(log, (db.lessons||[]).find(l=>l.id==log.lessonId)))
+    .filter(log=>log && String(log.lessonDate||'').slice(0,7)===month)
+    .sort((a,b)=>String(a.lessonDate).localeCompare(String(b.lessonDate)))
+    .forEach(log=>rows.push([csvDmy(log.lessonDate), log.studentName||'', log.teacherName||'', log.instrument||'', log.topicCovered||'',
+      log.teacherNotes||'', log.nextLessonGoal||'', log.homework||'', log.homeworkStatus||'', log.performanceRating==null?'':log.performanceRating]));
+  return rows;
+}
+function exportLessonLogsCSV(){ downloadCSV('lesson-logs-'+currentMonth()+'.csv', lessonLogRows()); }
+
+// 8. Waiting list.
+function exportWaitingListCSV(){
+  const rows=[['Name','Phone','Instrument','Days','From','To','Existing student','Notes','Added']];
+  (db.waitingList||[]).forEach(e=>rows.push([e.name||'', e.phone||'', e.instrument||'', (e.days||[]).join(' / '), e.fromTime||'', e.toTime||'',
+    e.studentId?'Yes':'No', e.notes||'', csvDmy(String(e.addedAt||'').slice(0,10))]));
+  downloadCSV('waiting-list-'+csvDateStamp()+'.csv', rows);
+}
+
+// 9. Payroll — the month picked, lessons + concert prep, and paid or not.
+function payrollRows(){
+ const rows=[['Teacher','Month','Payable lessons','Lesson pay','Prep sessions','Prep pay','Total due','Paid']];
  const month=currentMonth();
  (db.teacherProfiles||[]).filter(p=>(p.status||'active')!=='archived').forEach(p=>{
    const eligible=db.lessons.filter(l=>isLessonInPayrollPeriod(l, month) && (l.teacher||'').toLowerCase()===(p.name||'').toLowerCase() && isPayrollEligibleLesson(l));
    const payable=payableSessionCount(eligible);
-   rows.push([p.name,month,payable,calculatePayrollAmount(eligible, p.rate, p)]);
+   const lessonPay=calculatePayrollAmount(eligible, p.rate, p);
+   const prep=(typeof prepPayrollFor==='function') ? prepPayrollFor(p.name, month, false) : {count:0, amount:0};
+   rows.push([p.name,month,payable,lessonPay,prep.count||0,prep.amount||0,lessonPay+(prep.amount||0),(db.payrollPaid||{})[p.name+'_'+month]?'Yes':'No']);
  });
- downloadCSV('payroll.csv',rows);
+ return rows;
+}
+function exportPayrollCSV(){ downloadCSV('payroll-'+currentMonth()+'.csv', payrollRows()); }
+
+// 10. Teachers.
+function exportTeachersCSV(){
+  const month=currentMonth();
+  const rows=[['Teacher','Instruments','Days','Rate per lesson','Mobile','Email','Active students']];
+  (db.teacherProfiles||[]).filter(p=>(p.status||'active')!=='archived').forEach(p=>{
+    const active=(db.students||[]).filter(s=>(s.status||'active')!=='archived' && !s.frozen && String(s.teacher||'').toLowerCase()===String(p.name||'').toLowerCase()).length;
+    rows.push([p.name, (p.instruments||[]).join(' / '), (p.days||[]).join(' / '), p.rate||0, p.mobile||'', p.email||'', active]);
+  });
+  downloadCSV('teachers-'+csvDateStamp()+'.csv', rows);
 }
 
-function exportStudentsCSV(){
- const rows=[['Student','Instrument','Teacher','Plan']];
- db.students.filter(s=>(s.status||'active')!=='archived').forEach(s=>rows.push([s.name,s.instrument,s.teacher,s.plan]));
- downloadCSV('students.csv',rows);
+// 11. Teacher absences.
+function exportTeacherAbsencesCSV(){
+  const rows=[['Date','Teacher','Whole day / hours','Reason']];
+  (db.teacherAbsences||[]).slice().sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))).forEach(a=>rows.push([csvDmy(a.date), a.teacher||'',
+    a.scope==='range' ? (a.fromTime||'')+'–'+(a.toTime||'') : 'Whole day', a.reason||'']));
+  downloadCSV('teacher-absences-'+csvDateStamp()+'.csv', rows);
+}
+
+// 12. Event payments — every event's list, paid or not.
+function eventPaymentRows(){
+  const rows=[['Event','Event date','Name','Student','Paid','Amount','Method','Paid on']];
+  eventsList().forEach(ev=>(ev.participants||[]).forEach(p=>rows.push([ev.name||'', csvDmy(ev.date||''), p.name||'',
+    (p.studentId!=null && p.studentId!=='') ? 'Yes' : 'No', p.paid?'Yes':'No', p.paid?(Number(p.amount)||0):'', p.method||'', csvDmy(p.paidAt||'')])));
+  return rows;
+}
+function exportEventPaymentsCSV(){ downloadCSV('event-payments-'+csvDateStamp()+'.csv', eventPaymentRows()); }
+
+// 13. Concert prep sessions.
+function exportPrepSessionsCSV(){
+  const rows=[['Event','Date','Time','Minutes','Teacher','For','Status','Pay','Notes']];
+  eventSessionsList().slice().sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')) || String(a.time||'').localeCompare(String(b.time||''))).forEach(s=>{
+    const ev=findEvent(s.eventId);
+    rows.push([ev?ev.name:'', csvDmy(s.date), s.time||'', prepSessionLength(s), s.teacher||'', ev?prepSessionLabel(ev, s):'',
+      s.status==='cancelled'?'Cancelled':(s.status==='done'?'Done':'Booked'), prepSessionPay(s), s.notes||'']);
+  });
+  downloadCSV('prep-sessions-'+csvDateStamp()+'.csv', rows);
 }
 
 function exportBackup(){
