@@ -416,7 +416,7 @@ input::placeholder{color:var(--text-dim)}
       <div class="logo-text">Cymatics</div>
       <div class="logo-sub">Music Academy</div>
     </div>
-    <span id="build-version" title="Build version — check this against what your developer tells you when reporting an issue, to confirm you're on the file they mean" style="font-size:10px;color:var(--text-muted);opacity:0.5;margin-left:8px;align-self:flex-end;padding-bottom:2px">v2026.07.13-352</span>
+    <span id="build-version" title="Build version — check this against what your developer tells you when reporting an issue, to confirm you're on the file they mean" style="font-size:10px;color:var(--text-muted);opacity:0.5;margin-left:8px;align-self:flex-end;padding-bottom:2px">v2026.07.13-358</span>
   </div>
   <div style="display:flex;align-items:center;gap:0">
     <div id="sync-health-badge" onclick="syncHealthClick()" title="Click to sync now" style="cursor:pointer;border-radius:6px;padding:6px 12px;font-size:13px;font-weight:600;margin-right:12px;display:inline-flex;align-items:center;gap:6px;background:var(--surface2,#242220);border:1px solid var(--border)">
@@ -1104,7 +1104,7 @@ input::placeholder{color:var(--text-dim)}
 
 <div class="card">
   <div class="card-title">Lesson Log Coverage <small style="text-transform:none;letter-spacing:normal;font-weight:400;color:var(--text-muted)">— are teachers' logs actually being saved?</small></div>
-  <small style="display:block;margin-bottom:10px;color:var(--text-muted)">Counts only <b>attended</b> lessons from <b>18 Sep 2026</b> onward — the start of reliable logging. A log that exists but is empty counts as <b>blank</b> — the record saved, but nothing was written in it. Click a teacher to see exactly which lessons are missing a log.</small>
+  <small style="display:block;margin-bottom:10px;color:var(--text-muted)">Counts only <b>attended</b> lessons in the <b>month you're viewing</b> (the month picker at the top) — nothing before 18 Sep 2026, when reliable logging started. A log that exists but is empty counts as <b>blank</b> — the record saved, but nothing was written in it. Click a teacher to see exactly which lessons are missing a log.</small>
   <div id="log-coverage"></div>
 </div>
 
@@ -5160,7 +5160,11 @@ function renderTeachers(){
      ? ` <span class="badge badge-purple" style="cursor:help" title="Includes ${archivedCount} session(s) from students who were later archived — the Ledger's default view hides these, but the teacher still earned this pay. Switch the Ledger's Archive filter to 'Archived' to see them.">ℹ️ +${archivedCount} archived</span>`
      : '';
 
-   const total=calculatePayrollAmount(eligibleLessons, p.rate, p);
+   // Concert prep sessions marked done in this payroll period — paid at the
+   // event's prep pay (or the session's own), on their own line (v357).
+   const prep=(typeof prepPayrollFor==='function') ? prepPayrollFor(p.name, month, false) : {count:0, amount:0};
+   const total=calculatePayrollAmount(eligibleLessons, p.rate, p)+prep.amount;
+   const prepNote=prep.count ? `<br><span class="badge badge-purple" style="font-size:10px" title="Concert prep sessions marked done this payroll period">🎤 ${prep.count} prep · ${egp(prep.amount)}</span>` : '';
    const overriddenCount=eligibleLessons.filter(l=>l.customPayrollAmount!=null && l.customPayrollAmount!=='' && (l.status==='attended'||l.status==='absent_paid')).length;
    const overrideNote=overriddenCount>0
      ? ` <span class="badge badge-purple" style="cursor:help" title="${overriddenCount} session(s) this month have a custom payroll amount set (via Edit Lesson) overriding the standard rate.">✎ ${overriddenCount} custom</span>`
@@ -5175,7 +5179,7 @@ function renderTeachers(){
       <td>${egp(Number(p.rate)||0)}${rateChangedInMonth(p, month)?` <span class="badge badge-blue" style="font-size:10px;cursor:help" title="${escapeAttr(p.rateHistory.slice().sort((a,b)=>String(a.from).localeCompare(String(b.from))).map(e=>(e.from==='1900-01-01'?'originally':'from '+e.from)+': '+(Number(e.rate)||0)+' EGP').join('\n'))}">↗ changed</span>`:''}
         <button class="btn btn-sm" style="margin-left:6px;padding:1px 6px;font-size:11px" onclick="openEditTeacherRate('${jsString(p.name)}')" title="Change this teacher's per-session rate from a chosen date onward. Past lessons keep the rate they were earned at.">✎</button></td>
       <td>${payable}${archivedNote}</td>
-      <td>${egp(total)}${overrideNote}</td>
+      <td>${egp(total)}${overrideNote}${prepNote}</td>
       <td><span class="badge ${paid?'badge-green':'badge-amber'}">${paid?'Paid':'Pending'}</span></td>
       <td><button class="btn btn-sm" onclick="togglePayrollPaid('${jsString(p.name)}')">${paid?'Undo':'Mark Paid'}</button> <button class="btn btn-sm" onclick="printTeacherPayrollLessons('${jsString(p.name)}')" title="Downloads a day-by-day lesson summary for this teacher's current payroll period">🖨️ Print Lessons</button></td>
    </tr>`;
@@ -6041,9 +6045,20 @@ async function deleteExceptionFromSupabase(id){
 // Create an event (the student concert, a workshop…) with a fee per
 // student, add the students taking part, and mark who has paid. One row
 // per PERSON. Kept in the cloud table `events` (participants as JSON), so
-// every device sees the same list. Event payments are tracked here only —
-// they are not added to the monthly revenue figures.
+// every device sees the same list. Event payments never touch the
+// Students-tab (lesson) payments. Since v358 (stage 5 of the concert
+// planner) paid event fees DO count in Overview's income and net profit —
+// as their own "Event fees" line, in the month each was paid (paidAt);
+// Undo takes them out again.
 function eventsList(){ db.events=db.events||[]; return db.events; }
+// Event fees PAID in a calendar month (by the date each was marked paid).
+function eventFeesForMonth(month){
+  let total=0, count=0;
+  eventsList().forEach(ev=>(ev.participants||[]).forEach(p=>{
+    if(p.paid && String(p.paidAt||'').slice(0,7)===String(month)){ total+=Number(p.amount)||0; count++; }
+  }));
+  return {total, count};
+}
 function findEvent(id){ return eventsList().find(e=>String(e.id)===String(id)); }
 function eventSummary(ev){
   const ps=(ev && ev.participants)||[];
@@ -6052,15 +6067,36 @@ function eventSummary(ev){
   const outstanding=ps.filter(p=>!p.paid).length*(Number(ev && ev.fee)||0);
   return {total:ps.length, paid:paid.length, unpaid:ps.length-paid.length, collected, outstanding};
 }
+// One cloud row per event. withPlanning=false gives the original columns
+// only — the fallback while EVENTS_PLANNING.sql hasn't been run.
+function eventCloudRow(ev, withPlanning){
+  const row={
+    id:String(ev.id), name:ev.name||'', event_date:ev.date||null, fee:Number(ev.fee)||0,
+    participants:ev.participants||[], notes:ev.notes||'',
+    created_at:ev.createdAt||new Date().toISOString(), updated_at:new Date().toISOString()
+  };
+  if(withPlanning!==false){
+    row.settings=ev.settings||{};
+    row.performers=ev.performers||[];
+    row.acts=ev.acts||[];
+    row.running_order=ev.runningOrder||[];
+  }
+  return row;
+}
 async function syncEventToSupabase(ev){
   try{
     if(!window.supabaseClientV1 || !ev) return;
     if(typeof window.__noteOwnWrite==='function') window.__noteOwnWrite();
-    const {error}=await window.supabaseClientV1.from('events').upsert({
-      id:String(ev.id), name:ev.name||'', event_date:ev.date||null, fee:Number(ev.fee)||0,
-      participants:ev.participants||[], notes:ev.notes||'',
-      created_at:ev.createdAt||new Date().toISOString(), updated_at:new Date().toISOString()
-    }, {onConflict:'id'});
+    let {error}=await window.supabaseClientV1.from('events').upsert(eventCloudRow(ev, true), {onConflict:'id'});
+    if(error && /settings|performers|acts|running_order|column/i.test(String(error.message||''))){
+      // The planning columns aren't in the cloud yet — save the event (and
+      // its payments) without them, and say once what to run.
+      ({error}=await window.supabaseClientV1.from('events').upsert(eventCloudRow(ev, false), {onConflict:'id'}));
+      if(!window.__eventsPlanningSqlWarned){
+        window.__eventsPlanningSqlWarned=true;
+        if(typeof showToast==='function') showToast('Concert planning is saved on this device only until EVENTS_PLANNING.sql is run in Supabase.');
+      }
+    }
     if(error){
       console.warn('Event sync failed:', error.message);
       if(typeof noteNotSaved==='function') noteNotSaved('events', error.message);
@@ -6076,6 +6112,1219 @@ async function deleteEventFromSupabase(eventId){
 }
 function saveEvent(ev){ save(); syncEventToSupabase(ev); renderEventsPage(); }
 
+// ── EVENT PLANNING (v353 — stage 1 of the concert planner) ────────────────
+// Everything for planning a concert lives on the event itself, next to the
+// existing payment list (which is untouched):
+//   settings       start time, venue, MC, changeovers, prep pay, act counter
+//   performers     one per PERSON — students (by id, healed by exact full
+//                  name if the id changes) and non-students (teachers,
+//                  guests: no fee, never in Payments)
+//   acts           numbered A01, A02 … once and NEVER renumbered (backing
+//                  track files are named by act number)
+//   runningOrder   acts and breaks in order; times are computed, never stored
+// Cloud: the same `events` row — columns settings / performers / acts /
+// running_order (EVENTS_PLANNING.sql). Until that SQL runs, the event still
+// saves without them and the planning stays on this device.
+const EV_DEFAULT_SETTINGS={startTime:'20:00', venue:'', mc:'', changeover:2, bandChangeover:5, prepPay:250, prepIncluded:4, prepLength:60, actSeq:0};
+const EV_PERFORMER_STATUSES=[['invited','Invited'],['maybe','Maybe'],['confirmed','Confirmed'],['out','Not performing']];
+const EV_ACT_FORMATS=['Solo with backing track','Solo','Solo with live accompaniment','Duet','Band','Voice-over','Other'];
+const EV_READINESS=[['ready','Ready to perform','badge-green'],['almost','Almost ready','badge-blue'],['work','Needs work','badge-amber'],['notready','Not ready at all','badge-red'],['none','Not updated','badge-gray']];
+const EV_ROLES=['Vocals','Guitar','Guitar 1','Guitar 2','Lead guitar','Classical guitar','Bass','Drums','Keys','Piano','Violin','Ukulele','Tabla','Accompaniment','Voice-over','Other'];
+
+function evSettings(ev){ ev.settings=Object.assign({}, EV_DEFAULT_SETTINGS, ev.settings||{}); return ev.settings; }
+function evPerformers(ev){ if(!Array.isArray(ev.performers)) ev.performers=[]; return ev.performers; }
+function evActs(ev){ if(!Array.isArray(ev.acts)) ev.acts=[]; return ev.acts; }
+function evOrder(ev){ if(!Array.isArray(ev.runningOrder)) ev.runningOrder=[]; return ev.runningOrder; }
+function evFindPerformer(ev, id){ return evPerformers(ev).find(p=>String(p.id)===String(id)); }
+function evFindAct(ev, id){ return evActs(ev).find(a=>String(a.id)===String(id)); }
+function evNum(v, d){ const n=Number(v); return (v===''||v==null||Number.isNaN(n)) ? d : n; }
+
+// ── time helpers ──
+function parseActLength(v){
+  const s=String(v==null?'':v).trim();
+  if(!s) return null;
+  let m=/^(\d+):(\d{1,2})$/.exec(s);
+  if(m) return Number(m[1])*60+Number(m[2]);
+  m=/^(\d+(?:\.\d+)?)$/.exec(s);
+  if(m) return Math.round(Number(m[1])*60);
+  return null;
+}
+function formatActLength(sec){
+  if(sec==null || sec==='') return '';
+  sec=Math.round(Number(sec)||0);
+  return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');
+}
+function formatLongDuration(sec){
+  sec=Math.round(Number(sec)||0);
+  const h=Math.floor(sec/3600), m=Math.floor((sec%3600)/60), s=sec%60;
+  return h ? h+':'+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0') : m+':'+String(s).padStart(2,'0');
+}
+function clockToSec(t){ const m=/^(\d{1,2}):(\d{2})/.exec(String(t||'')); return m ? Number(m[1])*3600+Number(m[2])*60 : 20*3600; }
+function secToClock(sec){
+  sec=Math.round(Number(sec)||0);
+  let h=Math.floor(sec/3600)%24; const m=Math.floor((sec%3600)/60);
+  const ap=h>=12?'PM':'AM'; h=h%12; if(h===0) h=12;
+  return h+':'+String(m).padStart(2,'0')+' '+ap;
+}
+
+// ── performers ──
+// Tag title from the instruments: "Drummer", "Vocalist and pianist" …
+const EV_TAG_TITLES=[[/c-?guitar|classic/,'Classical guitarist'],[/bass/,'Bassist'],[/guitar|acoustic/,'Guitarist'],
+  [/drum/,'Drummer'],[/tabla/,'Tabla player'],[/piano/,'Pianist'],[/key/,'Keyboardist'],[/vocal|voice|sing/,'Vocalist'],
+  [/violin/,'Violinist'],[/ukulele/,'Ukulele player'],[/production/,'Producer']];
+function defaultTagTitle(instruments){
+  const titles=[];
+  (instruments||[]).forEach(i=>{
+    const l=String(i||'').toLowerCase();
+    const hit=EV_TAG_TITLES.find(([re])=>re.test(l));
+    const t=hit ? hit[1] : (String(i||'').trim() ? String(i).trim()+' player' : '');
+    if(t && !titles.includes(t)) titles.push(t);
+  });
+  if(!titles.length) return '';
+  const rest=titles.slice(1).map(t=>t.toLowerCase());
+  return titles[0] + (rest.length ? (rest.length>1 ? ', '+rest.slice(0,-1).join(', ')+' and '+rest[rest.length-1] : ' and '+rest[0]) : '');
+}
+function performerTagTitle(p){ return String(p.tagTitle||'').trim() || defaultTagTitle(p.instruments) || 'Musician'; }
+function instrumentToRole(i){
+  const l=String(i||'').toLowerCase();
+  if(/c-?guitar|classic/.test(l)) return 'Classical guitar';
+  if(/bass/.test(l)) return 'Bass';
+  if(/guitar|acoustic/.test(l)) return 'Guitar';
+  if(/drum/.test(l)) return 'Drums';
+  if(/tabla/.test(l)) return 'Tabla';
+  if(/piano/.test(l)) return 'Piano';
+  if(/key/.test(l)) return 'Keys';
+  if(/vocal|voice|sing/.test(l)) return 'Vocals';
+  if(/violin/.test(l)) return 'Violin';
+  if(/ukulele/.test(l)) return 'Ukulele';
+  return 'Other';
+}
+// The student behind a performer — by id, or (id changed) by exact full
+// name, which then re-keys the performer. Never by first name: Ahmed Asser
+// and Asser Arnaouty are different people.
+function performerStudent(ev, p){
+  if(!p || p.kind!=='student') return null;
+  const byId=(db.students||[]).find(s=>String(s.id)===String(p.studentId));
+  if(byId) return byId;
+  const norm=v=>String(v||'').trim().replace(/\s+/g,' ').toLowerCase();
+  const n=norm(p.name); if(!n) return null;
+  const same=(db.students||[]).filter(s=>norm(s.name)===n);
+  const pick=same.find(s=>(s.status||'active')!=='archived') || same[0];
+  if(pick){ p.studentId=pick.id; }
+  return pick||null;
+}
+function studentPersonCourses(st){
+  return [st].concat((typeof getLinkedCourses==='function') ? getLinkedCourses(st) : []);
+}
+function newStudentPerformer(st){
+  const courses=studentPersonCourses(st);
+  const uniq=a=>a.filter((x,i)=>x && a.indexOf(x)===i);
+  return {id:'pf_'+Date.now()+'_'+Math.random().toString(36).slice(2,6), kind:'student', studentId:st.id, name:st.name||'',
+    instruments:uniq(courses.map(c=>c.instrument||'')), teacher:uniq(courses.map(c=>c.teacher||'')).join(' / '),
+    level:st.level||'', genre:'', songIdeas:'', notes:'', status:'invited', tagTitle:'', outReason:'', outAt:''};
+}
+function performerActs(ev, pfId){
+  return evActs(ev).filter(a=>!a.cancelled && (a.performers||[]).some(x=>String(x.performerId)===String(pfId)));
+}
+// Adding a student performer also puts them on the Payments list (the fee),
+// so nobody is typed twice. Non-students never go there.
+function ensureEventParticipant(ev, st){
+  ev.participants=ev.participants||[];
+  const ids=new Set(studentPersonCourses(st).map(c=>String(c.id)));
+  if(ev.participants.some(p=>ids.has(String(p.studentId)))) return false;
+  ev.participants.push({studentId:st.id, name:st.name||'', paid:false, amount:0, method:'', paidAt:''});
+  return true;
+}
+
+// ── acts ──
+function nextActNumber(ev){
+  const st=evSettings(ev);
+  const used=evActs(ev).map(a=>Number(String(a.number||'').replace(/\D/g,''))||0);
+  const n=Math.max(Number(st.actSeq)||0, used.length?Math.max.apply(null, used):0)+1;
+  st.actSeq=n;
+  return 'A'+String(n).padStart(2,'0');
+}
+function newEventAct(ev, init){
+  const fmt=(init && init.format) || 'Solo with backing track';
+  return Object.assign({backingNeeded: fmt==='Solo with backing track'}, {id:'act_'+Date.now()+'_'+Math.random().toString(36).slice(2,6), number:nextActNumber(ev),
+    title:'', titleAuto:true, format:'Solo with backing track', teacher:'', songs:[], performers:[],
+    lengthSec:null, changeoverMin:null, gear:'', readiness:'none', backingNeeded: fmt==='Solo with backing track', backingReady:false,
+    mcNote:'', notes:'', cancelled:false, cancelledAt:''}, init||{});
+}
+function isBandAct(a){ return !!a && a.format==='Band'; }
+function actAutoTitle(ev, a){
+  const ps=(a.performers||[]).map(x=>({x, p:evFindPerformer(ev, x.performerId)})).filter(o=>o.p);
+  const main=ps.filter(o=>o.x.role!=='Accompaniment');
+  const firstSong=String((a.songs||[])[0]||'').trim();
+  const lead=main.length===1 ? main : main.filter(o=>o.p.kind==='student');
+  if(/^Solo|^Voice-over/.test(a.format||'') && lead.length===1) return lead[0].p.name+' ('+String(lead[0].x.role||'').toLowerCase()+')';
+  if(a.format==='Duet' && main.length) return main.map(o=>o.p.name).join(' & ');
+  if(a.format==='Band') return firstSong || 'Band';
+  return firstSong;
+}
+function actTitle(ev, a){ return (a.titleAuto!==false ? actAutoTitle(ev, a) : '') || a.title || '(untitled act)'; }
+// Keeps the running order honest: every live act once, cancelled/deleted
+// acts out, breaks kept.
+function normalizeRunningOrder(ev){
+  const order=evOrder(ev), live=evActs(ev).filter(a=>!a.cancelled);
+  const seen=new Set();
+  ev.runningOrder=order.filter(o=>{
+    if(o.type==='break') return true;
+    const ok=live.some(a=>String(a.id)===String(o.actId)) && !seen.has(String(o.actId));
+    if(ok) seen.add(String(o.actId));
+    return ok;
+  });
+  live.forEach(a=>{ if(!seen.has(String(a.id))) ev.runningOrder.push({type:'act', actId:a.id}); });
+  return ev.runningOrder;
+}
+function actChangeoverDefault(ev, a, next){
+  const st=evSettings(ev);
+  return (isBandAct(a) || isBandAct(next)) ? evNum(st.bandChangeover, 5) : evNum(st.changeover, 2);
+}
+// The running order with times: the first item starts at the event start;
+// each act after starts at the previous end + the changeover between two
+// acts (band changeover when either is a Band, unless overridden). A break
+// replaces the changeover.
+function eventSchedule(ev){
+  const st=evSettings(ev);
+  normalizeRunningOrder(ev);
+  const items=evOrder(ev).map(o=>o.type==='break'
+    ? {kind:'break', ref:o, lengthSec:Math.max(0, Number(o.lengthSec)||0)}
+    : {kind:'act', act:evFindAct(ev, o.actId)}).filter(it=>it.kind==='break' || it.act);
+  let t=clockToSec(st.startTime);
+  const start=t; let music=0; const noLength=[];
+  const readiness={}; EV_READINESS.forEach(r=>{ readiness[r[0]]=0; });
+  const out=items.map((it,i)=>{
+    const len=it.kind==='act' ? (Number(it.act.lengthSec)||0) : it.lengthSec;
+    if(it.kind==='act'){
+      music+=len;
+      if(!it.act.lengthSec) noLength.push(it.act);
+      const r=it.act.readiness||'none'; readiness[r]=(readiness[r]||0)+1;
+    }
+    const next=items[i+1];
+    let change=0, auto=0;
+    if(it.kind==='act' && next && next.kind==='act'){
+      auto=actChangeoverDefault(ev, it.act, next.act);
+      change=(it.act.changeoverMin!=null && it.act.changeoverMin!=='') ? Number(it.act.changeoverMin) : auto;
+    }
+    const row=Object.assign({}, it, {start:t, end:t+len, changeoverAfter:change, autoChangeover:auto});
+    t=t+len+change*60;
+    return row;
+  });
+  const acts=out.filter(r=>r.kind==='act');
+  return {items:out, start, end:t, lengthSec:t-start, musicSec:music, actCount:acts.length, noLength, readiness,
+    cancelled:evActs(ev).filter(a=>a.cancelled)};
+}
+
+// ── saving ──
+function commitEvent(ev, keepView){
+  if(!ev) return;
+  ev.updatedAt=new Date().toISOString();
+  // Who changed it last — lets another admin's device say "X just updated
+  // this event" when the change arrives (no extra column: kept in settings).
+  const st=evSettings(ev);
+  st.lastEditedBy=eventEditorName(); st.lastEditedAt=ev.updatedAt; st.lastEditedDevice=eventDeviceId();
+  save();
+  syncEventToSupabase(ev);
+  if(!keepView) renderEventsPage();
+}
+// From a prep session on the calendar straight to that event's Rehearsals.
+function openEventFromCalendar(eventId){
+  window._openEventId=eventId; window._eventTab=window._eventTab||{}; window._eventTab[eventId]='rehearsals';
+  const btn=document.querySelector('.nav-btn[onclick*="\'events\'"]') || document.querySelector('[onclick*="switchPage(\'events\'"]');
+  if(typeof switchPage==='function' && btn) switchPage('events', btn); else renderEventsPage();
+}
+function setEventTab(eventId, tab){
+  window._eventTab=window._eventTab||{}; window._eventTab[eventId]=tab; window._openEventId=eventId;
+  renderEventsPage();
+}
+function setEventSetting(eventId, key, value){
+  const ev=findEvent(eventId); if(!ev) return;
+  const st=evSettings(ev);
+  if(['changeover','bandChangeover','prepPay','prepIncluded','prepLength'].includes(key)) st[key]=Math.max(0, evNum(value, EV_DEFAULT_SETTINGS[key]));
+  else if(key==='name'){ const v=String(value||'').trim(); if(v) ev.name=v; }
+  else if(key==='date') ev.date=String(value||'');
+  else if(key==='fee') ev.fee=Math.max(0, evNum(value, 0));
+  else st[key]=String(value==null?'':value);
+  commitEvent(ev);
+}
+
+// Performers
+function setEventPerfFilter(eventId, key, value){
+  window._evPerfFilter=window._evPerfFilter||{};
+  const f=window._evPerfFilter[eventId]=window._evPerfFilter[eventId]||{};
+  f[key]=value; renderEventsPage();
+}
+function openAddEventPerformers(eventId){
+  const ev=findEvent(eventId); if(!ev) return;
+  const have=new Set();
+  evPerformers(ev).forEach(p=>{ const st=performerStudent(ev,p); if(st) studentPersonCourses(st).forEach(c=>have.add(String(c.id))); });
+  const seen=new Set(), list=[];
+  (db.students||[]).forEach(st=>{
+    if((st.status||'active')==='archived') return;
+    const courses=studentPersonCourses(st);
+    const key=courses.map(c=>String(c.id)).sort().join('|');
+    if(seen.has(key)) return; seen.add(key);
+    if(courses.some(c=>have.has(String(c.id)))) return;
+    list.push({st, courses});
+  });
+  list.sort((a,b)=>String(a.st.name||'').localeCompare(String(b.st.name||'')));
+  openModal('Add performers — '+ev.name, `
+    <input id="evs-search" placeholder="Search by name…" oninput="filterEventStudents()" style="margin-bottom:8px">
+    <div id="evs-list" style="max-height:50vh;overflow:auto">${list.length ? list.map(r=>`
+      <label class="evs-row" data-name="${escapeAttr(String(r.st.name||'').toLowerCase())}" style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--border);cursor:pointer">
+        <input type="checkbox" class="evs-box" value="${escapeAttr(String(r.st.id))}" style="width:auto">
+        <span>${escapeHtml(r.st.name||'?')} <small style="color:var(--text-muted)">${escapeHtml(r.courses.map(c=>c.instrument||'').filter(Boolean).join(' + '))}</small></span>
+      </label>`).join('') : '<div style="color:var(--text-muted)">Every active student is already a performer.</div>'}</div>
+    <div style="font-size:12px;color:var(--text-muted);margin-top:8px">Students added here also go on the Payments list (the event fee).</div>
+    <div style="text-align:right;margin-top:10px"><button class="btn btn-gold" onclick="confirmAddEventPerformers('${jsString(String(ev.id))}')">Add selected</button></div>`);
+  setTimeout(()=>document.getElementById('evs-search')?.focus(), 50);
+}
+function confirmAddEventPerformers(eventId){
+  const ev=findEvent(eventId); if(!ev) return;
+  const ids=[...document.querySelectorAll('#evs-list .evs-box')].filter(b=>b.checked).map(b=>b.value);
+  if(!ids.length){ showToast('Tick at least one student.'); return; }
+  let added=0, paying=0;
+  ids.forEach(id=>{
+    const st=(db.students||[]).find(s=>String(s.id)===String(id)); if(!st) return;
+    evPerformers(ev).push(newStudentPerformer(st)); added++;
+    if(ensureEventParticipant(ev, st)) paying++;
+  });
+  closeModal(); window._openEventId=ev.id; commitEvent(ev);
+  showToast(added+' performer'+(added===1?'':'s')+' added'+(paying?' · '+paying+' added to Payments':'')+'.');
+}
+// Everyone already on the Payments list becomes a performer in one go —
+// for an event created before the planner existed.
+function addPaymentListAsPerformers(eventId){
+  const ev=findEvent(eventId); if(!ev) return;
+  const have=new Set();
+  evPerformers(ev).forEach(p=>{ const st=performerStudent(ev,p); if(st) studentPersonCourses(st).forEach(c=>have.add(String(c.id))); });
+  let added=0;
+  (ev.participants||[]).forEach(pt=>{
+    const st=(db.students||[]).find(s=>String(s.id)===String(pt.studentId))
+      || (db.students||[]).find(s=>String(s.name||'').trim().toLowerCase()===String(pt.name||'').trim().toLowerCase());
+    if(!st || have.has(String(st.id))) return;
+    evPerformers(ev).push(newStudentPerformer(st)); studentPersonCourses(st).forEach(c=>have.add(String(c.id))); added++;
+  });
+  if(!added){ showToast('Everyone on the Payments list is already a performer.'); return; }
+  commitEvent(ev);
+  showToast(added+' performer'+(added===1?'':'s')+' added from the Payments list.');
+}
+function openAddGuestPerformer(eventId){
+  const ev=findEvent(eventId); if(!ev) return;
+  const profs=(db.teacherProfiles||[]).filter(t=>(t.status||'active')!=='inactive');
+  openModal('Add a non-student performer', `
+    <div class="teacher-row-meta" style="margin-bottom:8px">A teacher or guest — an accompanist, a voice-over… No fee, never on the Payments list.</div>
+    <div class="form-field wide"><label for="evg-teacher">Teacher</label><select id="evg-teacher"><option value="">— or type a name below —</option>${profs.map(t=>`<option value="${escapeAttr(t.name)}">${escapeHtml(t.name)}</option>`).join('')}</select></div>
+    <div class="form-field wide"><label for="evg-name">Name</label><input id="evg-name" placeholder="e.g. Joe"></div>
+    <div class="form-field wide"><label for="evg-inst">Instrument(s)</label><input id="evg-inst" placeholder="e.g. Bass, Tabla"></div>
+    <div style="text-align:right;margin-top:10px"><button class="btn btn-gold" onclick="confirmAddGuestPerformer('${jsString(String(ev.id))}')">Add</button></div>`);
+}
+function confirmAddGuestPerformer(eventId){
+  const ev=findEvent(eventId); if(!ev) return;
+  const name=String(document.getElementById('evg-name')?.value||'').trim() || String(document.getElementById('evg-teacher')?.value||'').trim();
+  if(!name){ showToast('Pick a teacher or type a name.'); return; }
+  if(evPerformers(ev).some(p=>String(p.name||'').trim().toLowerCase()===name.toLowerCase())){ showToast(name+' is already a performer.'); return; }
+  const inst=String(document.getElementById('evg-inst')?.value||'').split(',').map(s=>s.trim()).filter(Boolean);
+  const prof=(db.teacherProfiles||[]).find(t=>String(t.name||'').toLowerCase()===name.toLowerCase());
+  evPerformers(ev).push({id:'pf_'+Date.now()+'_'+Math.random().toString(36).slice(2,6), kind:'guest', studentId:null,
+    teacherProfileId:prof?prof.id:null, name, instruments:inst, teacher:'', level:'', genre:'', songIdeas:'', notes:'',
+    status:'confirmed', tagTitle:'', outReason:'', outAt:''});
+  closeModal(); commitEvent(ev);
+  showToast(name+' added.');
+}
+function setPerformerField(eventId, pfId, key, value){
+  const ev=findEvent(eventId); if(!ev) return;
+  const p=evFindPerformer(ev, pfId); if(!p) return;
+  if(key==='instruments') p.instruments=String(value||'').split(',').map(s=>s.trim()).filter(Boolean);
+  else if(key==='status') return setPerformerStatus(eventId, pfId, value);
+  else p[key]=String(value==null?'':value);
+  commitEvent(ev);
+}
+// "Not performing" keeps the row (greyed, with reason and date) but takes
+// the person out of every act — after a warning naming those acts.
+function setPerformerStatus(eventId, pfId, value){
+  const ev=findEvent(eventId); if(!ev) return;
+  const p=evFindPerformer(ev, pfId); if(!p) return;
+  if(value==='out' && p.status!=='out'){
+    const acts=performerActs(ev, pfId);
+    if(acts.length && !confirm(p.name+' will be taken out of '+acts.length+' act'+(acts.length===1?'':'s')+':\n\n'
+       +acts.map(a=>a.number+' — '+actTitle(ev,a)).join('\n')+'\n\nContinue?')){ renderEventsPage(); return; }
+    const reason=prompt('Why is '+p.name+' not performing? (optional)','');
+    if(reason===null){ renderEventsPage(); return; }
+    evActs(ev).forEach(a=>{ a.performers=(a.performers||[]).filter(x=>String(x.performerId)!==String(pfId)); });
+    p.status='out'; p.outReason=String(reason||'').trim();
+    p.outAt=(typeof getLocalTodayKey==='function') ? getLocalTodayKey() : new Date().toISOString().slice(0,10);
+  } else {
+    p.status=value; if(value!=='out'){ p.outReason=''; p.outAt=''; }
+  }
+  commitEvent(ev);
+}
+function deleteEventPerformer(eventId, pfId){
+  const ev=findEvent(eventId); if(!ev) return;
+  const p=evFindPerformer(ev, pfId); if(!p) return;
+  const acts=performerActs(ev, pfId);
+  if(!confirm('Remove '+p.name+' from the performers?'+(acts.length?'\n\nThey are in: '+acts.map(a=>a.number).join(', ')+' — they will be taken out of those acts.':'')
+     +(p.kind==='student'?'\n\nTheir Payments row stays (remove it there if needed).':'')+'\n\nIt can be restored from the Deletion Log.')) return;
+  if(typeof logRecordDeletion==='function') logRecordDeletion('eventPerformer', {id:p.id, eventId:ev.id, eventName:ev.name, item:p,
+    inActs:acts.map(a=>({actId:a.id, roles:(a.performers||[]).filter(x=>String(x.performerId)===String(pfId)).map(x=>x.role)}))}, 'Removed from the event performers');
+  evActs(ev).forEach(a=>{ a.performers=(a.performers||[]).filter(x=>String(x.performerId)!==String(pfId)); });
+  ev.performers=evPerformers(ev).filter(x=>String(x.id)!==String(pfId));
+  commitEvent(ev);
+}
+
+// Acts
+function createEventAct(eventId, pfId){
+  const ev=findEvent(eventId); if(!ev) return;
+  const init={};
+  if(pfId){
+    const p=evFindPerformer(ev, pfId); if(!p) return;
+    init.performers=[{performerId:p.id, role:instrumentToRole((p.instruments||[])[0])}];
+    init.teacher=String(p.teacher||'').split(' / ')[0]||'';
+  }
+  const a=newEventAct(ev, init);
+  evActs(ev).push(a); normalizeRunningOrder(ev);
+  window._evOpenAct=a.id; window._eventTab=window._eventTab||{}; window._eventTab[ev.id]='acts'; window._openEventId=ev.id;
+  commitEvent(ev);
+  showToast('Act '+a.number+' created.');
+}
+function setActField(eventId, actId, key, value){
+  const ev=findEvent(eventId); if(!ev) return;
+  const a=evFindAct(ev, actId); if(!a) return;
+  if(key==='lengthSec'){
+    const s=parseActLength(value);
+    if(String(value||'').trim() && s==null){ showToast('Length as m:ss — e.g. 3:31'); renderEventsPage(); return; }
+    a.lengthSec=s;
+  } else if(key==='changeoverMin'){
+    a.changeoverMin = String(value==null?'':value).trim()==='' ? null : Math.max(0, evNum(value, 0));
+  } else if(key==='songs'){
+    a.songs=String(value||'').split('\n').map(s=>s.trim()).filter(Boolean);
+  } else if(key==='title'){
+    const v=String(value||'').trim(); a.title=v; a.titleAuto=!v;
+  } else if(key==='backingNeeded' || key==='backingReady'){
+    a[key]=!!value;
+  } else if(key==='format'){
+    // Choosing "Solo with backing track" ticks "needed" by itself.
+    a.format=String(value||'');
+    if(a.format==='Solo with backing track') a.backingNeeded=true;
+  } else {
+    a[key]=String(value==null?'':value);
+  }
+  commitEvent(ev);
+}
+function addPerformerToAct(eventId, actId){
+  const ev=findEvent(eventId); if(!ev) return;
+  const a=evFindAct(ev, actId); if(!a) return;
+  const pfId=document.getElementById('eva-pf-'+actId)?.value||'';
+  let role=document.getElementById('eva-role-'+actId)?.value||'';
+  if(!pfId){ showToast('Pick a performer.'); return; }
+  const p=evFindPerformer(ev, pfId); if(!p) return;
+  if(!role) role=instrumentToRole((p.instruments||[])[0]);
+  a.performers=a.performers||[];
+  if(a.performers.some(x=>String(x.performerId)===String(pfId) && x.role===role)){ showToast(p.name+' is already '+role+' in this act.'); return; }
+  a.performers.push({performerId:p.id, role});
+  commitEvent(ev);
+}
+function removePerformerFromAct(eventId, actId, idx){
+  const ev=findEvent(eventId); if(!ev) return;
+  const a=evFindAct(ev, actId); if(!a) return;
+  (a.performers||[]).splice(Number(idx),1);
+  commitEvent(ev);
+}
+function setActPerformerRole(eventId, actId, idx, role){
+  const ev=findEvent(eventId); if(!ev) return;
+  const a=evFindAct(ev, actId); if(!a || !(a.performers||[])[idx]) return;
+  a.performers[idx].role=String(role||'');
+  commitEvent(ev);
+}
+function toggleEventPerformerOpen(pfId){
+  window._evOpenPerf=(String(window._evOpenPerf)===String(pfId)) ? null : pfId;
+  renderEventsPage();
+}
+function toggleEventActOpen(actId){
+  window._evOpenAct=(String(window._evOpenAct)===String(actId)) ? null : actId;
+  renderEventsPage();
+}
+function cancelEventAct(eventId, actId){
+  const ev=findEvent(eventId); if(!ev) return;
+  const a=evFindAct(ev, actId); if(!a) return;
+  if(!confirm('Cancel '+a.number+' — '+actTitle(ev,a)+'?\n\nIt leaves the running order but keeps its number, and can be brought back.')) return;
+  a.cancelled=true; a.cancelledAt=(typeof getLocalTodayKey==='function') ? getLocalTodayKey() : new Date().toISOString().slice(0,10);
+  normalizeRunningOrder(ev);
+  commitEvent(ev);
+}
+function restoreEventAct(eventId, actId){
+  const ev=findEvent(eventId); if(!ev) return;
+  const a=evFindAct(ev, actId); if(!a) return;
+  a.cancelled=false; a.cancelledAt='';
+  normalizeRunningOrder(ev);
+  commitEvent(ev);
+  showToast(a.number+' is back — at the end of the running order.');
+}
+function deleteEventAct(eventId, actId){
+  const ev=findEvent(eventId); if(!ev) return;
+  const a=evFindAct(ev, actId); if(!a) return;
+  if(!confirm('Delete '+a.number+' — '+actTitle(ev,a)+' for good?\n\nIts number is not reused. It can be restored from the Deletion Log.\n(To just take it out of the show, use Cancel instead.)')) return;
+  if(typeof logRecordDeletion==='function') logRecordDeletion('eventAct', {id:a.id, eventId:ev.id, eventName:ev.name, item:a}, 'Deleted from the event acts');
+  ev.acts=evActs(ev).filter(x=>String(x.id)!==String(actId));
+  normalizeRunningOrder(ev);
+  commitEvent(ev);
+}
+// Running order
+function moveRunningItem(eventId, index, delta){
+  const ev=findEvent(eventId); if(!ev) return;
+  const order=normalizeRunningOrder(ev);
+  const i=Number(index), j=i+Number(delta);
+  if(j<0 || j>=order.length) return;
+  const [it]=order.splice(i,1); order.splice(j,0,it);
+  commitEvent(ev);
+}
+function dropRunningItem(eventId, from, to){
+  const ev=findEvent(eventId); if(!ev) return;
+  const order=normalizeRunningOrder(ev);
+  from=Number(from); to=Number(to);
+  if(Number.isNaN(from) || Number.isNaN(to) || from===to || !order[from]) return;
+  const [it]=order.splice(from,1); order.splice(Math.min(to, order.length),0,it);
+  commitEvent(ev);
+}
+function evDragStart(e, i){ try{ e.dataTransfer.setData('text/plain', String(i)); e.dataTransfer.effectAllowed='move'; }catch(_){} }
+function evDragOver(e){ e.preventDefault(); }
+function evDrop(e, eventId, i){ e.preventDefault(); let from=null; try{ from=e.dataTransfer.getData('text/plain'); }catch(_){} if(from!==null && from!=='') dropRunningItem(eventId, from, i); }
+function addEventBreak(eventId){
+  const ev=findEvent(eventId); if(!ev) return;
+  normalizeRunningOrder(ev).push({type:'break', id:'brk_'+Date.now(), label:'Break', lengthSec:600});
+  commitEvent(ev);
+}
+function setBreakField(eventId, breakId, key, value){
+  const ev=findEvent(eventId); if(!ev) return;
+  const b=evOrder(ev).find(o=>o.type==='break' && String(o.id)===String(breakId)); if(!b) return;
+  if(key==='lengthSec'){ const s=parseActLength(value); b.lengthSec=s==null?0:s; }
+  else b[key]=String(value||'');
+  commitEvent(ev);
+}
+function removeEventBreak(eventId, breakId){
+  const ev=findEvent(eventId); if(!ev) return;
+  ev.runningOrder=evOrder(ev).filter(o=>!(o.type==='break' && String(o.id)===String(breakId)));
+  commitEvent(ev);
+}
+
+// ── Two admins on one event (v354) ──
+// Saves are last-write-wins on the whole event, so the useful thing is to
+// KNOW when someone else is in the same event. Every admin device announces
+// which event it has open on a Supabase Realtime presence channel (no table,
+// no SQL); an open event shows a banner naming anyone else in it. A change
+// another admin saves also pops a one-line notice when it arrives.
+function eventDeviceId(){
+  try{
+    let id=sessionStorage.getItem('cym_device_id');
+    if(!id){ id='dev_'+Date.now().toString(36)+Math.random().toString(36).slice(2,7); sessionStorage.setItem('cym_device_id', id); }
+    return id;
+  }catch(_){ window.__cymDeviceId=window.__cymDeviceId||('dev_'+Math.random().toString(36).slice(2,9)); return window.__cymDeviceId; }
+}
+function eventEditorName(){
+  return (typeof session!=='undefined' && session && (session.name || session.email)) || 'Another admin';
+}
+let __evPresenceChannel=null;
+window.__evPresenceState=window.__evPresenceState||{};
+function ensureEventPresence(){
+  const client=window.supabaseClientV1;
+  if(__evPresenceChannel || !client || typeof client.channel!=='function') return;
+  if(typeof session==='undefined' || !session || session.role!=='admin') return;
+  try{
+    const ch=client.channel('cymatics-event-editing', {config:{presence:{key:eventDeviceId()}}});
+    ch.on('presence', {event:'sync'}, ()=>{
+      try{ window.__evPresenceState=ch.presenceState()||{}; }catch(_){ window.__evPresenceState={}; }
+      refreshEventPresenceBanners();
+    });
+    ch.subscribe(status=>{
+      window.__evPresenceReady=(status==='SUBSCRIBED');
+      if(status==='SUBSCRIBED'){ window.__evPresenceLast=undefined; announceEventPresence(); }
+    });
+    __evPresenceChannel=ch;
+  }catch(e){ console.warn('Event presence unavailable:', e && e.message); }
+}
+// Which event this device has open right now (null = none / another page).
+function openEventForPresence(){
+  const page=document.getElementById('page-events');
+  if(!page || !page.classList.contains('active')) return null;
+  return window._openEventId!=null ? String(window._openEventId) : null;
+}
+function announceEventPresence(){
+  ensureEventPresence();
+  if(!__evPresenceChannel || typeof __evPresenceChannel.track!=='function' || !window.__evPresenceReady) return;
+  const evId=openEventForPresence();
+  if(window.__evPresenceLast===evId) return;
+  window.__evPresenceLast=evId;
+  try{ __evPresenceChannel.track({eventId:evId, name:eventEditorName(), at:Date.now()}); }catch(_){}
+}
+// Names of OTHER devices with this event open.
+function otherEventEditors(eventId){
+  const me=eventDeviceId(), names=[];
+  Object.entries(window.__evPresenceState||{}).forEach(([key, metas])=>{
+    if(key===me) return;
+    (Array.isArray(metas)?metas:[]).forEach(m=>{
+      if(m && String(m.eventId)===String(eventId)){ const n=m.name||'Another admin'; if(!names.includes(n)) names.push(n); }
+    });
+  });
+  return names;
+}
+function eventPresenceBannerHtml(eventId){
+  const names=otherEventEditors(eventId);
+  if(!names.length) return '';
+  return `<div style="background:#3a3520;border:1px solid #6a5a2a;border-radius:6px;padding:8px 10px;margin:8px 0;font-size:13px;color:#e2c47a">⚠ <b>${escapeHtml(names.join(', '))}</b> ${names.length===1?'is':'are'} also editing this event right now. If you both change the same thing, the last save wins.</div>`;
+}
+// Updates only the banners, so a presence change never steals the cursor.
+function refreshEventPresenceBanners(){
+  document.querySelectorAll('.ev-presence').forEach(el=>{ el.innerHTML=eventPresenceBannerHtml(el.getAttribute('data-event')); });
+}
+// Called when events arrive from the cloud: a newer save from another
+// device gets a one-line notice.
+function noteRemoteEventChanges(before, after){
+  const me=eventDeviceId(), seen={};
+  (before||[]).forEach(e=>{ seen[String(e.id)]=(e.settings||{}).lastEditedAt||''; });
+  const changed=(after||[]).filter(e=>{
+    const st=e.settings||{};
+    return st.lastEditedAt && st.lastEditedDevice && st.lastEditedDevice!==me && String(st.lastEditedAt)>String(seen[String(e.id)]||'') && (String(e.id) in seen);
+  });
+  changed.forEach(e=>{ if(typeof showToast==='function') showToast('"'+(e.name||'Event')+'" was just updated by '+((e.settings||{}).lastEditedBy||'another admin')+'.'); });
+  return changed.length;
+}
+if(typeof setInterval==='function') setInterval(announceEventPresence, 15000);
+
+
+// ── Stage 2: bands, warnings, backing tracks (v355) ───────────────────────
+// The five parts a band is expected to have. Any role counts toward the part
+// it belongs to: Guitar 1 / Guitar 2 / Lead guitar → Guitar, Piano → Keys.
+const EV_BAND_PARTS=[['Vocals',/vocal/i],['Guitar',/guitar/i],['Bass',/bass/i],['Drums',/drum/i],['Keys',/keys|piano/i]];
+function bandPartOf(role){ const hit=EV_BAND_PARTS.find(([,re])=>re.test(String(role||''))); return hit ? hit[0] : 'Other'; }
+// A band's line-up by part, plus which usual parts nobody covers.
+function bandLineup(ev, a){
+  const parts={}; EV_BAND_PARTS.forEach(([k])=>{ parts[k]=[]; }); parts.Other=[];
+  (a.performers||[]).forEach(x=>{
+    const p=evFindPerformer(ev, x.performerId); if(!p) return;
+    parts[bandPartOf(x.role)].push({name:p.name, role:x.role, kind:p.kind});
+  });
+  const missing=EV_BAND_PARTS.map(([k])=>k).filter(k=>!parts[k].length);
+  return {parts, missing};
+}
+// Everyone in more than one live act, with the act and role each time.
+// Non-students (e.g. Mario on bass) are included.
+function eventMultiActPeople(ev){
+  const sc=eventSchedule(ev), map=new Map();
+  sc.items.filter(it=>it.kind==='act').forEach(it=>{
+    (it.act.performers||[]).forEach(x=>{
+      const p=evFindPerformer(ev, x.performerId); if(!p) return;
+      if(!map.has(p.id)) map.set(p.id, {performer:p, acts:[]});
+      const r=map.get(p.id);
+      const same=r.acts.find(y=>y.act.id===it.act.id);
+      if(same) same.roles.push(x.role); else r.acts.push({act:it.act, roles:[x.role]});
+    });
+  });
+  return [...map.values()].filter(r=>r.acts.length>1).sort((a,b)=>b.acts.length-a.acts.length || String(a.performer.name).localeCompare(String(b.performer.name)));
+}
+// ⚠ back to back: the same person in two acts that follow each other in the
+// running order (a break in between gives them time, so it doesn't count).
+function eventBackToBack(ev){
+  const items=eventSchedule(ev).items, out=[];
+  for(let i=0;i+1<items.length;i++){
+    const a=items[i], b=items[i+1];
+    if(a.kind!=='act' || b.kind!=='act') continue;
+    const inA=new Set((a.act.performers||[]).map(x=>String(x.performerId)));
+    const shared=[];
+    (b.act.performers||[]).forEach(x=>{
+      const id=String(x.performerId);
+      if(inA.has(id) && !shared.includes(id)) shared.push(id);
+    });
+    const names=shared.map(id=>evFindPerformer(ev,id)).filter(Boolean).map(p=>p.name);
+    if(names.length) out.push({from:a.act, to:b.act, names});
+  }
+  return out;
+}
+// Backing-track file name: act number + song, safe for any computer.
+function backingTrackFileName(ev, a){
+  const song=(a.songs||[]).join(' + ') || actTitle(ev, a);
+  return (a.number+' - '+song).replace(/[\\/:*?"<>|]+/g,'').replace(/\s+/g,' ').trim();
+}
+function eventBackingTracks(ev){
+  const live=eventSchedule(ev).items.filter(it=>it.kind==='act').map(it=>it.act);
+  const needed=live.filter(a=>a.backingNeeded);
+  return {needed, ready:needed.filter(a=>a.backingReady), missing:needed.filter(a=>!a.backingReady)};
+}
+function copyEventText(text, btn){
+  const done=()=>{ if(btn){ const o=btn.textContent; btn.textContent='✓ Copied'; setTimeout(()=>{ btn.textContent=o; },1500); } else showToast('Copied'); };
+  if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done).catch(()=>fallbackCopyText(text, done));
+  else fallbackCopyText(text, done);
+}
+function copyBackingTrackNames(eventId, btn){
+  const ev=findEvent(eventId); if(!ev) return;
+  const bt=eventBackingTracks(ev);
+  if(!bt.needed.length){ showToast('No act needs a backing track.'); return; }
+  copyEventText(bt.needed.map(a=>backingTrackFileName(ev,a)+(a.backingReady?'':'   (not ready)')).join('\n'), btn);
+}
+function renderEventBandsTab(ev){
+  const id=jsString(String(ev.id));
+  const sc=eventSchedule(ev);
+  const bands=sc.items.filter(it=>it.kind==='act' && isBandAct(it.act));
+  const cell=list=>list.length ? list.map(m=>escapeHtml(m.name)+(/\d|lead/i.test(m.role)?` <small style="color:var(--text-muted)">${escapeHtml(m.role)}</small>`:'')).join('<br>') : '';
+  const cols=EV_BAND_PARTS.map(([k])=>k).concat(['Other']);
+  const grid=bands.length ? `<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13px">
+      <tr>${['Act'].concat(cols).map(h=>`<th style="text-align:left;padding:6px;border-bottom:1px solid var(--border);color:var(--text-muted);font-weight:600">${h}</th>`).join('')}</tr>
+      ${bands.map(it=>{ const lu=bandLineup(ev, it.act);
+        return `<tr><td style="padding:6px;border-bottom:1px solid var(--border);vertical-align:top"><b>${escapeHtml(it.act.number)}</b> ${escapeHtml(actTitle(ev,it.act))}<br><small style="color:var(--text-muted)">${secToClock(it.start)}</small></td>
+          ${cols.map(k=>{ const missing=lu.missing.includes(k);
+            return `<td style="padding:6px;border-bottom:1px solid var(--border);vertical-align:top;${missing?'background:rgba(229,115,115,.12)':''}">${missing?'<span style="color:var(--red,#e57373);font-size:12px">⚠ missing</span>':cell(lu.parts[k])}</td>`; }).join('')}</tr>`; }).join('')}
+    </table></div>` : '<div style="color:var(--text-muted);padding:6px 0">No band acts yet — set an act\'s format to Band.</div>';
+  const multi=eventMultiActPeople(ev);
+  const multiHtml=multi.length ? multi.map(r=>`<div style="padding:5px 0;border-bottom:1px solid var(--border)"><b>${escapeHtml(r.performer.name)}</b>${r.performer.kind!=='student'?' <span class="badge badge-blue" style="font-size:10px">non-student</span>':''} <small style="color:var(--text-muted)">${r.acts.length} acts</small><br>
+      <span style="font-size:12px">${r.acts.map(x=>escapeHtml(x.act.number)+' '+escapeHtml(x.roles.join(' + '))).join(' · ')}</span></div>`).join('')
+    : '<div style="color:var(--text-muted);padding:6px 0">Nobody plays in more than one act.</div>';
+  const b2b=eventBackToBack(ev);
+  const b2bHtml=b2b.length ? b2b.map(w=>`<div style="padding:5px 0;border-bottom:1px solid var(--border)">⚠ <b>${escapeHtml(w.from.number)} → ${escapeHtml(w.to.number)}</b>: ${escapeHtml(w.names.join(', '))}</div>`).join('')
+    : '<div style="color:var(--green,#81c784);padding:6px 0">✓ Nobody plays two acts in a row.</div>';
+  const bt=eventBackingTracks(ev);
+  const btHtml=bt.needed.length ? bt.needed.map(a=>{ const aid=jsString(String(a.id));
+      return `<div style="display:flex;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid var(--border);flex-wrap:wrap">
+        <label style="display:flex;gap:6px;align-items:center;font-weight:normal;cursor:pointer"><input type="checkbox" style="width:auto" ${a.backingReady?'checked':''} onchange="setActField('${id}','${aid}','backingReady',this.checked)"> ${a.backingReady?'Ready':'<span style="color:var(--red,#e57373)">Not ready</span>'}</label>
+        <code style="font-size:12px">${escapeHtml(backingTrackFileName(ev,a))}</code></div>`; }).join('')
+    : '<div style="color:var(--text-muted);padding:6px 0">No act needs a backing track. Tick "Backing track needed" on an act.</div>';
+  const h=t=>`<div style="font-weight:700;margin:16px 0 6px">${t}</div>`;
+  return h('Band line-ups')+grid
+    +h('⚠ Back to back')+b2bHtml
+    +h('Playing in more than one act')+multiHtml
+    +`<div style="display:flex;align-items:center;gap:8px;margin:16px 0 6px"><b>Backing tracks</b><span style="font-size:12px;color:var(--text-muted)">${bt.ready.length}/${bt.needed.length} ready</span><span style="flex:1"></span>${bt.needed.length?`<button class="btn btn-sm" onclick="copyBackingTrackNames('${id}',this)">Copy file names</button>`:''}</div>`+btHtml;
+}
+
+
+// ── Stage 3: show sheets (v356) ───────────────────────────────────────────
+// MC list, stage-crew sheet and name tags, all built from the running
+// order — nothing is typed twice. Each can be printed (A4) or copied as
+// plain text for WhatsApp; name tags also download as CSV for Canva's
+// bulk create.
+function actPeopleText(ev, a){
+  const ps=(a.performers||[]).map(x=>({x, p:evFindPerformer(ev, x.performerId)})).filter(o=>o.p);
+  if(isBandAct(a)) return ps.map(o=>o.x.role+': '+o.p.name).join(' · ');
+  const main=ps.filter(o=>o.x.role!=='Accompaniment'), acc=ps.filter(o=>o.x.role==='Accompaniment');
+  return main.map(o=>o.p.name+' ('+String(o.x.role||'').toLowerCase()+')').join(', ')
+    + (acc.length ? (main.length?' with ':'')+acc.map(o=>o.p.name).join(', ')+' (accompaniment)' : '');
+}
+function eventSheetHeader(ev){
+  const st=evSettings(ev);
+  return [ev.name||'Event', ev.date?formatDateDMY(ev.date):'', 'start '+secToClock(clockToSec(st.startTime)), st.venue||'', st.mc?'MC '+st.mc:''].filter(Boolean);
+}
+function eventMcRows(ev){
+  let n=0;
+  return eventSchedule(ev).items.map(it=>{
+    if(it.kind==='break') return {kind:'break', start:it.start, end:it.end, label:it.ref.label||'Break', lengthSec:it.lengthSec};
+    const a=it.act; n++;
+    return {kind:'act', order:n, start:it.start, end:it.end, number:a.number, title:actTitle(ev,a), format:a.format||'',
+      people:actPeopleText(ev,a), songs:(a.songs||[]).join(' + '), mcNote:a.mcNote||'', changeAfter:it.changeoverAfter||0,
+      gear:a.gear||'', backing:a.backingNeeded ? backingTrackFileName(ev,a) : '', backingReady:!!a.backingReady, lengthSec:a.lengthSec};
+  });
+}
+function eventMcText(ev){
+  const lines=['🎤 '+eventSheetHeader(ev).join(' · '),'MC LIST',''];
+  eventMcRows(ev).forEach(r=>{
+    if(r.kind==='break'){ lines.push('— '+secToClock(r.start)+'  '+r.label.toUpperCase()+' ('+formatActLength(r.lengthSec)+') —',''); return; }
+    lines.push(r.order+'. '+secToClock(r.start)+' — '+r.number+' '+r.title);
+    if(r.people && r.people!==r.title) lines.push('   👥 '+r.people);
+    if(r.songs) lines.push('   🎵 '+r.songs);
+    if(r.mcNote) lines.push('   🗒 '+r.mcNote);
+    if(r.changeAfter) lines.push('   ↳ stage change '+r.changeAfter+' min');
+    lines.push('');
+  });
+  return lines.join('\n').trim();
+}
+function eventCrewText(ev){
+  const lines=['🎛 '+eventSheetHeader(ev).join(' · '),'STAGE CREW',''];
+  eventMcRows(ev).forEach(r=>{
+    if(r.kind==='break'){ lines.push('— '+secToClock(r.start)+'–'+secToClock(r.end)+'  '+r.label.toUpperCase()+' —',''); return; }
+    lines.push(r.order+'. '+secToClock(r.start)+'–'+secToClock(r.end)+'  '+r.number+' '+r.title+' ('+r.format+')');
+    if(r.people) lines.push('   👥 '+r.people);
+    if(r.gear) lines.push('   🔧 '+r.gear);
+    if(r.backing) lines.push('   🎵 '+r.backing+(r.backingReady?'':'  ⚠ NOT READY'));
+    if(r.changeAfter) lines.push('   ↳ changeover '+r.changeAfter+' min');
+    lines.push('');
+  });
+  return lines.join('\n').trim();
+}
+// Name tags: every CONFIRMED performer, non-students included.
+function eventNameTags(ev){
+  return evPerformers(ev).filter(p=>p.status==='confirmed')
+    .map(p=>({name:p.name, title:performerTagTitle(p)}))
+    .sort((a,b)=>String(a.name).localeCompare(String(b.name)));
+}
+// Performers in a live act but still Invited / Maybe — they'd be missing
+// from the name tags.
+function performersToConfirm(ev){
+  const inAct=new Set();
+  eventSchedule(ev).items.filter(it=>it.kind==='act').forEach(it=>(it.act.performers||[]).forEach(x=>inAct.add(String(x.performerId))));
+  return evPerformers(ev).filter(p=>inAct.has(String(p.id)) && (p.status==='invited' || p.status==='maybe'));
+}
+function confirmPerformersInActs(eventId){
+  const ev=findEvent(eventId); if(!ev) return;
+  const list=performersToConfirm(ev);
+  if(!list.length){ showToast('Everyone in an act is already confirmed.'); return; }
+  if(!confirm('Mark these '+list.length+' performers as Confirmed?\n\n'+list.map(p=>p.name).join(', '))) return;
+  list.forEach(p=>{ p.status='confirmed'; });
+  commitEvent(ev);
+  showToast(list.length+' confirmed.');
+}
+function copyEventSheet(eventId, which, btn){
+  const ev=findEvent(eventId); if(!ev) return;
+  let text='';
+  if(which==='mc') text=eventMcText(ev);
+  else if(which==='crew') text=eventCrewText(ev);
+  else if(which==='tags') text=eventNameTags(ev).map(t=>t.name+' — '+t.title).join('\n');
+  if(!text){ showToast('Nothing to copy yet.'); return; }
+  copyEventText(text, btn);
+}
+function downloadEventNameTagsCsv(eventId){
+  const ev=findEvent(eventId); if(!ev) return;
+  const tags=eventNameTags(ev);
+  if(!tags.length){ showToast('No confirmed performers yet.'); return; }
+  // BOM so Arabic names open correctly in Excel as well as Canva.
+  const csv='\uFEFF'+[['Name','Title']].concat(tags.map(t=>[t.name,t.title]))
+    .map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n');
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+  a.download=String(ev.name||'event').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'_')+'_name_tags.csv';
+  document.body.appendChild(a); a.click(); a.remove();
+}
+function eventSheetHtml(ev, which){
+  const esc=escapeHtml, rows=eventMcRows(ev);
+  const head=eventSheetHeader(ev);
+  let table='';
+  if(which==='mc'){
+    table='<table><thead><tr><th>#</th><th>Time</th><th>Act</th><th>Performing</th><th>Song</th><th>MC note</th><th>After</th></tr></thead><tbody>'
+      +rows.map(r=>r.kind==='break'
+        ? `<tr class="brk"><td></td><td>${secToClock(r.start)}</td><td colspan="5">${esc(r.label)} (${formatActLength(r.lengthSec)})</td></tr>`
+        : `<tr><td>${r.order}</td><td class="t">${secToClock(r.start)}</td><td><b>${esc(r.number)}</b>${r.title!==r.people?' '+esc(r.title):''}</td><td>${esc(r.people)}</td><td>${esc(r.songs)}</td><td>${esc(r.mcNote)}</td><td class="t">${r.changeAfter?'stage change '+r.changeAfter+' min':''}</td></tr>`).join('')
+      +'</tbody></table>';
+  } else {
+    table='<table><thead><tr><th>#</th><th>Time</th><th>Act</th><th>Performers</th><th>Gear / stage</th><th>Backing track</th><th>Changeover</th></tr></thead><tbody>'
+      +rows.map(r=>r.kind==='break'
+        ? `<tr class="brk"><td></td><td>${secToClock(r.start)}–${secToClock(r.end)}</td><td colspan="5">${esc(r.label)}</td></tr>`
+        : `<tr><td>${r.order}</td><td class="t">${secToClock(r.start)}–${secToClock(r.end)}</td><td><b>${esc(r.number)}</b>${r.title!==r.people?' '+esc(r.title):''}<br><small>${esc(r.format)}</small></td><td>${esc(r.people)}</td><td>${esc(r.gear)}</td><td>${r.backing?esc(r.backing)+(r.backingReady?'':' <b class="warn">NOT READY</b>'):''}</td><td class="t">${r.changeAfter?r.changeAfter+' min':''}</td></tr>`).join('')
+      +'</tbody></table>';
+  }
+  return '<!doctype html><html><head><meta charset="utf-8"><title>'+esc(ev.name||'Event')+' — '+(which==='mc'?'MC list':'Stage crew')+'</title>'
+    +'<style>@page{size:A4;margin:12mm}body{font-family:Arial,Helvetica,sans-serif;color:#111;margin:0}h1{font-size:20px;margin:0 0 2px}'
+    +'.sub{color:#555;font-size:12px;margin-bottom:10px}table{width:100%;border-collapse:collapse;font-size:11px}'
+    +'th,td{border-bottom:1px solid #bbb;padding:5px 4px;text-align:left;vertical-align:top}th{border-bottom:2px solid #111;font-size:10px;text-transform:uppercase}'
+    +'.t{white-space:nowrap}.brk td{background:#eee;font-weight:bold}.warn{color:#b00}tr{page-break-inside:avoid}small{color:#555}</style></head><body>'
+    +'<h1>'+esc(ev.name||'Event')+' — '+(which==='mc'?'MC list':'Stage crew')+'</h1><div class="sub">'+esc(head.slice(1).join(' · '))+'</div>'+table+'</body></html>';
+}
+function printEventSheet(eventId, which){
+  const ev=findEvent(eventId); if(!ev) return;
+  const w=window.open('', '_blank');
+  if(!w){ showToast('Allow pop-ups for this site to print.'); return; }
+  w.document.open(); w.document.write(eventSheetHtml(ev, which)); w.document.close();
+  try{ w.focus(); setTimeout(()=>{ try{ w.print(); }catch(_){} }, 250); }catch(_){}
+}
+function renderEventSheetsTab(ev){
+  const id=jsString(String(ev.id));
+  const rows=eventMcRows(ev), tags=eventNameTags(ev), toConfirm=performersToConfirm(ev);
+  const box=(title, buttons, inner)=>`<div style="border:1px solid var(--border);border-radius:8px;padding:10px;margin:10px 0">
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:6px"><b>${title}</b><span style="flex:1"></span>${buttons}</div>${inner}</div>`;
+  const pre=t=>`<pre style="white-space:pre-wrap;font-size:12px;max-height:320px;overflow:auto;background:rgba(255,255,255,.03);padding:8px;border-radius:6px;margin:0">${escapeHtml(t)}</pre>`;
+  if(!rows.length) return '<div style="color:var(--text-muted);padding:10px 0">Add acts first — the sheets are built from the running order.</div>';
+  return box('🎤 MC list', `<button class="btn btn-sm" onclick="copyEventSheet('${id}','mc',this)">Copy as text</button><button class="btn btn-sm btn-gold" onclick="printEventSheet('${id}','mc')">Print</button>`, pre(eventMcText(ev)))
+    + box('🎛 Stage crew', `<button class="btn btn-sm" onclick="copyEventSheet('${id}','crew',this)">Copy as text</button><button class="btn btn-sm btn-gold" onclick="printEventSheet('${id}','crew')">Print</button>`, pre(eventCrewText(ev)))
+    + box('🏷 Name tags <small style="color:var(--text-muted);font-weight:400">'+tags.length+' confirmed</small>',
+        `<button class="btn btn-sm" onclick="copyEventSheet('${id}','tags',this)">Copy</button><button class="btn btn-sm btn-gold" onclick="downloadEventNameTagsCsv('${id}')">CSV for Canva</button>`,
+        (toConfirm.length?`<div style="font-size:12px;color:#e2c47a;margin-bottom:6px">${toConfirm.length} performer${toConfirm.length===1?' is':'s are'} in an act but not Confirmed, so not here yet. <button class="btn btn-sm" onclick="confirmPerformersInActs('${id}')">Confirm them</button></div>`:'')
+        + (tags.length ? `<div style="font-size:13px;columns:2;column-gap:20px">${tags.map(t=>`<div>${escapeHtml(t.name)} <small style="color:var(--text-muted)">${escapeHtml(t.title)}</small></div>`).join('')}</div>` : '<div style="color:var(--text-muted);font-size:13px">No confirmed performers yet.</div>'));
+}
+
+
+// ── Stage 4: rehearsals / prep sessions (v357, Mario's OK 21 Dec 2026) ────
+// A prep session is for an act (its performers) or for chosen performers:
+// date, time, length (1 hr by default, any length), teacher, pay (the
+// event's prep pay — 250 — unless set on the session). Admin only: teachers
+// don't see them (Mario, 21 Dec: not yet), and only admins mark them done.
+//
+// They take a ROOM and the TEACHER's time through the same checks lessons
+// use (isRoomFullDuringRange / isTeacherBusyDuringRange — shared by the
+// calendar, the slot dropdowns and every save), show on the weekly
+// calendar, and pay the teacher on their own Payroll line once done.
+// They are NOT lessons: no monthly count, make-up, renewal, lesson log or
+// teacher-log screen ever sees them (their own collection, eventSessions,
+// cloud table event_sessions).
+function eventSessionsList(){ if(!Array.isArray(db.eventSessions)) db.eventSessions=[]; return db.eventSessions; }
+function prepSessionLive(s){
+  return !!s && s.status!=='cancelled' && !!s.date && !!s.time && (typeof findEvent!=='function' || !!findEvent(s.eventId));
+}
+function prepSessionLength(s){ return Math.max(5, Number(s && s.lengthMin) || 60); }
+function prepSessionPay(s){
+  if(s && s.pay!=null && s.pay!=='' && !Number.isNaN(Number(s.pay))) return Number(s.pay);
+  const ev=(s && typeof findEvent==='function') ? findEvent(s.eventId) : null;
+  return ev ? evNum(evSettings(ev).prepPay, 250) : 250;
+}
+// Prep sessions on a date overlapping [startMin, endMin).
+function prepSessionsOverlapping(date, startMin, endMin, opts){
+  const o=opts||{};
+  return eventSessionsList().filter(s=>{
+    if(!prepSessionLive(s) || s.date!==date) return false;
+    if(o.excludeId!=null && String(s.id)===String(o.excludeId)) return false;
+    if(o.teacher && String(s.teacher||'').toLowerCase()!==String(o.teacher).toLowerCase()) return false;
+    const st=timeToMinutes(s.time), en=st+prepSessionLength(s);
+    return st<endMin && en>startMin;
+  });
+}
+async function syncEventSessionToSupabase(s){
+  try{
+    if(!window.supabaseClientV1 || !s) return;
+    if(typeof window.__noteOwnWrite==='function') window.__noteOwnWrite();
+    const {error}=await window.supabaseClientV1.from('event_sessions').upsert({
+      id:String(s.id), event_id:String(s.eventId||''), act_id:s.actId?String(s.actId):null, performer_ids:s.performerIds||[],
+      session_date:s.date||null, start_time:s.time||'', length_min:prepSessionLength(s), teacher:s.teacher||'',
+      pay:(s.pay!=null && s.pay!=='') ? Number(s.pay) : null, status:s.status||'booked', notes:s.notes||'',
+      created_at:s.createdAt||new Date().toISOString(), updated_at:new Date().toISOString()
+    }, {onConflict:'id'});
+    if(error){
+      console.warn('Prep session sync failed:', error.message);
+      if(typeof noteNotSaved==='function') noteNotSaved('event_sessions', error.message);
+    }
+  }catch(err){ console.warn('Prep session sync failed:', err.message); }
+}
+async function deleteEventSessionFromSupabase(id){
+  try{
+    if(!window.supabaseClientV1 || id==null) return;
+    const {error}=await window.supabaseClientV1.from('event_sessions').delete().eq('id', String(id));
+    if(error) console.warn('Prep session delete failed:', error.message);
+  }catch(err){ console.warn('Prep session delete failed:', err.message); }
+}
+function commitEventSession(s){
+  save();
+  syncEventSessionToSupabase(s);
+  renderEventsPage();
+  ['renderCalendarPage','renderTeachers','renderOverview'].forEach(fn=>{ if(typeof window[fn]==='function'){ try{ window[fn](); }catch(_){} } });
+}
+// The clash check every save goes through: rooms, then the teacher.
+function prepSessionClash(date, time, lengthMin, teacher, excludeId){
+  if(!date || !time) return 'Pick a date and a time.';
+  if(isRoomFullDuringRange(date, time, lengthMin, excludeId)) return 'All '+MAX_SIMULTANEOUS_LESSONS+' rooms are taken at some point between '+formatTime12h(time)+' and '+formatTime12h(addSlotMinutes(time, lengthMin))+' on '+formatDateDMY(date)+'.';
+  if(teacher && isTeacherBusyDuringRange(teacher, date, time, lengthMin, excludeId)) return teacher+' is teaching then ('+formatTime12h(time)+'–'+formatTime12h(addSlotMinutes(time, lengthMin))+', '+formatDateDMY(date)+').';
+  return '';
+}
+function prepSessionLabel(ev, s){
+  const a=s.actId ? evFindAct(ev, s.actId) : null;
+  if(a) return a.number+' '+actTitle(ev, a);
+  return (s.performerIds||[]).map(id=>evFindPerformer(ev, id)).filter(Boolean).map(p=>p.name).join(', ') || 'Prep session';
+}
+function onPrepActChange(eventId){
+  const ev=findEvent(eventId); if(!ev) return;
+  const actId=document.getElementById('eps-act-'+ev.id)?.value||'';
+  const box=document.getElementById('eps-people-'+ev.id);
+  if(box) box.style.display=actId ? 'none' : '';
+  const a=actId ? evFindAct(ev, actId) : null;
+  const t=document.getElementById('eps-teacher-'+ev.id);
+  if(a && t && a.teacher){
+    const prof=(db.teacherProfiles||[]).find(p=>String(p.name||'').toLowerCase()===String(a.teacher).toLowerCase());
+    if(prof) t.value=prof.name;
+  }
+}
+function bookEventSession(eventId){
+  const ev=findEvent(eventId); if(!ev) return;
+  const st=evSettings(ev), g=k=>document.getElementById('eps-'+k+'-'+ev.id);
+  const actId=g('act')?.value||'';
+  const performerIds=actId
+    ? [...new Set((evFindAct(ev, actId)?.performers||[]).map(x=>String(x.performerId)))]
+    : [...document.querySelectorAll('.eps-pf-'+ev.id)].filter(b=>b.checked).map(b=>b.value);
+  if(!performerIds.length){ showToast(actId?'That act has no performers yet.':'Pick an act, or tick the performers.'); return; }
+  const date=g('date')?.value||'', time=g('time')?.value||'';
+  const lengthMin=Math.max(5, Math.round(evNum(g('len')?.value, evNum(st.prepLength, 60))));
+  const teacher=g('teacher')?.value||'';
+  if(!teacher){ showToast('Pick the teacher running the session.'); return; }
+  const clash=prepSessionClash(date, time, lengthMin, teacher, null);
+  if(clash){ showToast(clash); return; }
+  const payRaw=String(g('pay')?.value||'').trim();
+  const s={id:'eps_'+Date.now()+'_'+Math.random().toString(36).slice(2,6), eventId:ev.id, actId:actId||null, performerIds,
+    date, time, lengthMin, teacher, pay:payRaw==='' ? null : Math.max(0, Number(payRaw)||0), status:'booked',
+    notes:String(g('notes')?.value||'').trim(), createdAt:new Date().toISOString()};
+  eventSessionsList().push(s);
+  commitEventSession(s);
+  showToast('Prep session booked — '+formatDateDMY(date)+' '+formatTime12h(time)+' with '+teacher+'.');
+}
+function setEventSessionField(sessionId, key, value){
+  const s=eventSessionsList().find(x=>String(x.id)===String(sessionId)); if(!s) return;
+  const next=Object.assign({}, s);
+  if(key==='lengthMin') next.lengthMin=Math.max(5, Math.round(evNum(value, 60)));
+  else if(key==='pay') next.pay=String(value==null?'':value).trim()==='' ? null : Math.max(0, Number(value)||0);
+  else next[key]=String(value==null?'':value);
+  if(['date','time','lengthMin','teacher'].includes(key) && next.status!=='cancelled'){
+    const clash=prepSessionClash(next.date, next.time, prepSessionLength(next), next.teacher, s.id);
+    if(clash){ showToast(clash); renderEventsPage(); return; }
+  }
+  Object.assign(s, next);
+  commitEventSession(s);
+}
+// Done ⇄ booked. Only a DONE session is paid.
+function toggleEventSessionDone(sessionId){
+  const s=eventSessionsList().find(x=>String(x.id)===String(sessionId)); if(!s || s.status==='cancelled') return;
+  s.status = s.status==='done' ? 'booked' : 'done';
+  commitEventSession(s);
+}
+function cancelEventSession(sessionId){
+  const s=eventSessionsList().find(x=>String(x.id)===String(sessionId)); if(!s) return;
+  if(s.status==='cancelled'){
+    const clash=prepSessionClash(s.date, s.time, prepSessionLength(s), s.teacher, s.id);
+    if(clash){ showToast('Can\'t bring it back: '+clash); return; }
+    s.status='booked';
+  } else {
+    if(!confirm('Cancel this prep session? It frees the room and the teacher, and isn\'t paid.')) return;
+    s.status='cancelled';
+  }
+  commitEventSession(s);
+}
+function deleteEventSession(sessionId){
+  const s=eventSessionsList().find(x=>String(x.id)===String(sessionId)); if(!s) return;
+  const ev=findEvent(s.eventId);
+  if(!confirm('Delete this prep session for good?\n\nIt can be restored from the Deletion Log.')) return;
+  if(typeof logRecordDeletion==='function') logRecordDeletion('eventSession', Object.assign({}, s, {label:ev?prepSessionLabel(ev,s):'Prep session'}), 'Deleted from the event rehearsals');
+  db.eventSessions=eventSessionsList().filter(x=>String(x.id)!==String(sessionId));
+  save();
+  deleteEventSessionFromSupabase(sessionId);
+  renderEventsPage();
+  ['renderCalendarPage','renderTeachers','renderOverview'].forEach(fn=>{ if(typeof window[fn]==='function'){ try{ window[fn](); }catch(_){} } });
+}
+// Per act: booked / done. Per student: done (and booked) against the
+// sessions the event includes (a setting, 4 by default). A band session
+// counts once for EACH student in it.
+function eventPrepCounts(ev){
+  const list=eventSessionsList().filter(s=>String(s.eventId)===String(ev.id) && s.status!=='cancelled');
+  const acts={}, people={};
+  list.forEach(s=>{
+    if(s.actId){ const r=acts[s.actId]=acts[s.actId]||{booked:0, done:0}; r.booked++; if(s.status==='done') r.done++; }
+    (s.performerIds||[]).forEach(id=>{ const r=people[id]=people[id]||{booked:0, done:0}; r.booked++; if(s.status==='done') r.done++; });
+  });
+  return {acts, people, included:Math.max(0, Math.round(evNum(evSettings(ev).prepIncluded, 4)))};
+}
+// Payroll: done prep sessions in the payroll period (25th → 24th), per
+// teacher. withBooked adds the still-booked ones (Overview's expected payroll).
+function prepPayrollFor(teacherName, month, withBooked){
+  const list=eventSessionsList().filter(s=>prepSessionLive(s) &&
+    String(s.teacher||'').toLowerCase()===String(teacherName||'').toLowerCase() &&
+    isLessonInPayrollPeriod({date:s.date}, month) && (s.status==='done' || (withBooked && s.status==='booked')));
+  return {count:list.length, amount:list.reduce((t,s)=>t+prepSessionPay(s),0), sessions:list};
+}
+function renderEventRehearsalsTab(ev){
+  const id=jsString(String(ev.id)), st=evSettings(ev);
+  const live=eventSchedule(ev).items.filter(it=>it.kind==='act').map(it=>it.act);
+  const pfs=evPerformers(ev).filter(p=>p.status!=='out');
+  const profs=(db.teacherProfiles||[]).filter(t=>(t.status||'active')!=='archived' && (t.status||'active')!=='inactive');
+  const counts=eventPrepCounts(ev);
+  const today=(typeof getLocalTodayKey==='function') ? getLocalTodayKey() : new Date().toISOString().slice(0,10);
+  const form=`<div style="border:1px solid var(--border);border-radius:8px;padding:10px;margin:8px 0">
+    <b>Book a prep session</b>
+    <div class="form-grid" style="margin-top:6px">
+      <div class="form-field"><label>For</label><select id="eps-act-${ev.id}" onchange="onPrepActChange('${id}')"><option value="">— chosen performers —</option>${live.map(a=>`<option value="${escapeAttr(a.id)}">${escapeHtml(a.number+' '+actTitle(ev,a))}</option>`).join('')}</select></div>
+      <div class="form-field"><label>Date</label><input id="eps-date-${ev.id}" type="date" value="${escapeAttr(today)}"></div>
+      <div class="form-field"><label>Time</label><input id="eps-time-${ev.id}" type="time" value="17:00"></div>
+      <div class="form-field"><label>Length (min)</label><input id="eps-len-${ev.id}" type="number" min="5" step="5" value="${escapeAttr(evNum(st.prepLength,60))}"></div>
+      <div class="form-field"><label>Teacher</label><select id="eps-teacher-${ev.id}"><option value="">— teacher —</option>${profs.map(t=>`<option value="${escapeAttr(t.name)}">${escapeHtml(t.name)}</option>`).join('')}</select></div>
+      <div class="form-field"><label>Teacher pay (EGP)</label><input id="eps-pay-${ev.id}" type="number" min="0" placeholder="${escapeAttr(evNum(st.prepPay,250))} (event default)"></div>
+      <div class="form-field wide"><label>Notes</label><input id="eps-notes-${ev.id}" placeholder="optional"></div>
+    </div>
+    <div id="eps-people-${ev.id}" style="margin-top:6px;font-size:13px;display:flex;flex-wrap:wrap;gap:4px 14px">${pfs.map(p=>`<label style="display:flex;gap:4px;align-items:center;font-weight:normal;cursor:pointer"><input type="checkbox" class="eps-pf-${ev.id}" value="${escapeAttr(p.id)}" style="width:auto"> ${escapeHtml(p.name)}</label>`).join('')||'<span style="color:var(--text-muted)">Add performers first.</span>'}</div>
+    <div style="text-align:right;margin-top:8px"><button class="btn btn-gold" onclick="bookEventSession('${id}')">Book</button></div>
+    <div style="font-size:11px;color:var(--text-muted)">Checked against the ${MAX_SIMULTANEOUS_LESSONS} rooms and the teacher's lessons — exactly like booking a lesson.</div>
+  </div>`;
+  const sessions=eventSessionsList().filter(s=>String(s.eventId)===String(ev.id))
+    .sort((a,b)=>String(a.date+a.time).localeCompare(String(b.date+b.time)));
+  const rows=sessions.map(s=>{
+    const sid=jsString(String(s.id)), cancelled=s.status==='cancelled', done=s.status==='done';
+    const inp=(key, val, type, w, extra)=>`<input id="epsr-${s.id}-${key}" type="${type}" value="${escapeAttr(val==null?'':val)}" ${extra||''} style="max-width:${w}" onchange="setEventSessionField('${sid}','${key}',this.value)">`;
+    return `<div style="border-bottom:1px solid var(--border);padding:6px 0;${cancelled?'opacity:.5':''}">
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+        <b style="min-width:150px">${escapeHtml(prepSessionLabel(ev,s))}</b>
+        ${inp('date', s.date, 'date', '150px')}${inp('time', s.time, 'time', '120px')}
+        ${inp('lengthMin', prepSessionLength(s), 'number', '70px', 'min="5" step="5" title="minutes"')}<small>min</small>
+        <select id="epsr-${s.id}-teacher" style="width:auto" onchange="setEventSessionField('${sid}','teacher',this.value)">${profs.concat(profs.some(t=>t.name===s.teacher)?[]:[{name:s.teacher||''}]).map(t=>`<option value="${escapeAttr(t.name)}" ${t.name===s.teacher?'selected':''}>${escapeHtml(t.name||'—')}</option>`).join('')}</select>
+        ${inp('pay', s.pay==null?'':s.pay, 'number', '80px', 'min="0" placeholder="'+escapeAttr(evNum(st.prepPay,250))+'" title="Teacher pay (EGP)"')}<small>EGP</small>
+        <span style="flex:1"></span>
+        ${cancelled?'<span class="badge badge-gray">Cancelled</span>':`<button class="btn btn-sm${done?' btn-gold':''}" onclick="toggleEventSessionDone('${sid}')">${done?'✓ Done':'Mark done'}</button>`}
+        <button class="btn btn-sm" onclick="cancelEventSession('${sid}')">${cancelled?'Bring back':'Cancel'}</button>
+        <button class="btn btn-sm" title="Delete" onclick="deleteEventSession('${sid}')">✕</button>
+      </div>
+      ${s.notes?`<div style="font-size:12px;color:var(--text-muted);margin-top:2px">${escapeHtml(s.notes)}</div>`:''}
+    </div>`;
+  }).join('');
+  const actRows=live.map(a=>{ const c=counts.acts[a.id]||{booked:0,done:0};
+    return `<div style="display:flex;gap:8px;padding:3px 0;font-size:13px"><b style="min-width:44px">${escapeHtml(a.number)}</b><span style="flex:1">${escapeHtml(actTitle(ev,a))}</span><span>${c.done} done · ${c.booked} booked</span></div>`; }).join('');
+  const studentRows=evPerformers(ev).filter(p=>p.kind==='student' && p.status!=='out').sort((a,b)=>String(a.name).localeCompare(String(b.name))).map(p=>{
+    const c=counts.people[p.id]||{booked:0,done:0}; const over=c.booked>counts.included;
+    return `<div style="display:flex;gap:8px;padding:3px 0;font-size:13px"><span style="flex:1">${escapeHtml(p.name)}</span><span style="${over?'color:#e2c47a':''}">${c.done} used / ${counts.included}${c.booked>c.done?' · '+(c.booked-c.done)+' booked':''}${over?' ⚠ over':''}</span></div>`; }).join('');
+  const h=t=>`<div style="font-weight:700;margin:16px 0 6px">${t}</div>`;
+  return form
+    + h('Sessions')+(rows||'<div style="color:var(--text-muted)">No prep sessions yet.</div>')
+    + h('Per act')+(actRows||'<div style="color:var(--text-muted)">No acts yet.</div>')
+    + h('Per student <small style="font-weight:400;color:var(--text-muted)">— the event includes '+counts.included+' (change it in Summary)</small>')+(studentRows||'<div style="color:var(--text-muted)">No student performers yet.</div>');
+}
+
+// ── screens ──
+function evSel(id, options, value, onchange, extra){
+  return `<select id="${id}" onchange="${onchange}" ${extra||''}>${options.map(o=>{ const v=Array.isArray(o)?o[0]:o, l=Array.isArray(o)?o[1]:o;
+    return `<option value="${escapeAttr(v)}" ${String(v)===String(value)?'selected':''}>${escapeHtml(l)}</option>`; }).join('')}</select>`;
+}
+function readinessBadge(key){
+  const r=EV_READINESS.find(x=>x[0]===(key||'none')) || EV_READINESS[4];
+  return `<span class="badge ${r[2]}" style="font-size:10px">${escapeHtml(r[1])}</span>`;
+}
+function renderEventSummaryTab(ev){
+  const id=jsString(String(ev.id));
+  const st=evSettings(ev), sc=eventSchedule(ev), sm=eventSummary(ev);
+  const pf=evPerformers(ev), conf=pf.filter(p=>p.status==='confirmed').length;
+  const fld=(label, key, val, type, extra)=>`<div class="form-field"><label for="evset-${ev.id}-${key}">${label}</label><input id="evset-${ev.id}-${key}" type="${type||'text'}" value="${escapeAttr(val==null?'':val)}" ${extra||''} onchange="setEventSetting('${id}','${key}',this.value)"></div>`;
+  return `
+    <div class="form-grid">
+      ${fld('Event name','name',ev.name)}${fld('Date','date',ev.date,'date')}${fld('Fee per student (EGP)','fee',ev.fee,'number','min="0"')}
+      ${fld('Start time','startTime',st.startTime,'time')}${fld('Venue','venue',st.venue)}${fld('MC','mc',st.mc,'text','placeholder="e.g. Mariam Daba"')}
+      ${fld('Changeover between acts (min)','changeover',st.changeover,'number','min="0" step="0.5"')}${fld('Band changeover (min)','bandChangeover',st.bandChangeover,'number','min="0" step="0.5"')}${fld('Prep-session teacher pay (EGP)','prepPay',st.prepPay,'number','min="0"')}${fld('Prep sessions included per student','prepIncluded',st.prepIncluded,'number','min="0"')}${fld('Prep session length (min)','prepLength',st.prepLength,'number','min="5" step="5"')}
+    </div>
+    <div class="summary-row" style="margin-top:12px"><span class="s-label">Acts</span><span class="s-val">${sc.actCount}${sc.cancelled.length?' <small style="color:var(--text-muted)">(+'+sc.cancelled.length+' cancelled)</small>':''}</span></div>
+    <div class="summary-row"><span class="s-label">Total music time</span><span class="s-val">${formatLongDuration(sc.musicSec)}</span></div>
+    <div class="summary-row"><span class="s-label">Show</span><span class="s-val">${secToClock(sc.start)} – ${secToClock(sc.end)} · ${formatLongDuration(sc.lengthSec)}</span></div>
+    <div class="summary-row"><span class="s-label">Readiness</span><span class="s-val" style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end">${EV_READINESS.filter(r=>sc.readiness[r[0]]).map(r=>`<span class="badge ${r[2]}" style="font-size:10px">${sc.readiness[r[0]]} ${escapeHtml(r[1])}</span>`).join('')||'—'}</span></div>
+    <div class="summary-row"><span class="s-label">Acts with no length yet</span><span class="s-val ${sc.noLength.length?'red':''}">${sc.noLength.length?sc.noLength.map(a=>escapeHtml(a.number)).join(', '):'none'}</span></div>
+    <div class="summary-row"><span class="s-label">Back to back</span><span class="s-val ${eventBackToBack(ev).length?'red':''}">${eventBackToBack(ev).map(w=>escapeHtml(w.from.number+'→'+w.to.number)).join(', ')||'none'}</span></div>
+    <div class="summary-row"><span class="s-label">Backing tracks ready</span><span class="s-val ${eventBackingTracks(ev).missing.length?'red':''}">${eventBackingTracks(ev).ready.length}/${eventBackingTracks(ev).needed.length}</span></div>
+    <div class="summary-row"><span class="s-label">Performers</span><span class="s-val">${pf.filter(p=>p.status!=='out').length} (${conf} confirmed)</span></div>
+    <div class="summary-row"><span class="s-label">Payments</span><span class="s-val">${sm.paid}/${sm.total} paid · ${egp(sm.collected)}</span></div>`;
+}
+function renderEventPerformersTab(ev){
+  const id=jsString(String(ev.id));
+  const f=((window._evPerfFilter||{})[ev.id])||{};
+  const pf=evPerformers(ev);
+  pf.forEach(p=>performerStudent(ev,p));
+  const teachers=[...new Set(pf.map(p=>p.teacher).filter(Boolean))].sort();
+  const insts=[...new Set([].concat(...pf.map(p=>p.instruments||[])).filter(Boolean))].sort();
+  const shown=pf.filter(p=>{
+    if(f.status && p.status!==f.status) return false;
+    if(f.teacher && p.teacher!==f.teacher) return false;
+    if(f.instrument && !(p.instruments||[]).includes(f.instrument)) return false;
+    if(f.noAct && performerActs(ev,p.id).length) return false;
+    return true;
+  }).sort((a,b)=>(Number(a.status==='out')-Number(b.status==='out')) || String(a.name||'').localeCompare(String(b.name||'')));
+  const filt=`<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0">
+    ${evSel('evpf-status-'+ev.id, [['','All statuses']].concat(EV_PERFORMER_STATUSES), f.status||'', `setEventPerfFilter('${id}','status',this.value)`, 'style="width:auto"')}
+    ${evSel('evpf-teacher-'+ev.id, [['','All teachers']].concat(teachers.map(t=>[t,t])), f.teacher||'', `setEventPerfFilter('${id}','teacher',this.value)`, 'style="width:auto"')}
+    ${evSel('evpf-inst-'+ev.id, [['','All instruments']].concat(insts.map(t=>[t,t])), f.instrument||'', `setEventPerfFilter('${id}','instrument',this.value)`, 'style="width:auto"')}
+    <label style="display:flex;align-items:center;gap:4px;font-size:12px;cursor:pointer"><input type="checkbox" style="width:auto" ${f.noAct?'checked':''} onchange="setEventPerfFilter('${id}','noAct',this.checked)"> Not in any act yet</label>
+    <span style="flex:1"></span>
+    <button class="btn btn-sm btn-gold" onclick="openAddEventPerformers('${id}')">+ Students</button>
+    <button class="btn btn-sm" onclick="openAddGuestPerformer('${id}')">+ Non-student</button>
+    ${(ev.participants||[]).length?`<button class="btn btn-sm" title="Add everyone on the Payments list as a performer" onclick="addPaymentListAsPerformers('${id}')">+ From Payments</button>`:''}
+  </div>`;
+  const rows=shown.map(p=>{
+    const pid=jsString(String(p.id)), out=p.status==='out', detailsOpen=String(window._evOpenPerf)===String(p.id);
+    const acts=performerActs(ev,p.id);
+    const inp=(key, val, ph, w)=>`<input id="evp-${p.id}-${key}" value="${escapeAttr(val||'')}" placeholder="${escapeAttr(ph||'')}" style="${w?'max-width:'+w:''}" onchange="setPerformerField('${id}','${pid}','${key}',this.value)">`;
+    return `<div style="border-bottom:1px solid var(--border);padding:8px 0;${out?'opacity:.5':''}">
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <b style="min-width:140px">${escapeHtml(p.name||'?')}</b>
+        ${p.kind!=='student'?'<span class="badge badge-blue" style="font-size:10px">non-student</span>':''}
+        ${evSel('evp-'+p.id+'-status', EV_PERFORMER_STATUSES, p.status||'invited', `setPerformerStatus('${id}','${pid}',this.value)`, 'style="width:auto"')}
+        <span style="font-size:12px;color:var(--text-muted)">${escapeHtml((p.instruments||[]).join(', ')||'—')} · ${escapeHtml(performerTagTitle(p))} · ${acts.length?acts.map(a=>escapeHtml(a.number)).join(', '):'no act yet'}</span>
+        <span style="flex:1"></span>
+        ${out?'':`<button class="btn btn-sm" onclick="createEventAct('${id}','${pid}')">+ Solo act</button>`}
+        <button class="btn btn-sm" onclick="toggleEventPerformerOpen('${pid}')">${detailsOpen?'▲':'Details'}</button>
+        <button class="btn btn-sm" title="Remove" onclick="deleteEventPerformer('${id}','${pid}')">✕</button>
+      </div>
+      ${out?`<div style="font-size:12px;color:var(--text-muted);margin-top:4px">Not performing${p.outReason?' — '+escapeHtml(p.outReason):''}${p.outAt?' · '+escapeHtml(formatDateDMY(p.outAt)):''}</div>`:''}
+      ${!detailsOpen?'':`<div class="form-grid" style="margin-top:6px">
+        <div class="form-field"><label>Instrument(s)</label>${inp('instruments',(p.instruments||[]).join(', '),'e.g. Vocals, Piano')}</div>
+        <div class="form-field"><label>Tag title</label>${inp('tagTitle',p.tagTitle,defaultTagTitle(p.instruments)||'Musician')}</div>
+        <div class="form-field"><label>Teacher</label>${inp('teacher',p.teacher)}</div>
+        <div class="form-field"><label>Level</label>${inp('level',p.level)}</div>
+        <div class="form-field"><label>Preference / genre</label>${inp('genre',p.genre)}</div>
+        <div class="form-field"><label>Song ideas</label>${inp('songIdeas',p.songIdeas)}</div>
+        <div class="form-field wide"><label>Notes</label>${inp('notes',p.notes)}</div>
+      </div>`}
+    </div>`;
+  }).join('');
+  return filt + (rows || `<div style="color:var(--text-muted);padding:8px 0">${pf.length?'Nobody matches these filters.':'No performers yet — add students, or non-students like accompanists.'}</div>`);
+}
+function renderEventActEditor(ev, a){
+  const id=jsString(String(ev.id)), aid=jsString(String(a.id));
+  const pfs=evPerformers(ev).filter(p=>p.status!=='out');
+  const inp=(key, val, ph)=>`<input id="eva-${a.id}-${key}" value="${escapeAttr(val==null?'':val)}" placeholder="${escapeAttr(ph||'')}" onchange="setActField('${id}','${aid}','${key}',this.value)">`;
+  const members=(a.performers||[]).map((x,i)=>{
+    const p=evFindPerformer(ev, x.performerId);
+    return `<div style="display:flex;gap:6px;align-items:center;margin:3px 0">
+      <span style="min-width:140px">${escapeHtml(p?p.name:'(removed)')}</span>
+      ${evSel('eva-'+a.id+'-role-'+i, EV_ROLES.includes(x.role)?EV_ROLES:EV_ROLES.concat([x.role]), x.role, `setActPerformerRole('${id}','${aid}',${i},this.value)`, 'style="width:auto"')}
+      <button class="btn btn-sm" onclick="removePerformerFromAct('${id}','${aid}',${i})">✕</button></div>`;
+  }).join('');
+  return `<div style="padding:8px 0 12px 8px;border-left:2px solid var(--gold);margin:4px 0 8px">
+    <div class="form-grid">
+      <div class="form-field"><label>Title</label>${inp('title', a.titleAuto!==false?'':a.title, actAutoTitle(ev,a)||'Title')}</div>
+      <div class="form-field"><label>Format</label>${evSel('eva-'+a.id+'-format', EV_ACT_FORMATS, a.format, `setActField('${id}','${aid}','format',this.value)`)}</div>
+      <div class="form-field"><label>Teacher in charge</label>${inp('teacher', a.teacher)}</div>
+      <div class="form-field"><label>Length (m:ss)</label>${inp('lengthSec', formatActLength(a.lengthSec), 'e.g. 3:31')}</div>
+      <div class="form-field"><label>Changeover after (min)</label>${inp('changeoverMin', a.changeoverMin==null?'':a.changeoverMin, 'auto')}</div>
+      <div class="form-field"><label>Readiness</label>${evSel('eva-'+a.id+'-readiness', EV_READINESS.map(r=>[r[0],r[1]]), a.readiness||'none', `setActField('${id}','${aid}','readiness',this.value)`)}</div>
+      <div class="form-field wide"><label>Song(s) — one per line</label><textarea id="eva-${a.id}-songs" rows="2" onchange="setActField('${id}','${aid}','songs',this.value)">${escapeHtml((a.songs||[]).join('\n'))}</textarea></div>
+      <div class="form-field wide"><label>Gear / stage needs</label>${inp('gear', a.gear)}</div>
+      <div class="form-field"><label style="display:flex;gap:6px;align-items:center;font-weight:normal"><input type="checkbox" style="width:auto" ${a.backingNeeded?'checked':''} onchange="setActField('${id}','${aid}','backingNeeded',this.checked)"> Backing track needed</label>
+        <label style="display:flex;gap:6px;align-items:center;font-weight:normal"><input type="checkbox" style="width:auto" ${a.backingReady?'checked':''} onchange="setActField('${id}','${aid}','backingReady',this.checked)"> Backing track ready</label></div>
+      <div class="form-field"><label>MC note</label>${inp('mcNote', a.mcNote)}</div>
+      <div class="form-field wide"><label>Notes</label>${inp('notes', a.notes)}</div>
+    </div>
+    <div style="margin-top:8px"><b style="font-size:13px">Performers</b>${members||'<div style="color:var(--text-muted);font-size:12px">Nobody yet.</div>'}
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:4px">
+        <select id="eva-pf-${a.id}" style="width:auto"><option value="">— performer —</option>${pfs.map(p=>`<option value="${escapeAttr(p.id)}">${escapeHtml(p.name)}</option>`).join('')}</select>
+        <select id="eva-role-${a.id}" style="width:auto"><option value="">role (from instrument)</option>${EV_ROLES.map(r=>`<option>${escapeHtml(r)}</option>`).join('')}</select>
+        <button class="btn btn-sm btn-gold" onclick="addPerformerToAct('${id}','${aid}')">+ Add</button>
+      </div></div>
+    <div style="display:flex;gap:6px;margin-top:10px"><button class="btn btn-sm" onclick="cancelEventAct('${id}','${aid}')">Cancel act</button><button class="btn btn-sm btn-danger" onclick="deleteEventAct('${id}','${aid}')">Delete</button></div>
+  </div>`;
+}
+function renderEventActsTab(ev){
+  const id=jsString(String(ev.id));
+  const sc=eventSchedule(ev);
+  const b2bTo={}; eventBackToBack(ev).forEach(w=>{ b2bTo[String(w.to.id)]=w; });
+  const rows=sc.items.map((it,i)=>{
+    const arrows=`<span style="display:flex;flex-direction:column"><button class="btn btn-sm" style="padding:0 6px;line-height:1.1" ${i?'':'disabled'} onclick="moveRunningItem('${id}',${i},-1)">↑</button><button class="btn btn-sm" style="padding:0 6px;line-height:1.1" ${i<sc.items.length-1?'':'disabled'} onclick="moveRunningItem('${id}',${i},1)">↓</button></span>`;
+    const drag=`draggable="true" ondragstart="evDragStart(event,${i})" ondragover="evDragOver(event)" ondrop="evDrop(event,'${id}',${i})"`;
+    if(it.kind==='break'){
+      const bid=jsString(String(it.ref.id));
+      return `<div ${drag} style="display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--border);background:rgba(255,255,255,.03)">
+        ${arrows}<span style="min-width:120px;color:var(--text-muted)">${secToClock(it.start)} – ${secToClock(it.end)}</span>
+        <input id="evb-${it.ref.id}-label" value="${escapeAttr(it.ref.label||'Break')}" style="max-width:160px" onchange="setBreakField('${id}','${bid}','label',this.value)">
+        <input id="evb-${it.ref.id}-len" value="${escapeAttr(formatActLength(it.ref.lengthSec))}" style="max-width:70px" onchange="setBreakField('${id}','${bid}','lengthSec',this.value)">
+        <button class="btn btn-sm" onclick="removeEventBreak('${id}','${bid}')">✕</button></div>`;
+    }
+    const a=it.act, open=String(window._evOpenAct)===String(a.id);
+    const change=it.changeoverAfter ? `<div style="font-size:11px;color:var(--text-muted);padding:2px 0 2px 34px">↳ ${it.changeoverAfter} min changeover${(a.changeoverMin!=null&&a.changeoverMin!=='')?' (set by hand)':''}</div>` : '';
+    return `<div ${drag} style="border-bottom:1px solid var(--border)">
+      <div style="display:flex;gap:8px;align-items:center;padding:6px 0;flex-wrap:wrap">
+        ${arrows}
+        <span style="min-width:120px">${secToClock(it.start)} – ${secToClock(it.end)}</span>
+        <b>${escapeHtml(a.number)}</b>
+        <span style="cursor:pointer;flex:1;min-width:160px" onclick="toggleEventActOpen('${jsString(String(a.id))}')">${escapeHtml(actTitle(ev,a))} <small style="color:var(--text-muted)">${escapeHtml(a.format||'')}${((a.songs||[]).length && actTitle(ev,a)!==a.songs[0])?' · '+escapeHtml(a.songs.join(' + ')):''}</small></span>
+        <span style="font-size:12px;${a.lengthSec?'':'color:var(--red,#e57373)'}">${a.lengthSec?formatActLength(a.lengthSec):'no length'}</span>
+        ${readinessBadge(a.readiness)}
+        ${a.backingNeeded?`<span class="badge ${a.backingReady?'badge-green':'badge-red'}" style="font-size:10px" title="Backing track">🎵 ${a.backingReady?'ready':'needed'}</span>`:''}
+        <button class="btn btn-sm" onclick="toggleEventActOpen('${jsString(String(a.id))}')">${open?'▲':'Edit'}</button>
+      </div>
+      ${b2bTo[String(a.id)]?`<div style="font-size:12px;color:#e2c47a;padding:0 0 4px 34px">⚠ back to back with ${escapeHtml(b2bTo[String(a.id)].from.number)}: ${escapeHtml(b2bTo[String(a.id)].names.join(', '))}</div>`:''}
+      ${isBandAct(a) && bandLineup(ev,a).missing.length?`<div style="font-size:12px;color:var(--red,#e57373);padding:0 0 4px 34px">Band has no ${escapeHtml(bandLineup(ev,a).missing.join(', ').toLowerCase())}</div>`:''}
+      ${open?renderEventActEditor(ev,a):''}${change}</div>`;
+  }).join('');
+  const cancelled=sc.cancelled.map(a=>`<div style="display:flex;gap:8px;align-items:center;padding:4px 0;opacity:.6">
+      <b>${escapeHtml(a.number)}</b><span style="flex:1">${escapeHtml(actTitle(ev,a))}</span><small>cancelled${a.cancelledAt?' '+escapeHtml(formatDateDMY(a.cancelledAt)):''}</small>
+      <button class="btn btn-sm" onclick="restoreEventAct('${id}','${jsString(String(a.id))}')">Bring back</button></div>`).join('');
+  return `<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0">
+      <span style="font-size:13px">${sc.actCount} act${sc.actCount===1?'':'s'} · ${secToClock(sc.start)} – <b>${secToClock(sc.end)}</b> · music ${formatLongDuration(sc.musicSec)}</span>
+      <span style="flex:1"></span>
+      <button class="btn btn-sm btn-gold" onclick="createEventAct('${id}')">+ Act</button>
+      <button class="btn btn-sm" onclick="addEventBreak('${id}')">+ Break</button></div>
+    ${rows || '<div style="color:var(--text-muted);padding:8px 0">No acts yet — press "+ Act", or "+ Solo act" next to a performer.</div>'}
+    ${cancelled?'<div style="margin-top:14px"><b style="font-size:13px">Cancelled</b>'+cancelled+'</div>':''}`;
+}
+
+
 function createAcademyEvent(){
   const name=String(document.getElementById('ev-name')?.value||'').trim();
   const date=String(document.getElementById('ev-date')?.value||'').trim();
@@ -6087,8 +7336,10 @@ function createAcademyEvent(){
   ['ev-name','ev-date','ev-fee'].forEach(i=>{ const el=document.getElementById(i); if(el) el.value=''; });
   window._openEventId=ev.id;
   saveEvent(ev);
-  showToast('Event created — now add the students taking part.');
-  openAddEventStudents(ev.id);
+  window._eventTab=window._eventTab||{}; window._eventTab[ev.id]='performers';
+  renderEventsPage();
+  showToast('Event created — now add the performers.');
+  openAddEventPerformers(ev.id);
 }
 function deleteEvent(eventId){
   const ev=findEvent(eventId); if(!ev) return;
@@ -6208,10 +7459,19 @@ function toggleEventOpen(eventId){
 function setEventFilter(eventId, which){
   window._eventFilter=window._eventFilter||{};
   window._eventFilter[eventId]=which;
+  window._eventTab=window._eventTab||{}; window._eventTab[eventId]='payments';
   renderEventsPage();
 }
 function renderEventsPage(){
   const host=document.getElementById('events-list'); if(!host) return;
+  // Inline editing re-renders on every change; put the cursor back where it was.
+  const act=document.activeElement, keepId=(act && act.id && host.contains(act)) ? act.id : null;
+  renderEventsPageInner(host);
+  if(typeof announceEventPresence==='function'){ try{ announceEventPresence(); }catch(_){} }
+  if(keepId){ const el=document.getElementById(keepId); if(el && typeof el.focus==='function'){ try{ el.focus(); }catch(_){} } }
+}
+const EVENT_TABS=[['summary','Summary'],['performers','Performers'],['acts','Acts & order'],['bands','Bands'],['rehearsals','Rehearsals'],['sheets','Show sheets'],['payments','Payments']];
+function renderEventsPageInner(host){
   const evs=eventsList().slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
   if(!evs.length){ host.innerHTML='<div class="empty"><div class="empty-icon">🎤</div><div class="empty-text">No events yet — create one above.</div></div>'; return; }
   host.innerHTML=evs.map(ev=>{
@@ -6227,6 +7487,21 @@ function renderEventsPage(){
         </div></div>
       <span style="color:var(--text-muted)">${open?'▲':'▼'}</span></div>`;
     if(!open) return `<div class="card" style="margin-bottom:10px">${head}</div>`;
+    // An event with no planning yet (a workshop, or one from before the
+    // planner) opens on Payments, exactly as it used to.
+    const tab=((window._eventTab||{})[ev.id]) || ((evPerformers(ev).length || evActs(ev).length) ? 'summary' : 'payments');
+    const tabBar=`<div style="display:flex;gap:4px;flex-wrap:wrap;margin:10px 0;border-bottom:1px solid var(--border);padding-bottom:8px">${EVENT_TABS.map(([k,l])=>`<button class="btn btn-sm${tab===k?' btn-gold':''}" onclick="setEventTab('${id}','${k}')">${l}</button>`).join('')}</div>`;
+    if(tab!=='payments'){
+      let body='';
+      if(tab==='summary') body=renderEventSummaryTab(ev);
+      else if(tab==='performers') body=renderEventPerformersTab(ev);
+      else if(tab==='acts') body=renderEventActsTab(ev);
+      else if(tab==='bands') body=renderEventBandsTab(ev);
+      else if(tab==='sheets') body=renderEventSheetsTab(ev);
+      else if(tab==='rehearsals') body=renderEventRehearsalsTab(ev);
+      else body='<div style="color:var(--text-muted);padding:12px 0">Coming in the next stage of the concert planner.</div>';
+      return `<div class="card" style="margin-bottom:10px">${head}<div class="ev-presence" data-event="${escapeAttr(String(ev.id))}">${eventPresenceBannerHtml(ev.id)}</div>${tabBar}${body}</div>`;
+    }
     const ps=(ev.participants||[]).slice().sort((a,b)=>(Number(a.paid)-Number(b.paid)) || String(a.name||'').localeCompare(String(b.name||'')));
     const shown=ps.filter(p=>filter==='paid' ? p.paid : filter==='unpaid' ? !p.paid : true);
     const fbtn=(k,l)=>`<button class="btn btn-sm${filter===k?' btn-gold':''}" onclick="setEventFilter('${id}','${k}')">${l}</button>`;
@@ -6239,7 +7514,7 @@ function renderEventsPage(){
         <span>${escapeHtml(p.name||'?')}</span>
         <span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">${status}<button class="btn btn-sm" title="Remove from this event" onclick="removeEventStudent('${id}','${sid}')">✕</button></span></div>`;
     }).join('');
-    return `<div class="card" style="margin-bottom:10px">${head}
+    return `<div class="card" style="margin-bottom:10px">${head}<div class="ev-presence" data-event="${escapeAttr(String(ev.id))}">${eventPresenceBannerHtml(ev.id)}</div>${tabBar}
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin:10px 0">${fbtn('all','All ('+sm.total+')')}${fbtn('unpaid','Not paid ('+sm.unpaid+')')}${fbtn('paid','Paid ('+sm.paid+')')}
         <span style="flex:1"></span>${sm.unpaid?`<button class="btn btn-sm" onclick="openMarkAllEventPaid('${id}')">✓ Mark all paid</button>`:''}<button class="btn btn-sm btn-gold" onclick="openAddEventStudents('${id}')">+ Add students</button>
         <button class="btn btn-sm btn-danger" onclick="deleteEvent('${id}')">Delete event</button></div>
@@ -6318,12 +7593,14 @@ function renderOverview(){
   // another month, a teacher absence, an excused absence, a trial added.
   // What teachers are OWED (Payroll, pendingTeacher) stays "taught so far".
   const payLessonsOf=t=>db.lessons.filter(l=>isLessonInPayrollPeriod(l, month) && (l.teacher||'').toLowerCase()===(t.name||'').toLowerCase() && isPayrollEligibleLesson(l));
-  const totalTeacherTaught=teacherMonth.reduce((a,t)=>a+calculatePayrollAmount(payLessonsOf(t), t.rate, t),0);
-  const totalTeacher=teacherMonth.reduce((a,t)=>a+calculateExpectedPayrollAmount(payLessonsOf(t), t.rate, t),0);
+  // + concert prep sessions (v357): done ones are taught; done + booked are expected.
+  const prepOf=(t,withBooked)=>(typeof prepPayrollFor==='function') ? prepPayrollFor(t.name, month, withBooked).amount : 0;
+  const totalTeacherTaught=teacherMonth.reduce((a,t)=>a+calculatePayrollAmount(payLessonsOf(t), t.rate, t)+prepOf(t,false),0);
+  const totalTeacher=teacherMonth.reduce((a,t)=>a+calculateExpectedPayrollAmount(payLessonsOf(t), t.rate, t)+prepOf(t,true),0);
   const teacherStillScheduled=Math.max(0, totalTeacher-totalTeacherTaught);
   const pendingTeacher=teacherMonth.filter(t=>!db.payrollPaid[t.name+'_'+month]).reduce((a,t)=>{
       const eligible=db.lessons.filter(l=>isLessonInPayrollPeriod(l, month) && (l.teacher||'').toLowerCase()===(t.name||'').toLowerCase() && isPayrollEligibleLesson(l));
-      return a + calculatePayrollAmount(eligible, t.rate, t);
+      return a + calculatePayrollAmount(eligible, t.rate, t) + prepOf(t,false);
     },0);
   const monthExp=db.expenses.filter(e=>e.month===month && (e.status_record||'active')!=='archived');
   const totalExp=monthExp.reduce((a,e)=>a+e.amount,0);
@@ -6342,7 +7619,8 @@ function renderOverview(){
   // ones are owed. Shown as their own tiles rather than folded into the
   // plan figures, so a total always says what it is made of.
   const extras=(typeof monthExtraCharges==='function') ? monthExtraCharges(month) : {paid:0, unpaid:0, total:0, count:0};
-  const netProfit=collected+totalOtherRevenue+totalProductRevenue+extras.paid-totalTeacher-totalExp-totalRefunds;   // stock purchases are in totalExp
+  const eventFees=(typeof eventFeesForMonth==='function') ? eventFeesForMonth(month) : {total:0, count:0};
+  const netProfit=collected+totalOtherRevenue+totalProductRevenue+extras.paid+eventFees.total-totalTeacher-totalExp-totalRefunds;   // stock purchases are in totalExp
   const totalLiabilities=pendingTeacher+totalExp+outstanding;
 
   // Profit banner
@@ -6365,6 +7643,7 @@ function renderOverview(){
     <div class="summary-row"><span class="s-label">Fees collected (${paidCount} students)</span><span class="s-val green">${egp(collected)}</span></div>
     <div class="summary-row"><span class="s-label">Still outstanding (${unpaid.length} students)</span><span class="s-val amber">${egp(outstanding)}</span></div>
     <div class="summary-row total"><span class="s-label">Total expected</span><span class="s-val">${egp(collected+outstanding)}</span></div>
+    ${eventFees.count?`<div class="summary-row" title="Fees paid this month in the 🎤 Events tab — counted in net profit, kept apart from lesson fees"><span class="s-label">🎤 Event fees (${eventFees.count} paid this month)</span><span class="s-val green">${egp(eventFees.total)}</span></div>`:''}
   `;
 
   // Expenses
@@ -9609,6 +10888,9 @@ const DELETABLE_RECORD_TYPES={
   product:          {collection:'products',         label:'Product',          describe:r=>(r.name||'?')+' · '+(r.qty||0)+' in stock'},
   sale:             {collection:'sales',            label:'Sale',             describe:r=>(r.qty||0)+' × '+(r.productName||'?')+' — '+(r.date||'?')},
   event:            {collection:'events',           label:'Event',            describe:r=>(r.name||'?')+' — '+((r.participants||[]).length)+' student(s)'},
+  eventPerformer:   {nested:'performers',           label:'Event performer',  describe:r=>((r.item||{}).name||'?')+' — '+(r.eventName||'event')},
+  eventSession:     {collection:'eventSessions',    label:'Prep session',     describe:r=>(r.label||'Prep session')+' — '+(r.date||'?')+' '+(r.time||'')+' · '+(r.teacher||'')},
+  eventAct:         {nested:'acts',                 label:'Event act',        describe:r=>((r.item||{}).number||'?')+' '+(((r.item||{}).songs||[])[0]||'')+' — '+(r.eventName||'event')},
   exception:        {collection:'exceptions',       label:'Exception',        describe:r=>(r.studentName||'?')+' — '+(r.date||'?')}
 };
 
@@ -9658,6 +10940,7 @@ function pushRestoredRecordToCloud(type, r){
     case 'sale':            return call(typeof syncSaleToSupabase==='function' ? syncSaleToSupabase : null);
     case 'event':           return call(typeof syncEventToSupabase==='function' ? syncEventToSupabase : null);
     case 'exception':       return call(typeof syncExceptionToSupabase==='function' ? syncExceptionToSupabase : null);
+    case 'eventSession':    return call(typeof syncEventSessionToSupabase==='function' ? syncEventSessionToSupabase : null);
     case 'refund':
       if(!window.supabaseClientV1) return;
       return window.supabaseClientV1.from('refunds').insert([{
@@ -9676,11 +10959,38 @@ function pushRestoredRecordToCloud(type, r){
   }
 }
 
+// A performer or act goes back into ITS event (which must still exist),
+// and a performer back into the acts it was taken out of.
+function restoreNestedEventRecord(entry, def){
+  const snap=entry.snapshot||{};
+  const ev=(typeof findEvent==='function') ? findEvent(snap.eventId) : null;
+  if(!ev){ showToast('That event no longer exists — restore the event first.'); return; }
+  const list=ev[def.nested]=Array.isArray(ev[def.nested]) ? ev[def.nested] : [];
+  const item=JSON.parse(JSON.stringify(snap.item||{}));
+  if(list.some(r=>String(r.id)===String(item.id))){ showToast('That '+def.label.toLowerCase()+' is already present.'); renderDeletionLog(); return; }
+  if(!confirm('Restore this '+def.label.toLowerCase()+'?\n\n'+entry.name)) return;
+  list.push(item);
+  if(def.nested==='performers'){
+    (snap.inActs||[]).forEach(x=>{
+      const a=(ev.acts||[]).find(y=>String(y.id)===String(x.actId)); if(!a) return;
+      a.performers=a.performers||[];
+      (x.roles||[]).forEach(role=>{ if(!a.performers.some(m=>String(m.performerId)===String(item.id) && m.role===role)) a.performers.push({performerId:item.id, role}); });
+    });
+  }
+  if(def.nested==='acts' && typeof normalizeRunningOrder==='function') normalizeRunningOrder(ev);
+  save();
+  if(typeof syncEventToSupabase==='function') syncEventToSupabase(ev);
+  if(typeof renderEventsPage==='function') renderEventsPage();
+  renderDeletionLog();
+  showToast(def.label+' restored ✓');
+}
+
 function restoreDeletedRecord(index){
   const entry=(db.deletionLog||[])[index];
   if(!entry || !entry.snapshot){ showToast('That log entry has no restorable snapshot.'); return; }
   const def=DELETABLE_RECORD_TYPES[entry.recordType];
   if(!def){ showToast('Unknown record type — cannot restore automatically.'); return; }
+  if(def.nested){ return restoreNestedEventRecord(entry, def); }
   const list=db[def.collection]=db[def.collection]||[];
   if(list.some(r=>String(r.id)===String(entry.recordId))){
     showToast('That '+def.label.toLowerCase()+' is already present.');
@@ -9695,7 +11005,7 @@ function restoreDeletedRecord(index){
   // Re-render whatever view owns this collection.
   ['renderStudents','renderLessons','renderWaitingList','renderPracticeSessionsPage',
    'renderNotesPage','renderResources','renderUpcomingAbsences','renderFinances',
-   'renderOverview','renderProfiles'].forEach(fn=>{
+   'renderOverview','renderProfiles','renderEventsPage','renderCalendarPage','renderTeachers'].forEach(fn=>{
     if(typeof window[fn]==='function'){ try{ window[fn](); }catch(_){} }
   });
   renderDeletionLog();
@@ -12320,9 +13630,12 @@ async function pushAllDataToCloud(alreadyConfirmed){
     created_at:p.createdAt||new Date().toISOString()
   }));
 
-  await pushList('events', db.events||[], 'events', 'id', e=>({
-    id:String(e.id), name:e.name||'', event_date:e.date||null, fee:Number(e.fee)||0,
-    participants:e.participants||[], notes:e.notes||'',
+  await pushList('events', db.events||[], 'events', 'id', e=>eventCloudRow(e, true));
+
+  await pushList('eventSessions', db.eventSessions||[], 'event_sessions', 'id', e=>({
+    id:String(e.id), event_id:String(e.eventId||''), act_id:e.actId?String(e.actId):null, performer_ids:e.performerIds||[],
+    session_date:e.date||null, start_time:e.time||'', length_min:Number(e.lengthMin)||60, teacher:e.teacher||'',
+    pay:(e.pay!=null && e.pay!=='')?Number(e.pay):null, status:e.status||'booked', notes:e.notes||'',
     created_at:e.createdAt||new Date().toISOString(), updated_at:new Date().toISOString()
   }));
 
@@ -13022,6 +14335,7 @@ function switchPage(page, btn){
   if(page==='students'){renderStudents();populateTeacherDropdowns(); if(typeof setDefaultJoinedDate==='function') setDefaultJoinedDate();}
   if(page==='teachers')renderTeachers();
   if(page==='events' && typeof renderEventsPage==='function') renderEventsPage();
+  if(page!=='events' && typeof announceEventPresence==='function'){ try{ announceEventPresence(); }catch(_){} }
   if(page==='lessons'){
     // On first landing this session, default the day filter to today's
     // weekday (like the calendar), so the admin sees today's lessons first.
@@ -14210,14 +15524,34 @@ async function _autoLoadFromCloudImpl(){
    try{
      const {data:evRows,error:eEv}=await client.from('events').select('*');
      if(!eEv && evRows){
+       const evBefore=(db.events||[]).map(e=>({id:e.id, settings:e.settings}));
        db.events=evRows.map(r=>({
          id:r.id, name:r.name||'', date:r.event_date||'', fee:Number(r.fee)||0,
          participants:Array.isArray(r.participants)?r.participants:[], notes:r.notes||'',
-         createdAt:r.created_at||''
+         createdAt:r.created_at||'',
+         // Concert planning (v353). A cloud row without these columns yet
+         // keeps this device's own planning instead of wiping it.
+         settings:(r.settings && typeof r.settings==='object') ? r.settings : ((db.events||[]).find(x=>String(x.id)===String(r.id))||{}).settings,
+         performers:Array.isArray(r.performers) ? r.performers : (((db.events||[]).find(x=>String(x.id)===String(r.id))||{}).performers||[]),
+         acts:Array.isArray(r.acts) ? r.acts : (((db.events||[]).find(x=>String(x.id)===String(r.id))||{}).acts||[]),
+         runningOrder:Array.isArray(r.running_order) ? r.running_order : (((db.events||[]).find(x=>String(x.id)===String(r.id))||{}).runningOrder||[])
        }));
+       if(typeof noteRemoteEventChanges==='function'){ try{ noteRemoteEventChanges(evBefore, db.events); }catch(_){} }
        save();
      }
    }catch(evErr){ /* silent — non-critical */ }
+
+   // Concert prep sessions (v357) — kept on this device if the table is missing.
+   try{
+     const {data:epRows,error:eEp}=await client.from('event_sessions').select('*');
+     if(!eEp && epRows){
+       db.eventSessions=epRows.map(r=>({id:r.id, eventId:r.event_id||'', actId:r.act_id||null,
+         performerIds:Array.isArray(r.performer_ids)?r.performer_ids:[], date:r.session_date||'', time:r.start_time||'',
+         lengthMin:Number(r.length_min)||60, teacher:r.teacher||'', pay:(r.pay==null?null:Number(r.pay)),
+         status:r.status||'booked', notes:r.notes||'', createdAt:r.created_at||''}));
+       save();
+     }
+   }catch(epErr){ /* silent — non-critical */ }
 
    // Manual exceptions (v350) — same pattern; kept if the table is missing.
    try{
@@ -14842,7 +16176,7 @@ const NOT_SAVED_LABELS={students:'a student',lessons:'a lesson',lesson_updates:'
   expenses:'an expense',other_revenue:'other revenue',refunds:'a refund',waiting_list:'a waiting-list entry',
   practice_sessions:'a practice session',deletion_log:'a deletion record',notes:'a note',resources:'a resource',
   sales:'a sale',products:'a product',instruments:'an instrument',wishlists:'a wishlist',
-  reminders_sent:'a reminder record',renewals_dismissed:'a renewal dismissal',events:'an event',exceptions:'an exception'};
+  reminders_sent:'a reminder record',renewals_dismissed:'a renewal dismissal',events:'an event',exceptions:'an exception',event_sessions:'a concert prep session'};
 function noteNotSaved(table, detail){
   if(typeof updateSyncHealthBadge==='function'){ try{ updateSyncHealthBadge(); }catch(_){} }
   if(!(typeof session!=='undefined' && session && session.role==='admin')) return;
@@ -23122,7 +24456,14 @@ function renderCalendarPage(){
       const ps=timeToMinutes(p.time);
       return ps>=rowStart && ps<rowEnd;
     });
-    const occupancy=lessonOccupancy+practiceAtSlot.length;
+    // Concert prep sessions starting in this row (v357) — shown in the
+    // Practice column and on the running teacher's own column.
+    const prepAtSlot=(db.eventSessions||[]).filter(e=>{
+      if(typeof prepSessionLive!=='function' || !prepSessionLive(e) || e.date!==targetDate) return false;
+      const es=timeToMinutes(e.time);
+      return es>=rowStart && es<rowEnd;
+    });
+    const occupancy=lessonOccupancy+practiceAtSlot.length+((typeof prepSessionsOverlapping==='function')?prepSessionsOverlapping(targetDate, rowStart, rowStart+1).length:0);
     // "Full" for booking purposes means a new 45-min lesson starting here
     // can't fit at ANY point of its own range — not just that the rooms
     // are busy at this row's start instant. And when a slot is blocked
@@ -23147,6 +24488,14 @@ function renderCalendarPage(){
       const teacherHasSlot=teacherSlots.includes(slot);
       const booked=lessonsInSlotRange(t.name, slot, slotEnd);
       const absentPaidHere=absentPaidInSlotRange(t.name, slot, slotEnd)[0]||null;
+      // Teacher running a concert prep session in this row → purple, not free.
+      const prepHere=(!booked.length && typeof prepSessionsOverlapping==='function')
+        ? prepSessionsOverlapping(targetDate, timeToMinutes(slot), timeToMinutes(slotEnd), {teacher:t.name})[0] : null;
+      if(prepHere && !continuingLesson(t.name, slot)){
+        const pev=(typeof findEvent==='function') ? findEvent(prepHere.eventId) : null;
+        html+=`<div onclick="openEventFromCalendar('${jsString(String(prepHere.eventId))}')" title="Concert prep session ${escapeAttr(formatTime12h(prepHere.time))}–${escapeAttr(formatTime12h(addSlotMinutes(prepHere.time, prepSessionLength(prepHere))))}${pev?' — '+escapeAttr(pev.name):''}" style="background:#4a2f6b;border:1px solid #6b4a99;min-height:52px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#e0d0ff;text-align:center;padding:2px;cursor:pointer">🎤 Prep${pev?'<br>'+escapeHtml(prepSessionLabel(pev, prepHere)):''}</div>`;
+        return;
+      }
       // A longer session (e.g. a 60-minute Group lesson) that started in
       // an earlier slot but is still running can overlap a lesson that's
       // directly booked at this slot's own start time — the teacher
@@ -23379,12 +24728,15 @@ function renderCalendarPage(){
       }
     });
 
-    // Practice column cell
-    if(practiceAtSlot.length){
+    // Practice column cell (practice sessions + concert prep sessions)
+    if(practiceAtSlot.length || prepAtSlot.length){
       html+=`<div style="background:#4a2f6b;padding:6px;font-size:11px;font-weight:600;text-align:center;color:#e0d0ff;border:1px solid #6b4a99;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px">
         ${practiceAtSlot.map(p=>escapeHtml(p.studentName)+' ('+escapeHtml(p.instrument)+')'
             + (p.time!==slot ? ' <span style="opacity:0.75">'+escapeHtml(formatTime12h(p.time))+'</span>' : '')
-            + (p.paid ? '' : ' <span style="color:#e2c47a" title="Unpaid">•</span>')).join('<br>')}
+            + (p.paid ? '' : ' <span style="color:#e2c47a" title="Unpaid">•</span>')).concat(prepAtSlot.map(e=>{
+              const pev=(typeof findEvent==='function') ? findEvent(e.eventId) : null;
+              return `<span style="cursor:pointer" onclick="openEventFromCalendar('${jsString(String(e.eventId))}')">🎤 ${escapeHtml(pev?prepSessionLabel(pev,e):'Prep')}${e.time!==slot?' <span style="opacity:0.75">'+escapeHtml(formatTime12h(e.time))+'</span>':''} · ${escapeHtml(e.teacher||'')}</span>`;
+            })).join('<br>')}
       </div>`;
     } else {
       html+=`<div style="background:#2a2438;border:1px solid #443a5c;min-height:52px"></div>`;
@@ -23851,7 +25203,10 @@ function getRoomOccupancyAtInstant(date, time, excludeLessonId){
     const startMin=timeToMinutes(p.time);
     return candidateMinutes>=startMin && candidateMinutes<startMin+PRACTICE_SESSION_DURATION_MINUTES;
   }).length;
-  return lessonCount+practiceCount;
+  // Concert prep sessions take a room too (v357).
+  const prepCount=(typeof prepSessionsOverlapping==='function')
+    ? prepSessionsOverlapping(date, candidateMinutes, candidateMinutes+1, {excludeId:excludeLessonId}).length : 0;
+  return lessonCount+practiceCount+prepCount;
 }
 
 // True if at ANY moment during [startTime, startTime+durationMinutes)
@@ -23879,6 +25234,12 @@ function isRoomFullDuringRange(date, startTime, durationMinutes, excludeLessonId
     const m=timeToMinutes(p.time);
     if(m>rangeStart && m<rangeEnd) candidates.add(m);
   });
+  (db.eventSessions||[]).forEach(e=>{
+    if(typeof prepSessionLive!=='function' || !prepSessionLive(e) || e.date!==date) return;
+    if(excludeLessonId!=null && String(e.id)===String(excludeLessonId)) return;
+    const m=timeToMinutes(e.time);
+    if(m>rangeStart && m<rangeEnd) candidates.add(m);
+  });
 
   for(const m of candidates){
     const t=String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
@@ -23899,6 +25260,9 @@ function isTeacherBusyDuringRange(teacherName, date, startTime, durationMinutes,
   const rangeStart=timeToMinutes(startTime);
   const rangeEnd=rangeStart+durationMinutes;
   const extra=new Set((alsoExcludeIds||[]).map(String));
+  // A concert prep session the teacher is running counts as busy (v357).
+  if(typeof prepSessionsOverlapping==='function'
+     && prepSessionsOverlapping(date, rangeStart, rangeEnd, {teacher:teacherName, excludeId:excludeLessonId}).some(e=>!extra.has(String(e.id)))) return true;
   return (db.lessons||[]).some(l=>{
     if(extra.has(String(l.id))) return false;
     if(l.date!==date || !l.time || (l.status_record||'active')==='archived') return false;
@@ -23935,6 +25299,11 @@ function nextRoomBookableTime(date, time, durationMinutes){
   (db.practiceSessions||[]).forEach(p=>{
     if(p.date!==date || !p.time || (p.status_record||'active')==='archived' || p.status==='cancelled') return;
     const end=timeToMinutes(p.time)+PRACTICE_SESSION_DURATION_MINUTES;
+    if(end>startMin) candidates.add(end);
+  });
+  (db.eventSessions||[]).forEach(e=>{
+    if(typeof prepSessionLive!=='function' || !prepSessionLive(e) || e.date!==date) return;
+    const end=timeToMinutes(e.time)+prepSessionLength(e);
     if(end>startMin) candidates.add(end);
   });
   const sorted=[...candidates].sort((a,b)=>a-b);
@@ -26887,6 +28256,7 @@ function printTeacherPayrollLessons(teacherName){
     isPayrollEligibleLesson(l)
   );
   const paymentTotal=calculatePayrollAmount(eligibleLessons, profile.rate, profile);
+  const prepPay=(typeof prepPayrollFor==='function') ? prepPayrollFor(teacherName, month, false) : {count:0, amount:0};
   // (Mario, 5 Oct 2026) How many attended lessons have a written log, and
   // the pay counted on logged lessons only. Absent-but-paid lessons can't be
   // logged (the log opens for attended lessons only), so they still count.
@@ -26903,7 +28273,7 @@ function printTeacherPayrollLessons(teacherName){
   const blankHeight=14;
   const headerHeight=44;
   const nameHeight=34;
-  const footerHeight=70+44;   // + "Logged" and "Payment (logged lessons only)" 
+  const footerHeight=70+44+(prepPay.count?44:0);   // + "Logged" and "Payment (logged lessons only)" (+ prep lines)
   const padding=24;
   const bodyHeight=lines.reduce((h,l)=>h+(l.blankBefore?blankHeight:0)+(l.rateNote?lineHeight:0)+lineHeight, 0);
   const height=headerHeight+nameHeight+bodyHeight+footerHeight+padding;
@@ -26958,6 +28328,12 @@ function printTeacherPayrollLessons(teacherName){
   cursorY+=22;
   ctx.fillText('Payment: '+Math.round(paymentTotal), padding, cursorY+13);
   cursorY+=22;
+  if(prepPay.count){
+    ctx.fillText('Concert prep sessions: '+prepPay.count+' = '+Math.round(prepPay.amount), padding, cursorY+13);
+    cursorY+=22;
+    ctx.fillText('Payment incl. prep: '+Math.round(paymentTotal+prepPay.amount), padding, cursorY+13);
+    cursorY+=22;
+  }
   ctx.fillText('Logged lessons: '+loggedLessons.length, padding, cursorY+13);   // only the logged count (even if 0) — Mario
   cursorY+=22;
   ctx.fillText('Payment (logged lessons only): '+Math.round(loggedPaymentTotal), padding, cursorY+13);
@@ -27408,7 +28784,7 @@ function renderRevenueTrendChart(){
   // without that no events arrive and nothing else changes.
   const LIVE_TABLES=['students','lessons','lesson_updates','payments','payment_amounts','teachers','teacher_paid',
     'teacher_absences','waiting_list','expenses','other_revenue','refunds','practice_sessions','notes','sales',
-    'products','instruments','wishlists','reminders_sent','renewals_dismissed','resources','deletion_log','events','exceptions'];
+    'products','instruments','wishlists','reminders_sent','renewals_dismissed','resources','deletion_log','events','exceptions','event_sessions'];
   const liveTiming={debounce:3000, ownEchoMs:5000, retryMs:15000, minGap:10000};
   window.__liveTiming=liveTiming;
   let liveChannel=null, liveClient=null, liveTimer=null, lastOwnWriteAt=0;
