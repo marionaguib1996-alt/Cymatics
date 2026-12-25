@@ -194,6 +194,10 @@ body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;min
 @media (prefers-reduced-motion:reduce){.tv2 *{transition:none!important;animation:none!important}}
 
 .ct-panel{display:flex;gap:4px;align-items:center;margin-top:6px}
+.ps-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.ps-chip{height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font-size:13px;cursor:pointer}
+.ps-chip.on{background:#2a2108;border-color:#c39017;color:var(--gold-light);font-weight:700}
+.ps-chip.off{opacity:.4;cursor:not-allowed;text-decoration:line-through}
 #modal-body .modal-actions{display:flex;gap:8px;justify-content:flex-end;align-items:center;flex-wrap:wrap;margin-top:16px}
 .ct-panel select{flex:1;min-width:0}
 .teacher-workspace.teacher-archived > :not(#teacher-archived-notice){display:none !important}
@@ -531,7 +535,7 @@ input::placeholder{color:var(--text-dim)}
       <div class="logo-text">Cymatics</div>
       <div class="logo-sub">Music Academy</div>
     </div>
-    <span id="build-version" title="Build version — check this against what your developer tells you when reporting an issue, to confirm you're on the file they mean" style="font-size:10px;color:var(--text-muted);opacity:0.5;margin-left:8px;align-self:flex-end;padding-bottom:2px">v2026.07.13-366</span>
+    <span id="build-version" title="Build version — check this against what your developer tells you when reporting an issue, to confirm you're on the file they mean" style="font-size:10px;color:var(--text-muted);opacity:0.5;margin-left:8px;align-self:flex-end;padding-bottom:2px">v2026.07.13-367</span>
   </div>
   <div style="display:flex;align-items:center;gap:0">
     <div id="sync-health-badge" onclick="syncHealthClick()" title="Click to sync now" style="cursor:pointer;border-radius:6px;padding:6px 12px;font-size:13px;font-weight:600;margin-right:12px;display:inline-flex;align-items:center;gap:6px;background:var(--surface2,#242220);border:1px solid var(--border)">
@@ -653,6 +657,11 @@ input::placeholder{color:var(--text-dim)}
           </div>
           <div id="s-custom-date-chips" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"></div>
         </div>
+      </div>
+      <div class="form-field">
+        <label for="s-staff">One of our teachers?</label>
+        <select id="s-staff" onchange="document.getElementById('s-staff-pay-wrap').style.display=this.value?'':'none'"><option value="">— No —</option></select>
+        <div id="s-staff-pay-wrap" style="display:none;margin-top:6px"><input id="s-staff-pay" type="number" min="0" placeholder="Normal rate"><div style="font-size:12px;color:var(--text-muted,#9a948a);margin-top:4px">Their teacher's pay per lesson for her (EGP). Blank = his normal rate.</div></div>
       </div>
       <div class="form-field">
         <label>Session Type</label>
@@ -1002,18 +1011,22 @@ input::placeholder{color:var(--text-dim)}
 <div id="page-practice" class="page">
 <div class="card">
   <div class="card-title">Book Practice Session</div>
-  <small style="color:var(--text-muted)">Request-based room booking, 150 EGP per slot, no instructor. Follows the same 3-room limit as lessons, and an instrument can only be practiced by one person at a time.</small>
+  <small style="color:var(--text-muted)">45 minutes, no teacher. Pick the student — their instrument and today fill in — then tap a free time and book. Same 3-room limit as lessons; one person per instrument at a time.</small>
   <div class="form-grid" style="margin-top:10px">
     <div class="form-field">
-      <input id="ps-student-search" placeholder="Search students..." oninput="filterPracticeStudentDropdown()" style="margin-bottom:6px">
-      <select id="ps-student"><option value="">Select Student</option></select>
+      <label for="ps-student-search">1 · Student</label>
+      <input id="ps-student-search" placeholder="Type a name…" oninput="filterPracticeStudentDropdown()" onkeydown="if(event.key==='Enter'){event.preventDefault();pickOnlyPracticeStudent();}" style="margin-bottom:6px" autocomplete="off">
+      <select id="ps-student" onchange="onPracticeStudentPicked()"><option value="">Select Student</option></select>
     </div>
-    <select id="ps-instrument" onchange="updatePracticeSlotOptions()"><option value="">Select Instrument</option></select>
-    <div style="display:flex;gap:4px"><input id="ps-date" type="text" placeholder="dd/mm/yyyy" maxlength="10" oninput="maskDateInput(this)" onchange="updatePracticeSlotOptions()"><button type="button" class="btn btn-sm" onclick="openDatePicker('ps-date')">📅</button></div>
-    <select id="ps-time" data-custom-time onchange="onPracticeTimeSelectChange()"><option value="">Pick a date first</option></select>
-    <input id="ps-fee" type="number" min="0" value="150" placeholder="Fee (EGP)" title="Fee (EGP)">
+    <div class="form-field"><label for="ps-instrument">Instrument</label><select id="ps-instrument" onchange="updatePracticeSlotOptions()"><option value="">Select Instrument</option></select></div>
+    <div class="form-field"><label for="ps-date">2 · Day</label><div style="display:flex;gap:4px"><input id="ps-date" type="text" placeholder="dd/mm/yyyy" maxlength="10" oninput="maskDateInput(this)" onchange="updatePracticeSlotOptions()"><button type="button" class="btn btn-sm" onclick="openDatePicker('ps-date')">📅</button></div>
+      <div id="ps-day-chips" class="ps-chips"></div></div>
+    <div class="form-field"><label for="ps-time">3 · Time</label><select id="ps-time" data-custom-time onchange="onPracticeTimeSelectChange()"><option value="">Pick a date first</option></select>
+      <div id="ps-time-chips" class="ps-chips"></div></div>
+    <div class="form-field"><label for="ps-fee">Fee (EGP)</label><input id="ps-fee" type="number" min="0" value="150" placeholder="Fee (EGP)" title="Fee (EGP)" oninput="updatePracticeBookLabel()">
+      <label style="display:flex;align-items:center;gap:8px;margin-top:8px;text-transform:none;letter-spacing:0;font-size:13px;color:var(--text)"><input id="ps-paid-now" type="checkbox" style="width:auto;min-height:0"> Paid now</label></div>
   </div>
-  <button class="btn btn-gold" style="margin-top:6px" onclick="bookPracticeSession()">+ Book practice session</button>
+  <button id="ps-book-btn" class="btn btn-gold" style="margin-top:6px" onclick="bookPracticeSession()">+ Book practice session</button>
   <div id="ps-capacity-note" style="margin-top:8px;font-size:12px;color:var(--text-muted)"></div>
 </div>
 <div class="card">
@@ -4770,7 +4783,7 @@ function renderStudents(){
     const healthDot=health.level==='ok' ? '' :
       `<span title="${escapeAttr(health.reasons.join(' · '))}" style="display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;vertical-align:middle;background:${health.level==='risk'?'#e05c5c':'#d4a017'}"></span>`;
     return `<tr>
-      <td>${healthDot}<strong>${escapeHtml(s.name)}</strong>${onlineBadge}${linkedBadge}${frozenBadge}${rebuiltBadge}</td>
+      <td>${healthDot}<strong>${escapeHtml(s.name)}</strong>${s.staffTeacher?` <span class="badge badge-purple" title="One of our teachers (${escapeAttr(s.staffTeacher)})${s.teacherPayRate!=null&&s.teacherPayRate!==''?' — '+escapeAttr(s.teacherPayRate)+' EGP per lesson to their teacher':''}">🎓 Teacher</span>`:''}${onlineBadge}${linkedBadge}${frozenBadge}${rebuiltBadge}</td>
       <td>${escapeHtml(s.instrument)||'—'}</td>
       <td>${escapeHtml(s.teacher)||'—'}</td>
       <td style="white-space:nowrap">${s.lesson_day?escapeHtml(s.lesson_day):'<span style="color:var(--danger,#e06c6c)">no day set</span>'}${s.lessonTime?'<br><span style="color:var(--text-muted);font-size:12px">'+escapeHtml(formatTime12h(s.lessonTime))+'</span>':''}</td>
@@ -4826,6 +4839,10 @@ function editStudent(id){
          <input id="es-package-price" type="number" min="0" step="1" value="${(s.plan==='package' && s.packagePrice!=null && s.packagePrice!=='')?escapeAttr(s.packagePrice):''}" placeholder="Agreed total">
        </div>
        <small style="color:var(--text-muted)">Switching to Package keeps the lessons already booked and makes them one payment, counted in the month it starts. Blank lessons = count the ones on the calendar from this month on.</small>
+     </div>
+     <div class="form-field"><label for="es-staff">One of our teachers?</label>
+       <select id="es-staff" onchange="document.getElementById('es-staff-pay-wrap').style.display=this.value?'':'none'">${staffTeacherOptionsHtml(s.staffTeacher)}</select>
+       <div id="es-staff-pay-wrap" style="display:${s.staffTeacher?'':'none'};margin-top:6px"><input id="es-staff-pay" type="number" min="0" placeholder="Normal rate" value="${s.teacherPayRate!=null&&s.teacherPayRate!==''?escapeAttr(s.teacherPayRate):''}"><div style="font-size:12px;color:var(--text-muted,#9a948a);margin-top:4px">Their teacher's pay per lesson for her (EGP). Blank = his normal rate.</div></div>
      </div>
      <div class="form-field"><label>Session Type</label>
        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:normal;text-transform:none;letter-spacing:normal;font-size:13px;color:var(--text);margin-top:6px">
@@ -5038,6 +5055,8 @@ function saveEditStudent(id){
    s.plan=nextPlan;
    s.level=document.getElementById('es-level')?.value||'';
  }
+ if(document.getElementById('es-staff')){ s.staffTeacher=document.getElementById('es-staff').value||''; s.teacherPayRate=s.staffTeacher ? readStaffPay('es') : null; }
+ if(s.staffTeacher) setTimeout(()=>warnStaffClash(s), 0);
  const discountPercentRaw=document.getElementById('es-discount-percent')?.value;
  s.discountPercent=(discountPercentRaw==null||discountPercentRaw==='')?null:Math.max(0,Math.min(100,Number(discountPercentRaw)));
  const customPayRaw=document.getElementById('es-custom-pay')?.value;
@@ -9149,11 +9168,15 @@ function renderOverviewConflicts(){
       }
     }
   });
+  const staff=(typeof staffScheduleClashes==='function') ? staffScheduleClashes(todayKey, horizon) : [];
+  staff.forEach(c=>conflicts.push({teacher:c.teacher, date:c.date, a:c.own, b:c.teaching, staff:true}));
   if(!conflicts.length){ host.innerHTML=''; return; }
   host.innerHTML=`<div style="background:#7a1f1f;border:2px solid #e06c6c;border-radius:8px;padding:12px 16px;margin-bottom:16px;color:#ffd9d9">
     <div style="font-weight:700;margin-bottom:6px">⚠ ${conflicts.length} scheduling conflict${conflicts.length>1?'s':''} in the next 14 days</div>
     <div style="font-size:13px;display:flex;flex-direction:column;gap:3px">
-      ${conflicts.slice(0,6).map(c=>`<div>${escapeHtml(c.teacher)} — ${formatLedgerDate(c.date)}: ${escapeHtml(c.a.student||'?')} &amp; ${escapeHtml(c.b.student||'?')} overlap</div>`).join('')}
+      ${conflicts.slice(0,6).map(c=>c.staff
+        ? `<div>${escapeHtml(c.teacher)} — ${formatLedgerDate(c.date)}: her own ${escapeHtml(c.a.instrument||'')} lesson with ${escapeHtml(c.a.teacher||'?')} overlaps her student ${escapeHtml(c.b.student||'?')}</div>`
+        : `<div>${escapeHtml(c.teacher)} — ${formatLedgerDate(c.date)}: ${escapeHtml(c.a.student||'?')} &amp; ${escapeHtml(c.b.student||'?')} overlap</div>`).join('')}
       ${conflicts.length>6?`<div style="opacity:0.8">…and ${conflicts.length-6} more</div>`:''}
     </div>
     <div style="margin-top:8px"><button class="btn btn-sm" onclick="switchPage('calendar', document.querySelector('[onclick*=&quot;calendar&quot;]'))">Open calendar</button></div>
@@ -14002,6 +14025,7 @@ async function pushAllDataToCloud(alreadyConfirmed){
       policy_sent_at: s.policySentAt||null,
       amounts_due: s.amountsDue||{},
       level: s.level||null,
+      staff_teacher: s.staffTeacher||null, teacher_pay_rate: (s.teacherPayRate!=null && s.teacherPayRate!=='') ? Number(s.teacherPayRate) : null,
       bundle_start_date:s.bundleStartDate||null, bundle_deadline:s.bundleDeadline||null,
       discount_percent:(s.discountPercent!=null && s.discountPercent!=='')?Number(s.discountPercent):null
     };
@@ -14522,6 +14546,7 @@ function renderProfiles(){
 }
 
 function populateTeacherDropdowns(){
+ { const st=document.getElementById('s-staff'); if(st){ const cur=st.value; st.innerHTML=staffTeacherOptionsHtml(cur); } }
  const t=document.getElementById('s-teacher');
  if(t){
    t.innerHTML='<option value="">Select Teacher</option>'+(db.teacherProfiles||[]).filter(p=>(p.status||'active')!=='archived').map(p=>`<option value="${p.name}">${p.name}</option>`).join('');
@@ -14677,6 +14702,8 @@ addStudent=function(){
      return raw==='' ? null : Math.max(0, Math.round(Number(raw)||0));
    })(),
    level:document.getElementById('s-level')?.value||'',
+   staffTeacher:document.getElementById('s-staff')?.value||'',
+   teacherPayRate:readStaffPay('s'),
    joined_date:dmyToIso(document.getElementById('s-joined-date')?.value||''),
    created_at: new Date().toISOString(),
    skillLevel:'',
@@ -14728,10 +14755,12 @@ addStudent=function(){
      if(typeof updateWaitingBadge==='function') updateWaitingBadge();
    }
  }
- ['s-first','s-last','s-dob','s-phone1','s-phone2','s-parent-email','s-joined-date','s-package-price'].forEach(id=>{
+ ['s-first','s-last','s-dob','s-phone1','s-phone2','s-parent-email','s-joined-date','s-package-price','s-staff','s-staff-pay'].forEach(id=>{
    const el=document.getElementById(id);
    if(el) el.value='';
  });
+ { const w=document.getElementById('s-staff-pay-wrap'); if(w) w.style.display='none'; }
+ { const added=db.students[db.students.length-1]; if(added && added.staffTeacher) setTimeout(()=>warnStaffClash(added), 0); }
  const teacherSel=document.getElementById('s-teacher');
  if(teacherSel) teacherSel.value='';
  if(typeof setDefaultJoinedDate==='function') setDefaultJoinedDate();
@@ -15064,6 +15093,42 @@ function setTeacherRateFrom(profile, newRate, fromDate){
   profile.rate=teacherRateOnDate(profile, todayKey>=fromDate ? todayKey : fromDate);
 }
 
+// ── Teachers taking lessons (v367, Mario 25 Dec) ──────────────────────────
+// A student record can be marked as one of our teachers (staffTeacher). She
+// pays like any student; her teacher is paid his normal rate, or the amount
+// set on her record (teacherPayRate). Admin only for now.
+function staffTeacherOptionsHtml(current){
+  const names=(db.teacherProfiles||[]).filter(p=>(p.status||'active')!=='archived' || p.name===current).map(p=>p.name);
+  return '<option value="">— No —</option>'+names.map(n=>`<option value="${escapeAttr(n)}" ${n===current?'selected':''}>${escapeHtml(n)}</option>`).join('');
+}
+function readStaffPay(prefix){
+  const raw=String(document.getElementById(prefix+'-staff-pay')?.value||'').trim();
+  return raw==='' ? null : Math.max(0, Math.round(Number(raw)||0));
+}
+function staffLessonPayRate(l){
+  const st=(db.students||[]).find(s=>s.staffTeacher && lessonBelongsToStudent(l, s));
+  if(!st || !st.staffTeacher || st.teacherPayRate==null || st.teacherPayRate==='') return null;
+  const n=Number(st.teacherPayRate); return Number.isNaN(n) ? null : n;
+}
+// A teacher's own lesson (as a student) that overlaps a lesson she teaches.
+function warnStaffClash(st){
+  if(!st || !st.staffTeacher) return;
+  const T=getLocalTodayKey(), c=staffScheduleClashes(T, addDaysToDateString(T, 28)).filter(x=>String(x.own.studentId)===String(st.id));
+  if(c.length) showToast('⚠ '+st.staffTeacher+' teaches '+(c[0].teaching.student||'a student')+' at that time on '+formatLedgerDate(c[0].date)+(c.length>1?' (+'+(c.length-1)+' more)':'')+' — pick another time.');
+}
+function staffScheduleClashes(fromKey, toKey){
+  const out=[];
+  (db.students||[]).filter(s=>s.staffTeacher && (s.status||'active')!=='archived').forEach(s=>{
+    const me=String(s.staffTeacher).toLowerCase();
+    (db.lessons||[]).filter(l=>String(l.studentId)===String(s.id) && (l.status_record||'active')!=='archived' && l.status==='scheduled' && l.time && l.date>=fromKey && l.date<=toKey).forEach(own=>{
+      const a0=timeToMinutes(own.time), a1=a0+getLessonDurationMinutes(own);
+      const hit=(db.lessons||[]).find(t=>String(t.teacher||'').toLowerCase()===me && t.date===own.date && t.time && (t.status_record||'active')!=='archived' && t.status==='scheduled'
+        && timeToMinutes(t.time)<a1 && a0<timeToMinutes(t.time)+getLessonDurationMinutes(t));
+      if(hit) out.push({teacher:s.staffTeacher, date:own.date, own, teaching:hit});
+    });
+  });
+  return out;
+}
 function calculatePayrollAmount(lessons, rate, profile){
   const r=Number(rate)||0;
   const hasHistory=profile && Array.isArray(profile.rateHistory) && profile.rateHistory.length;
@@ -15073,6 +15138,10 @@ function calculatePayrollAmount(lessons, rate, profile){
       const n=Number(l.customPayrollAmount);
       if(!Number.isNaN(n)) return sum+n;
     }
+    // A teacher taking lessons (v367): her teacher can be paid a set amount
+    // per lesson for her instead of his normal rate.
+    const staffRate=(typeof staffLessonPayRate==='function') ? staffLessonPayRate(l) : null;
+    if(staffRate!=null) return sum + Math.round(staffRate) * (l.isDoubleSession ? 2 : 1);
     // The rate as it was on the day of THIS lesson — so a later raise
     // never restates an earlier payslip. The 1.5x group multiplier
     // applies to whichever rate was in force then.
@@ -15378,6 +15447,7 @@ async function _autoLoadFromCloudImpl(){
        policySentAt: s.policy_sent_at || undefined,
        amountsDue: (s.amounts_due && typeof s.amounts_due==='object') ? s.amounts_due : {},
        level: (typeof normalizeLevel==='function') ? normalizeLevel(s.level||'') : (s.level || ''),
+       staffTeacher: s.staff_teacher || '', teacherPayRate: (s.teacher_pay_rate!=null) ? Number(s.teacher_pay_rate) : null,
        discountPercent: (s.discount_percent!=null) ? s.discount_percent : null,
        frozen: !!s.frozen,
        // Read the paused-lesson count BACK from the cloud. Without this the
@@ -16865,6 +16935,7 @@ async function _addStudentToSupabaseImpl(student){
       policy_sent_at: student.policySentAt||null,
       amounts_due: student.amountsDue||{},
       level: student.level||null,
+      staff_teacher: student.staffTeacher||null, teacher_pay_rate: (student.teacherPayRate!=null && student.teacherPayRate!=='') ? Number(student.teacherPayRate) : null,
       bundle_start_date: student.bundleStartDate||null, bundle_deadline: student.bundleDeadline||null,
       discount_percent: (student.discountPercent!=null && student.discountPercent!=='') ? Number(student.discountPercent) : null,
       frozen: !!student.frozen,
@@ -17109,6 +17180,7 @@ async function syncStudentUpdateToSupabase(student){
       policy_sent_at: student.policySentAt||null,
       amounts_due: student.amountsDue||{},
       level: student.level||null,
+      staff_teacher: student.staffTeacher||null, teacher_pay_rate: (student.teacherPayRate!=null && student.teacherPayRate!=='') ? Number(student.teacherPayRate) : null,
       bundle_start_date: student.bundleStartDate||null, bundle_deadline: student.bundleDeadline||null,
       discount_percent: (student.discountPercent!=null && student.discountPercent!=='') ? Number(student.discountPercent) : null,
       frozen: !!student.frozen,
@@ -17668,10 +17740,20 @@ function saveLessonPlan(lessonId){
   const l=(db.lessons||[]).find(x=>x.id===lessonId);
   if(!l){ showToast('Lesson not found.'); return; }
   const notes=document.getElementById('plan-notes-'+lessonId)?.value||'';
+  const before=l.planNotes||'';
   l.planNotes=notes;
   save();
   closeModal();
   if(typeof renderTeacherWorkspace==='function') renderTeacherWorkspace();
+  // v367: teachers can't write the lessons table (admin only), so a plan a
+  // teacher typed used to stay on her phone and vanish on the next reload.
+  // It now goes through a checked cloud function that changes only the plan.
+  if(session && session.role==='teacher' && window.supabaseClientV1){
+    Promise.resolve(window.supabaseClientV1.rpc('teacher_set_lesson_plan', {p_lesson_id:Number(l.id), p_plan:notes}))
+      .then(r=>{ if(r && r.error) throw r.error; showToast('Lesson plan saved ✓'); })
+      .catch(err=>{ showToast('⚠ Plan not saved to the cloud: '+(err && err.message || err)+' — it stays on this phone.'); });
+    return;
+  }
   showToast('Lesson plan saved');
   if(typeof syncLessonUpdateToSupabase==='function') syncLessonUpdateToSupabase(l);
 }
@@ -27736,6 +27818,9 @@ function filterPracticeStudentDropdown(){
 
   if(currentValue && filtered.some(s=>String(s.id)===String(currentValue))){
     studentSel.value=currentValue;
+  } else if(query && filtered.length===1){
+    studentSel.value=String(filtered[0].id);   // one match: picked for you (v367)
+    if(typeof onPracticeStudentPicked==='function') onPracticeStudentPicked();
   }
 }
 
@@ -27751,8 +27836,11 @@ function renderPracticeSessionsPage(){
   window._practiceStudentsCache=(db.students||[]).filter(s=>(s.status||'active')!=='archived');
   filterPracticeStudentDropdown();
 
-  instSel.innerHTML='<option value="">Select Instrument</option>'+
-    (db.instruments||[]).map(i=>`<option value="${escapeAttr(i.name)}">${escapeHtml(i.name)}</option>`).join('');
+  { const keep=instSel.value;
+    instSel.innerHTML='<option value="">Select Instrument</option>'+
+      (db.instruments||[]).map(i=>`<option value="${escapeAttr(i.name)}">${escapeHtml(i.name)}</option>`).join('');
+    if(keep) instSel.value=keep; }
+  if(typeof renderPracticeDayChips==='function') renderPracticeDayChips();
 
   // Week-scoped and filtered, matching how the Attendance Ledger presents
   // lessons — a flat all-time list stopped being usable once bookings
@@ -27818,6 +27906,7 @@ function renderPracticeSessionsPage(){
       <td>
         <button class="btn btn-sm" onclick="togglePracticeSessionPaid(${p.id})">${p.paid?'Mark Unpaid':'Mark paid'}</button>
         ${p.status!=='attended' ? `<button class="btn btn-sm btn-gold" onclick="markPracticeSessionAttended(${p.id})">Attended</button>` : ''}
+        <button class="btn btn-sm" title="Same student and time, one week later" onclick="rebookPracticeNextWeek(${p.id})">↻ Next week</button>
         <button class="btn btn-sm btn-danger" onclick="deletePracticeSession(${p.id})">Delete</button>
       </td>
     </tr>`).join('') || `<tr><td colspan="7">${rangeMode==='week' ? 'No practice sessions this week.' : 'No practice sessions match those filters.'}</td></tr>`;
@@ -27898,6 +27987,7 @@ function getEffectivePracticeSlotsForInstrument(date, instrument){
 function onPracticeTimeSelectChange(){
   const sel=document.getElementById('ps-time');
   const custom=document.getElementById('ps-time-custom');
+  if(typeof renderPracticeTimeChips==='function') renderPracticeTimeChips();
   if(!sel || !custom) return;
   custom.style.display = (sel.value==='__custom__') ? 'block' : 'none';
 }
@@ -27966,8 +28056,80 @@ function updatePracticeSlotOptions(){
 
   if(noteEl){
     const blockedCount=slots.filter(t=>isRoomFullDuringRange(date,t,PRACTICE_SESSION_DURATION_MINUTES,null)).length;
-    noteEl.textContent=blockedCount ? blockedCount+' of '+slots.length+' slot(s) unavailable (room capacity).' : 'All slots available on '+dayName+' (1-hour sessions).';
+    noteEl.textContent=blockedCount ? blockedCount+' of '+slots.length+' slot(s) unavailable (room capacity).' : 'All slots available on '+dayName+' (45-minute sessions).';
   }
+  renderPracticeTimeChips();
+}
+
+// ── Easier practice booking (v367, Mario 25 Dec: "too many steps") ────────
+// Student → instrument and today fill in → tap a free time → Book.
+function practiceStudentInstrument(st){
+  const names=(db.instruments||[]).map(i=>i.name);
+  const courses=[st].concat(typeof getLinkedCourses==='function' ? getLinkedCourses(st) : []);
+  const hit=courses.map(c=>c.instrument).find(i=>names.includes(i));
+  return hit||'';
+}
+function onPracticeStudentPicked(){
+  const id=document.getElementById('ps-student')?.value||'';
+  const st=(db.students||[]).find(s=>String(s.id)===String(id));
+  if(st){
+    const inst=practiceStudentInstrument(st), sel=document.getElementById('ps-instrument');
+    if(inst && sel) sel.value=inst;
+    const d=document.getElementById('ps-date');
+    if(d && !anyDateToIso(d.value)) d.value=isoToDmy(getLocalTodayKey());
+  }
+  renderPracticeDayChips();
+  updatePracticeSlotOptions();
+}
+function pickOnlyPracticeStudent(){
+  const sel=document.getElementById('ps-student'); if(!sel) return;
+  const real=[...sel.options].filter(o=>o.value);
+  if(real.length===1){ sel.value=real[0].value; onPracticeStudentPicked(); }
+}
+function renderPracticeDayChips(){
+  const host=document.getElementById('ps-day-chips'); if(!host) return;
+  const T=getLocalTodayKey(), cur=anyDateToIso(document.getElementById('ps-date')?.value||'');
+  host.innerHTML=[0,1,2,3,4,5,6].map(i=>{ const k=addDaysToDateString(T,i), d=parseDateUTC(k);
+    const label=i===0?'Today':i===1?'Tomorrow':WEEKDAY_NAMES[d.getUTCDay()].slice(0,3)+' '+d.getUTCDate();
+    return `<button type="button" class="ps-chip${cur===k?' on':''}" onclick="pickPracticeDay('${k}')">${label}</button>`; }).join('');
+}
+function pickPracticeDay(k){ const d=document.getElementById('ps-date'); if(d) d.value=isoToDmy(k); renderPracticeDayChips(); updatePracticeSlotOptions(); }
+function renderPracticeTimeChips(){
+  const host=document.getElementById('ps-time-chips'), sel=document.getElementById('ps-time'); if(!host || !sel) return;
+  let opts=[...sel.options].filter(o=>/^\d{1,2}:\d{2}$/.test(o.value));
+  // Today: times already gone are left out of the buttons (the list above still has them for back-logging).
+  if(anyDateToIso(document.getElementById('ps-date')?.value||'')===getLocalTodayKey()){
+    const n=new Date(), now=n.getHours()*60+n.getMinutes(), mins=v=>{ const [h,m]=v.split(':').map(Number); return h*60+m; };
+    const wasPast=opts.some(o=>o.value===sel.value && mins(o.value)<now);
+    opts=opts.filter(o=>mins(o.value)>=now);
+    if(wasPast){ const first=opts.find(o=>!o.disabled); if(first) sel.value=first.value; }
+  }
+  host.innerHTML=opts.length ? opts.map(o=>`<button type="button" class="ps-chip${o.disabled?' off':''}${sel.value===o.value&&!o.disabled?' on':''}" ${o.disabled?'disabled title="Rooms full"':''} onclick="pickPracticeTime('${o.value}')">${escapeHtml(formatTime12h(o.value))}</button>`).join('')
+    : '<span style="font-size:13px;color:var(--text-muted,#9a948a)">No times left today — pick another day.</span>';
+  updatePracticeBookLabel();
+}
+function pickPracticeTime(t){ const sel=document.getElementById('ps-time'); if(!sel) return; sel.value=t; if(sel.value!==t){ const o=document.createElement('option'); o.value=t; o.textContent=formatTime12h(t); sel.insertBefore(o, sel.firstChild); sel.value=t; } renderPracticeTimeChips(); }
+function updatePracticeBookLabel(){
+  const btn=document.getElementById('ps-book-btn'); if(!btn) return;
+  const st=(db.students||[]).find(s=>String(s.id)===String(document.getElementById('ps-student')?.value||''));
+  const date=anyDateToIso(document.getElementById('ps-date')?.value||''), time=(typeof practiceChosenTime==='function')?practiceChosenTime():'';
+  const fee=Number(document.getElementById('ps-fee')?.value)||PRACTICE_SESSION_FEE;
+  btn.textContent=(st && date && /^\d{1,2}:\d{2}$/.test(time))
+    ? 'Book '+st.name.split(' ')[0]+' · '+formatLedgerDate(date)+' · '+formatTime12h(time)+' · '+egp(fee)
+    : '+ Book practice session';
+}
+// Same student, instrument and time, one week later — if it's free.
+function rebookPracticeNextWeek(id){
+  const p=(db.practiceSessions||[]).find(x=>x.id===id); if(!p) return;
+  const date=addDaysToDateString(p.date, 7);
+  if(date<getLocalTodayKey()){ showToast('That week is already past.'); return; }
+  if(isRoomFullDuringRange(date,p.time,PRACTICE_SESSION_DURATION_MINUTES,null)){ showToast('The rooms are full then — book it from the form above.'); return; }
+  if(isInstrumentBusyAtDateTime(date,p.time,p.instrument,null,null)){ showToast('That instrument is taken then — book it from the form above.'); return; }
+  const n={id:Date.now(), studentId:p.studentId, studentName:p.studentName, instrument:p.instrument, date, time:p.time,
+    fee:Number(p.fee)||PRACTICE_SESSION_FEE, paid:false, status:'scheduled', month:String(date).slice(0,7)};
+  db.practiceSessions.push(n); save(); renderPracticeSessionsPage();
+  if(typeof syncPracticeSessionToSupabase==='function') syncPracticeSessionToSupabase(n);
+  showToast('Booked again for '+formatLedgerDate(date)+' ✓');
 }
 
 function bookPracticeSession(){
@@ -27977,7 +28139,10 @@ function bookPracticeSession(){
   const time=(typeof practiceChosenTime==='function') ? practiceChosenTime() : (document.getElementById('ps-time')?.value||'');
   const fee=Number(document.getElementById('ps-fee')?.value)||PRACTICE_SESSION_FEE;
 
-  if(!studentId||!instrument||!date||!time){ showToast('Please fill in student, instrument, date, and time'); return; }
+  if(!studentId){ showToast('Pick the student first.'); return; }
+  if(!instrument){ showToast('Pick the instrument.'); return; }
+  if(!date){ showToast('Pick the day.'); return; }
+  if(!time || time==='__custom__'){ showToast('Tap a free time.'); return; }
   if(date<getLocalTodayKey()){ showToast('Practice sessions can\'t be booked in the past.'); return; }
 
   if(isRoomFullDuringRange(date,time,PRACTICE_SESSION_DURATION_MINUTES,null)){ showToast('The rooms are at the 3-room limit during part of that session — pick another slot.'); return; }
@@ -27992,7 +28157,7 @@ function bookPracticeSession(){
     date,
     time,
     fee,
-    paid:false,
+    paid:!!document.getElementById('ps-paid-now')?.checked,
     status:'scheduled',
     month:String(date).slice(0,7)
   };
@@ -28000,7 +28165,10 @@ function bookPracticeSession(){
   save();
   renderPracticeSessionsPage();
   if(typeof syncPracticeSessionToSupabase==='function') syncPracticeSessionToSupabase(session);
-  showToast('Practice session booked for '+formatLedgerDate(date));
+  // Ready for the next booking: same day, a fresh time.
+  { const pn=document.getElementById('ps-paid-now'); if(pn) pn.checked=false; }
+  updatePracticeSlotOptions();
+  showToast('Practice session booked for '+formatLedgerDate(date)+' · '+formatTime12h(time)+' ✓');
 }
 
 function togglePracticeSessionPaid(id){
@@ -29854,14 +30022,19 @@ function tvLessonRow(l, idx){
   const isNow=lessonDateKey(l.date)===today && nowMin>=start && nowMin<start+len;
   const last=tvLastLog(l.student, lessonDateKey(l.date));
   const lg=tvLogOf(l, idx);
-  const sub=tvIsAbsent(l)?'Marked absent by the admin'
+  const sub=String(l.status)==='teacher_absent'?'You were marked absent'
+    : tvIsAbsent(l)?'Marked absent by the admin'
     : (lg && lg.topicCovered)?'Covered: '+lg.topicCovered
     : (last && last.homework)?'Homework: '+last.homework : (l.instrument||st&&st.instrument||'');
   let right='';
   if(tvIsAbsent(l)) right='<span class="tv-tag red">Absent</span>';
   else if(String(l.status)==='attended') right=tvLogged(l, idx)?`<button type="button" class="tv-act ok" data-tv-log="${l.id}">✓ Logged</button>`:`<button type="button" class="tv-act gold" data-tv-log="${l.id}">Log</button>`;
   else if(lessonDateKey(l.date)<today || (lessonDateKey(l.date)===today && nowMin>=start)) right='<span class="tv-tag amber" title="The admin marks attendance; then you can log it">Not marked yet</span>';
-  const badges=(l.isOnline?' <span class="tv-mini">Online</span>':'')+(l.isDoubleSession?' <span class="tv-mini">Double</span>':(l.makeupForLessonId?' <span class="tv-mini">Make-up</span>':''));
+  // v367: the same signals the old view showed — online comes from the student,
+  // trial from the plan, and a note only when the admin chose to share it.
+  const badges=((st&&st.isOnline)?' <span class="tv-mini">💻 Online</span>':'')+((st&&String(st.plan||'').includes('trial'))?' <span class="tv-mini">Trial</span>':'')
+    +(l.isDoubleSession?' <span class="tv-mini">Double</span>':(l.makeupForLessonId?' <span class="tv-mini">Make-up</span>':''))
+    +((l.notes && l.notesShowToTeacher)?` <span class="tv-mini" role="button" tabindex="0" onclick="event.stopPropagation();openModal('Note · '+${JSON.stringify(String(l.student||'')).replace(/"/g,'&quot;')}, '<p style=&quot;white-space:pre-wrap&quot;>'+escapeHtml(${JSON.stringify(String(l.notes||'')).replace(/"/g,'&quot;')})+'</p>')">📝 Note</span>`:'');
   return `<div class="tv-row${isNow?' now':''}${tvIsAbsent(l)?' dim':''}"><div class="tv-tm">${tvEsc(t)}<small>${ap}${isNow?' · now':''}</small></div><div class="tv-who"><b>${tvEsc(l.student||'Student')}${badges}</b><span>${tvEsc(l.instrument||'')}${sub&&sub!==l.instrument?' · '+tvEsc(sub):''}</span></div>${right}</div>`;
 }
 
