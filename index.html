@@ -661,6 +661,131 @@ body:not(.tv2-on) #app-modal>div>div:first-child .btn{border:0;background:none;f
   #admin-view table.adm-cards td>div,#admin-view table.adm-cards td .actions{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
 }
 
+/* ═══ v369 — the admin pages laid out like the approved prototype ═══ */
+/* Panels: every "+ Add …" form opens as a side panel / full screen */
+.card.adm-sheet{display:none}
+.card.adm-sheet.open{display:block;position:fixed;top:0;right:0;bottom:0;width:min(640px,100vw);z-index:9000;margin:0;border-radius:0;border:0;border-left:1px solid var(--border);overflow-y:auto;background:#0f0e0c;padding:0 20px 20px;box-shadow:-20px 0 40px #0008}
+.card.adm-sheet .adm-sheet-top{display:flex;align-items:center;gap:8px;position:sticky;top:0;background:#0f0e0c;z-index:2;margin:0 -20px 14px;padding:12px 10px 10px 20px;border-bottom:1px solid var(--border)}
+.card.adm-sheet .adm-sheet-top .card-title{margin:0;flex:1;font-size:19px}
+.card.adm-sheet .adm-sheet-top>button{width:44px;height:44px;border:0;background:none;color:var(--text-muted);font-size:22px;cursor:pointer;flex:none}
+.card.adm-sheet.open .adm-sheet-go{display:block;position:sticky;bottom:-20px;width:calc(100% + 40px);margin:18px -20px -20px !important;border-radius:0 !important;min-height:54px;font-size:16px}
+@media(max-width:700px){.card.adm-sheet.open{width:100vw;border-left:0;padding:0 16px 16px}.card.adm-sheet .adm-sheet-top{margin:0 -16px 14px}.card.adm-sheet.open .adm-sheet-go{width:calc(100% + 32px);margin:18px -16px -16px !important}}
+.adm-page-head{display:flex;justify-content:flex-end;gap:8px;margin:0 0 12px;flex-wrap:wrap}
+
+/* Tabs (Reports, Finances): one section at a time */
+.adm-tabs{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 0 14px;padding:2px 0}
+.adm-tabs button{flex:none;height:38px;padding:0 16px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:14px 'DM Sans',sans-serif;cursor:pointer;white-space:nowrap}
+.adm-tabs button.on{background:var(--gold-dim);border-color:var(--gold);color:var(--gold-light);font-weight:700}
+.adm-tabpanel{display:none}.adm-tabpanel.on{display:block}
+.adm-tabpanel>.report-section-header{display:none}
+
+/* Chips + search (Students, Teacher management) */
+.adm-toolbar{margin:0 0 12px}
+.adm-search{display:block;width:100%;height:46px !important;border-radius:12px;margin:0 0 8px}
+.adm-chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;align-items:center;flex-wrap:wrap}
+.adm-chip{flex:none;height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:14px 'DM Sans',sans-serif;cursor:pointer;white-space:nowrap}
+.adm-chip.on{background:var(--gold-dim);border-color:var(--gold);color:var(--gold-light);font-weight:700}
+#admin-view select.adm-chip-sel{width:auto !important;min-height:36px !important;height:36px;border-radius:999px;padding:0 12px;font-size:14px;background:var(--surface)}
+.adm-vl{width:1px;height:24px;background:var(--border);flex:none}
+@media(max-width:700px){.adm-chips{flex-wrap:nowrap}}
+#student-summary{margin-bottom:12px}
+
+/* Multi-choice lists become tap chips */
+.adm-ms{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 6px}
+.adm-ms button{min-height:38px;padding:0 12px;border-radius:999px;border:1px solid var(--border,#2e2b26);background:var(--surface2,#221f1a);color:var(--text,#efe9dd);font:13px 'DM Sans',sans-serif;cursor:pointer}
+.adm-ms button.on{background:#2a2108;border-color:#c39017;color:#e2c47a;font-weight:700}
+select.adm-ms-src{display:none !important}
+.adm-ms-hint{display:none !important}
+
+/* Lists: rows read as cards (laptop and phone) */
+table.adm-list,table.adm-list>tbody{display:block;width:100%;border:0}
+table.adm-list>thead{display:none}
+table.adm-list>tbody>tr{display:flex;flex-wrap:wrap;align-items:center;column-gap:10px;row-gap:3px;position:relative;background:var(--surface2);border:1px solid var(--border);border-radius:14px;padding:12px 14px;margin:0 0 8px}
+table.adm-list>tbody>tr:hover{background:var(--surface2);border-color:#4a443a}
+table.adm-list>tbody>tr::after{content:'';order:2;flex-basis:100%;height:0}
+table.adm-list>tbody>tr>td{display:block;border:0;padding:0;background:none;min-width:0;text-align:left}
+table.adm-list td.c-title{order:1;flex:1 1 150px;font-weight:700;font-size:15px;color:var(--text)}
+table.adm-list td.c-side{order:1;flex:none;display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end;margin-left:auto}
+table.adm-list td.c-side .actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+table.adm-list td.c-meta{order:3;font-size:13px;color:var(--text-muted);white-space:normal}
+table.adm-list td.c-meta br{display:none}
+table.adm-list td.c-meta br+span::before{content:' '}
+table.adm-list td.c-meta~td.c-meta::before{content:'· ';margin-right:2px}
+table.adm-list.adm-labels td.c-meta::before{content:attr(data-label) ' ';color:#6f695f}
+table.adm-list.adm-labels td.c-meta~td.c-meta::before{content:'· ' attr(data-label) ' '}
+table.adm-list td.c-hide,table.adm-list td.c-meta:empty{display:none}
+table.adm-list td[colspan]{flex-basis:100%;order:0;font-weight:400;color:var(--text-muted)}
+table.adm-list.adm-av>tbody>tr{padding-left:66px;min-height:66px}
+table.adm-list.adm-av td.c-title::before{content:attr(data-ini);position:absolute;left:14px;top:50%;transform:translateY(-50%);width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:#2a261f;color:var(--gold-light);font-weight:700;font-size:15px}
+table.adm-list.adm-av td[colspan]::before{display:none}
+@media(min-width:1000px){table.adm-list.adm-grid2>tbody{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}table.adm-list.adm-grid2>tbody>tr{margin:0}table.adm-list.adm-grid2>tbody>tr:has(td[colspan]){grid-column:1/-1}}
+#admin-view .table-wrap:has(>table.adm-list){max-height:none !important;overflow:visible !important;border:0 !important}
+/* Students: the card shows Mark paid / ✓ Paid and ⋯; the rest lives in ⋯ */
+#students-tbody button[onclick^="editStudent"],#students-tbody button[onclick^="openAdminStudentProfile"],#students-tbody button[onclick^="convertTrial"]{display:none}
+#students-tbody tr:has(.badge-green) button[onclick^="togglePayment"],#students-tbody tr:has(.badge-amber) button[onclick^="togglePayment"]{display:none}
+#students-tbody td.c-title{cursor:pointer}
+/* Teacher management: Active / Archived chips replace the toggle */
+#profiles-body tr:has(button[onclick^="toggleArchivedTeachers"]){display:none !important}
+.adm-arch-active #profiles-body tr:has(button[onclick^="unarchiveTeacherProfile"]){display:none}
+.adm-arch-archived #profiles-body tr:not(:has(button[onclick^="unarchiveTeacherProfile"])){display:none}
+/* Attendance: quick ✓ / Absent on each student */
+#lesson-logger td.c-side select,#lesson-logger td.c-side button[onclick^="addLesson"]{display:none}
+#lesson-logger .adm-q{display:flex;gap:6px}
+#lesson-logger .adm-q .btn{min-height:40px}
+.adm-q .ok{background:#0d2419 !important;border-color:#2d5a3a !important;color:#6fcf97 !important;min-width:44px}
+.adm-q .no{background:#2a0f0f !important;border-color:#5a2d2d !important;color:#f47c7c !important}
+#lesson-logger td.c-meta div{display:inline-flex}
+.adm-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 16px;align-items:start}
+@media(max-width:900px){.adm-two{grid-template-columns:minmax(0,1fr)}}
+
+/* Calendar grid in the prototype's look */
+#calendar-grid>div{gap:4px;border:0 !important}
+#calendar-grid>div>div{border-radius:10px}
+#calendar-grid div[style*="border:1px solid #ccc"]{border:0 !important;background:transparent !important}
+#calendar-grid div[style*="color:#5b9bd5"]{color:var(--text) !important}
+#calendar-grid div[onclick^="openBookFreeSlot"]{background:transparent !important;border:1px dashed #3a362f !important;color:#6f695f !important;border-radius:10px}
+#calendar-grid div[onclick^="openBookFreeSlot"]:empty::after{content:'+';font-size:18px}
+#calendar-grid div[onclick^="openBookFreeSlot"]:hover{border-color:var(--gold) !important;color:var(--gold-light) !important}
+#calendar-grid div[title^="Free"][ondrop]{background:transparent !important;border:1px dashed #3a362f !important;color:#6f695f !important}
+#calendar-grid div[onclick^="editLesson"]{border-radius:10px;box-shadow:none}
+#calendar-grid div[onclick^="editLesson"][style*="background:var(--surface"]{background:#221f1a !important;border:1px solid #3a362f !important}
+#calendar-grid div[onclick^="editLesson"][style*="background:#1b5e20"]{background:#13301f !important;border-color:#2d5a3a !important;color:#b6ecc9 !important}
+#calendar-grid div[onclick^="editLesson"][style*="background:#7a5c1f"]{background:#3a2c0d !important;border-color:#6b5220 !important;color:#f0d78c !important}
+#calendar-grid div[style*="background:#4a2f6b"]{background:#1f1630 !important;border-color:#3e2c66 !important;border-radius:10px}
+#calendar-grid div[style*="background:#2a2438"]{background:transparent !important;border:1px solid #1f1c18 !important}
+#calendar-grid div[style*="background:#1b5e20"]:not([onclick]){background:#13301f !important;border-color:#2d5a3a !important}
+#cal-room-status span[style*="color:#7a5c1f"]{color:#a07a2a !important}
+#adm-att-days{grid-template-columns:repeat(8,minmax(0,1fr))}
+#lesson-day-filter{display:none}
+#lesson-logger td[data-label="Date"]{order:1;flex:none}
+#lesson-logger td[data-label="Date"] input{width:120px;min-height:38px;height:38px}
+#lesson-logger td[data-label="Date"] .btn{min-height:38px}
+#database-body td{white-space:nowrap}
+#products-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+@media(max-width:700px){#products-summary{grid-template-columns:repeat(2,minmax(0,1fr))}#adm-att-days{grid-template-columns:repeat(4,minmax(0,1fr))}#admin-view #student-summary{grid-template-columns:repeat(3,minmax(0,1fr)) !important}#admin-view #student-summary .metric-value{font-size:20px}#admin-view #student-summary .metric-label{font-size:11px}}
+#teachers-tbody td[data-label="Rate"] button{display:none}
+#teachers-tbody tr{cursor:pointer}
+#teachers-tbody td[data-label="Amount Due"]{text-align:right;font-size:18px;font-weight:700;color:var(--text)}
+#teachers-tbody td[data-label="Amount Due"] *{font-size:12px;font-weight:400}
+#teachers-tbody td[data-label="Amount Due"]>:first-child{font-size:18px;font-weight:700}
+/* Action list in a panel (student ⋯, absence type) */
+.adm-act-sub{margin:-4px 0 12px;color:var(--text-muted,#9b948a);font-size:14px}
+.adm-acts{display:flex;flex-direction:column;gap:8px}
+.adm-act{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:#1b1916;border:1px solid #2e2b26;border-radius:14px;padding:12px;color:#efe9dd;font:15px 'DM Sans',sans-serif;cursor:pointer}
+.adm-act:hover{border-color:#4a443a}
+.adm-act b{display:block;font-size:15px}.adm-act small{display:block;color:#9b948a;font-size:13px}
+.adm-act>span:nth-child(2),.adm-act>span:first-child:not(.adm-act-ic){flex:1}
+.adm-act-ic{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:#2a261f;color:#e2c47a;flex:none}
+.adm-act-chev{color:#9b948a;font-size:20px;flex:none !important}
+.adm-act.gold{border-color:#c39017}.adm-act.gold .adm-act-ic{background:#c39017;color:#fff}
+.adm-act.danger b{color:#f47c7c}
+.adm-pay-amt{font-size:28px;font-weight:700;margin:0 0 10px;color:#e2c47a}
+.adm-pay-amt *{font-size:14px;font-weight:400;color:#9b948a}
+.adm-pay-amt>:first-child{font-size:28px;font-weight:700;color:#e2c47a}
+.adm-kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 14px;background:#1b1916;border:1px solid #2e2b26;border-radius:14px;padding:14px;font-size:15px;margin:0 0 12px}
+.adm-kv dt{color:#9b948a}.adm-kv dd{margin:0}
+.adm-kv dd button{display:none}
+
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -702,7 +827,7 @@ body:not(.tv2-on) #app-modal>div>div:first-child .btn{border:0;background:none;f
       <div class="logo-text">Cymatics</div>
       <div class="logo-sub">Music Academy</div>
     </div>
-    <span id="build-version" title="Build version — check this against what your developer tells you when reporting an issue, to confirm you're on the file they mean" style="font-size:10px;color:var(--text-muted);opacity:0.5;margin-left:8px;align-self:flex-end;padding-bottom:2px">v2026.07.13-368</span>
+    <span id="build-version" title="Build version — check this against what your developer tells you when reporting an issue, to confirm you're on the file they mean" style="font-size:10px;color:var(--text-muted);opacity:0.5;margin-left:8px;align-self:flex-end;padding-bottom:2px">v2026.07.13-369</span>
   </div>
   <div style="display:flex;align-items:center;gap:0">
     <div id="sync-health-badge" onclick="syncHealthClick()" title="Click to sync now" style="cursor:pointer;border-radius:6px;padding:6px 12px;font-size:13px;font-weight:600;margin-right:12px;display:inline-flex;align-items:center;gap:6px;background:var(--surface2,#242220);border:1px solid var(--border)">
@@ -716,7 +841,7 @@ body:not(.tv2-on) #app-modal>div>div:first-child .btn{border:0;background:none;f
       <label for="global-month">Viewing</label>
       <select id="global-month" onchange="onMonthChange()"></select>
     </div>
-    <button class="btn" onclick="logout()" style="margin-left:12px">Logout</button>
+    <button class="btn" onclick="logout()" style="margin-left:12px">Log out</button>
   </div>
 </header>
 
@@ -847,9 +972,34 @@ body:not(.tv2-on) #app-modal>div>div:first-child .btn{border:0;background:none;f
     <button class="btn btn-gold" onclick="addStudent()">+ Add student</button>
   </div>
   
-<div class="card">
-  <div class="card-title">Student Filters</div>
-  <div class="form-grid">
+<div id="student-summary" class="metric-grid metric-grid-6"></div>
+<div class="adm-toolbar" id="student-toolbar">
+  <input id="student-search-all" class="adm-search" placeholder="Search name, instrument or teacher" oninput="renderStudents()" aria-label="Search students">
+  <div class="adm-chips">
+    <button type="button" class="adm-chip on" data-g="st" onclick="admStudentChip(this,'')">All</button><button type="button" class="adm-chip" data-g="st" onclick="admStudentChip(this,'paid')">Paid</button><button type="button" class="adm-chip" data-g="st" onclick="admStudentChip(this,'unpaid')">Unpaid</button><button type="button" class="adm-chip" data-g="st" onclick="admStudentChip(this,'trial')">Trials</button><button type="button" class="adm-chip" data-g="st" onclick="admStudentChip(this,'frozen')">Frozen</button>
+    <span class="adm-vl"></span>
+    <button type="button" class="adm-chip on" data-g="pl" onclick="admPlanChip(this,'')">All plans</button><button type="button" class="adm-chip" data-g="pl" onclick="admPlanChip(this,'weekly_group')">Weekly (incl. trial)</button><button type="button" class="adm-chip" data-g="pl" onclick="admPlanChip(this,'monthly_group')">Monthly (all)</button>
+    <span class="adm-vl"></span>
+    <select id="student-filter-day" class="adm-chip-sel" aria-label="Day" onchange="renderStudents()">
+      <option value="">All days</option>
+      <option value="Sunday">Sunday</option>
+      <option value="Monday">Monday</option>
+      <option value="Tuesday">Tuesday</option>
+      <option value="Wednesday">Wednesday</option>
+      <option value="Thursday">Thursday</option>
+      <option value="Friday">Friday</option>
+      <option value="Saturday">Saturday</option>
+    </select>
+    <select id="student-sort" class="adm-chip-sel" aria-label="Sort" onchange="renderStudents()">
+      <option value="name_asc">Student A–Z</option>
+      <option value="name_desc">Student Z–A</option>
+      <option value="teacher_asc">Teacher A–Z</option>
+      <option value="teacher_desc">Teacher Z–A</option>
+      <option value="instrument_asc">Instrument A–Z</option>
+      <option value="instrument_desc">Instrument Z–A</option>
+    </select>
+  </div>
+  <div hidden>
     <input id="student-filter-name" placeholder="Student" oninput="renderStudents()">
     <input id="student-filter-teacher" placeholder="Teacher" oninput="renderStudents()">
     <input id="student-filter-instrument" placeholder="Instrument" oninput="renderStudents()">
@@ -863,26 +1013,7 @@ body:not(.tv2-on) #app-modal>div>div:first-child .btn{border:0;background:none;f
       <option value="weekly_group">Weekly (incl. Trial)</option>
       <option value="monthly_group">Monthly (all)</option>
     </select>
-    <select id="student-filter-day" onchange="renderStudents()">
-      <option value="">All Days</option>
-      <option value="Sunday">Sunday</option>
-      <option value="Monday">Monday</option>
-      <option value="Tuesday">Tuesday</option>
-      <option value="Wednesday">Wednesday</option>
-      <option value="Thursday">Thursday</option>
-      <option value="Friday">Friday</option>
-      <option value="Saturday">Saturday</option>
-    </select>
-    <select id="student-sort" onchange="renderStudents()">
-      <option value="name_asc">Student A-Z</option>
-      <option value="name_desc">Student Z-A</option>
-      <option value="teacher_asc">Teacher A-Z</option>
-      <option value="teacher_desc">Teacher Z-A</option>
-      <option value="instrument_asc">Instrument A-Z</option>
-      <option value="instrument_desc">Instrument Z-A</option>
-    </select>
   </div>
-  <div id="student-summary" class="metric-grid"></div>
 </div>
 
 <div class="card">
@@ -4833,7 +4964,8 @@ function renderStudents(){
     (!fi || (s.instrument||'').toLowerCase().includes(fi)) &&
     (!fp || (fp==='weekly_group' ? weeklyGroup.includes(s.plan) : fp==='monthly_group' ? monthlyGroup.includes(s.plan) : s.plan===fp)) &&
     (!fd || s.lesson_day===fd) &&
-    (!fs || (isStudentPaidForMonth(s, month) ? 'paid':'unpaid')===fs)
+    (!fs || (isStudentPaidForMonth(s, month) ? 'paid':'unpaid')===fs) &&
+    (typeof admStudentPasses!=='function' || admStudentPasses(s))
   );
 
   const sort=(document.getElementById('student-sort')||{}).value||'name_asc';
@@ -8016,7 +8148,7 @@ function renderEventsPage(){
 const EVENT_TABS=[['summary','Summary'],['performers','Performers'],['acts','Acts & order'],['bands','Bands'],['rehearsals','Rehearsals'],['sheets','Show sheets'],['payments','Payments']];
 function renderEventsPageInner(host){
   const evs=eventsList().slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
-  if(!evs.length){ host.innerHTML='<div class="empty"><div class="empty-icon">🎤</div><div class="empty-text">No events yet — create one above.</div></div>'; return; }
+  if(!evs.length){ host.innerHTML='<div class="empty"><div class="empty-icon">🎤</div><div class="empty-text">No events yet — create one with + New event.</div></div>'; return; }
   host.innerHTML=evs.map(ev=>{
     const id=jsString(String(ev.id));
     const sm=eventSummary(ev);
@@ -30630,11 +30762,7 @@ if(typeof renderCalendarPage==='function' && !renderCalendarPage._adm){
 }
 
 // ── Jump chips: one tap to a section of a long page ──
-const ADM_JUMPS={
-  reports:[['📋 Action items','.report-section-header','Action Items'],['📈 Trends','.report-section-header','Trends'],['📅 This month','.report-section-header','This Month'],['📤 Export','.report-section-header','Export']],
-  expenses:[['Products & sales','.card-title','Products'],['Sales','.card-title','Sales this month'],['Add expense','.card-title','Add expense'],['Expenses','.card-title','All expenses'],['Other revenue','.card-title','Add other revenue']],
-  lessons:[['Quick logger','.card-title','Quick Attendance'],['Filters','.card-title','Lesson Filters'],['Ledger','.card-title','Attendance Ledger'],['Clean up','.card-title','Clean Up']]
-};
+const ADM_JUMPS={};   // v369: Reports and Finances became tabs; no jump chips
 function admJump(page, i){
   const [,selector,text]=ADM_JUMPS[page][i];
   const el=[...document.querySelectorAll('#page-'+page+' '+selector)].find(e=>(e.textContent||'').includes(text));
@@ -30678,6 +30806,373 @@ function admInitDesign(){
 }
 if(typeof document!=='undefined'){
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', admInitDesign); else admInitDesign();
+}
+</script>
+
+<script>
+// ═══ v369 — admin pages laid out like the approved prototype ═══
+// Panels for every "+ Add …" form, tabs on Reports and Finances, chips on
+// Students and Teacher management, list rows as cards, the calendar grid in
+// the prototype's colours, quick ✓ / Absent in the attendance logger.
+// Same ids, same functions underneath — only presentation changes.
+const ADM_IN_BROWSER=()=>typeof window!=='undefined' && typeof window.matchMedia==='function';
+
+// ── Panels ──
+function admBackdrop(){
+  let b=document.getElementById('adm-backdrop');
+  if(!b){ b=document.createElement('div'); b.id='adm-backdrop'; b.className='adm-backdrop'; }
+  if(b.parentNode!==document.body) document.body.appendChild(b);
+  b.onclick=()=>admCloseSheet();
+  return b;
+}
+function admOpenSheet(id){
+  const c=document.getElementById(id); if(!c) return;
+  document.querySelectorAll('.card.adm-sheet.open').forEach(x=>{ if(x!==c) x.classList.remove('open'); });
+  c.classList.add('open'); admBackdrop().classList.add('open');
+  try{ const f=c.querySelector('input:not([type=checkbox]):not([type=hidden]),select'); if(f && f.focus && !('ontouchstart' in window)) f.focus({preventScroll:true}); }catch(_){}
+}
+function admCloseSheet(id){
+  const c=id ? document.getElementById(id) : null;
+  (c ? [c] : [...document.querySelectorAll('.card.adm-sheet.open')]).forEach(x=>x.classList.remove('open'));
+  if(!document.querySelector('.card.adm-sheet.open')){ const b=document.getElementById('adm-backdrop'); if(b) b.classList.remove('open'); }
+}
+openAddStudentSheet=function(){ admOpenSheet('add-student-card'); };
+closeAddStudentSheet=function(){ admCloseSheet('add-student-card'); };
+function admMakeSheet(card, id, title, goSel){
+  if(!card || card.classList.contains('adm-sheet')) return card;
+  card.classList.add('adm-sheet'); card.id=id; card.setAttribute('role','dialog');
+  const top=document.createElement('div'); top.className='adm-sheet-top';
+  let t=card.querySelector(':scope>.card-title');
+  if(!t){ t=document.createElement('div'); t.className='card-title'; }
+  t.textContent=title; t.id=id+'-title'; card.setAttribute('aria-labelledby', t.id);
+  const x=document.createElement('button'); x.type='button'; x.textContent='✕'; x.setAttribute('aria-label','Close'); x.setAttribute('onclick',"admCloseSheet('"+id+"')");
+  top.appendChild(t); top.appendChild(x); card.insertBefore(top, card.firstChild);
+  const go=goSel && card.querySelector(goSel); if(go) go.classList.add('adm-sheet-go');
+  return card;
+}
+function admHead(host, before, buttons){
+  const h=document.createElement('div'); h.className='adm-page-head';
+  h.innerHTML=buttons.map(([label,on,cls])=>`<button type="button" class="btn ${cls||'btn-gold'}" onclick="${on}">${label}</button>`).join('');
+  host.insertBefore(h, before||host.firstChild); return h;
+}
+// Close the panel once the add actually happened (the list grew).
+function admCloseAfter(fnName, sheetId, count){
+  const f=window[fnName]; if(typeof f!=='function' || f._admc) return;
+  const w=function(){
+    const before=count(); const r=f.apply(this, arguments);
+    const done=()=>{ try{ if(count()!==before) admCloseSheet(sheetId); }catch(_){} };
+    if(r && typeof r.then==='function') r.then(done, ()=>{}); else done();
+    return r;
+  };
+  w._admc=true; window[fnName]=w;
+}
+
+// ── Tabs: one section at a time ──
+window._admTab=window._admTab||{};
+function admMakeTabs(pageId, labels, groupOf){
+  const page=document.getElementById(pageId); if(!page || page.querySelector(':scope>.adm-tabs')) return;
+  const panels=labels.map((_,i)=>{ const p=document.createElement('div'); p.className='adm-tabpanel'; p.dataset.tab=String(i); return p; });
+  let cur=-1;
+  [...page.children].forEach(el=>{
+    if(el.classList.contains('adm-sheet') || el.classList.contains('adm-jump') || el.classList.contains('adm-page-head') || el.id==='adm-backdrop') return;
+    const g=groupOf(el); if(g!=null) cur=g;
+    if(cur>=0) panels[cur].appendChild(el);
+  });
+  const bar=document.createElement('div'); bar.className='adm-tabs'; bar.setAttribute('role','tablist');
+  bar.innerHTML=labels.map((l,i)=>`<button type="button" role="tab" data-i="${i}" onclick="admShowTab('${pageId}',${i})">${l}</button>`).join('');
+  page.appendChild(bar); panels.forEach(p=>page.appendChild(p));
+  admShowTab(pageId, window._admTab[pageId]||0);
+}
+function admShowTab(pageId, i){
+  window._admTab[pageId]=i;
+  const page=document.getElementById(pageId); if(!page) return;
+  page.querySelectorAll(':scope>.adm-tabs button').forEach(b=>{ const on=Number(b.dataset.i)===i; b.classList.toggle('on',on); b.setAttribute('aria-selected',on?'true':'false'); });
+  page.querySelectorAll(':scope>.adm-tabpanel').forEach(p=>p.classList.toggle('on', Number(p.dataset.tab)===i));
+}
+const admTitleOf=el=>((el.matches && el.matches('.card-title,.report-section-header')) ? el : (el.querySelector && el.querySelector(':scope>.card-title,:scope>div>.card-title')) || {}).textContent||'';
+
+// ── Students: search all, chips, actions panel ──
+window._admStuChip=window._admStuChip||'';
+function admStudentChip(btn, v){
+  const st=document.getElementById('student-filter-status');
+  if(v==='paid'||v==='unpaid'){ if(st) st.value=v; window._admStuChip=''; }
+  else { if(st) st.value=''; window._admStuChip=v; }
+  admChipOn(btn); renderStudents();
+}
+function admPlanChip(btn, v){ const p=document.getElementById('student-filter-plan'); if(p) p.value=v; admChipOn(btn); renderStudents(); }
+function admChipOn(btn){ if(!btn) return; const g=btn.dataset.g; document.querySelectorAll('.adm-chip[data-g="'+g+'"]').forEach(b=>b.classList.toggle('on', b===btn)); }
+function admStudentPasses(s){
+  const q=String(document.getElementById('student-search-all')?.value||'').trim().toLowerCase();
+  if(q && ![s.name,s.teacher,s.instrument].some(x=>String(x||'').toLowerCase().includes(q))) return false;
+  const c=window._admStuChip;
+  if(c==='trial' && !(s.plan==='trial'||s.plan==='group-trial')) return false;
+  if(c==='frozen' && !s.frozen) return false;
+  return true;
+}
+function openStudentActions(id){
+  const s=(db.students||[]).find(x=>String(x.id)===String(id)); if(!s) return;
+  const paid=isStudentPaidForMonth(s, currentMonth());
+  const trial=s.plan==='trial'||s.plan==='group-trial';
+  const it=(ic,label,sub,call,cls)=>`<button type="button" class="adm-act${cls?' '+cls:''}" onclick="closeModal();${call}"><span class="adm-act-ic">${ic}</span><span><b>${label}</b>${sub?`<small>${sub}</small>`:''}</span><span class="adm-act-chev">›</span></button>`;
+  openModal(s.name, `<p class="adm-act-sub">${escapeHtml(s.instrument||'')} · ${escapeHtml(s.teacher||'')}${s.lesson_day?' · '+escapeHtml(s.lesson_day)+(s.lessonTime?' '+escapeHtml(formatTime12h(s.lessonTime)):''):''}</p>
+   <div class="adm-acts">
+   ${it(paid?'↩':'✓', paid?'Mark unpaid':'Mark paid', paid?'This month is recorded as paid':'Record this month\'s payment', 'togglePayment('+s.id+')', paid?'':'gold')}
+   ${trial?it('🎓','Convert','Trial → paying plan','convertTrial('+s.id+')'):''}
+   ${it('✎','Edit','Teacher, day, time, plan, level, schedule','editStudent('+s.id+')')}
+   ${it('👤','Profile','Details, courses, logs, notes',"openAdminStudentProfile('"+jsString(s.id)+"','"+jsString(s.name)+"')")}
+   ${it('🕘','History','Every lesson and payment','showHistory('+s.id+')')}
+   ${it('🔁','Renew subscription','Next month or another week','renewStudentSubscription('+s.id+')')}
+   ${s.frozen?it('▶️','Resume enrollment','Lessons start again','resumeStudent('+s.id+')'):it('❄️','Freeze enrollment','Pause lessons','freezeStudent('+s.id+')')}
+   ${it('💸','Record refund','Money back, logged in Finances','openRefundModal('+s.id+')')}
+   ${it('+','Add another course','Second instrument or teacher','openAddCourseForm('+s.id+')')}
+   ${it('🗄','Archive student','Hidden; can be restored','archiveStudent('+s.id+')','danger')}
+   </div>`);
+}
+
+// ── Payroll: tap a teacher → their numbers and every action ──
+function admRowPanel(tr){
+  if(!tr) return;
+  const name=(tr.querySelector('td.c-title')||tr.cells[0]||{}).textContent||'';
+  const btns=[...tr.querySelectorAll('button[onclick]')];
+  const amount=tr.querySelector('td[data-label="Amount Due"]');
+  const facts=[...tr.querySelectorAll('td.c-meta,td[data-label="Status"]')].map(c=>`<dt>${escapeHtml(c.getAttribute('data-label')||'')}</dt><dd>${c.innerHTML}</dd>`).join('');
+  const label=b=>{ const t=(b.textContent||'').trim(); return t==='✎' ? '✎ Change rate' : t; };
+  openModal(name.trim(), `${amount?`<div class="adm-pay-amt">${amount.innerHTML}</div>`:''}<dl class="adm-kv">${facts}</dl>
+    <div class="adm-acts">${btns.map(b=>`<button type="button" class="adm-act${/Mark paid/.test(b.textContent)?' gold':''}" onclick="closeModal();${escapeAttr(b.getAttribute('onclick'))}"><span><b>${escapeHtml(label(b))}</b></span><span class="adm-act-chev">›</span></button>`).join('')}</div>`);
+}
+// ── Teacher management: Active / Archived chips ──
+function admTeacherView(v){
+  window._admTeacherView=v; window._showArchivedTeachers=(v==='archived');
+  const card=document.getElementById('profiles-body')?.closest('.card');
+  if(card){ card.classList.toggle('adm-arch-archived', v==='archived'); card.classList.toggle('adm-arch-active', v!=='archived'); }
+  renderProfiles();
+}
+function admTeacherChips(){
+  const host=document.getElementById('adm-teacher-chips'); if(!host) return;
+  const all=db.teacherProfiles||[], arch=all.filter(p=>(p.status||'active')==='archived').length;
+  const v=window._admTeacherView||'active';
+  host.innerHTML=`<button type="button" class="adm-chip${v!=='archived'?' on':''}" onclick="admTeacherView('active')">Active (${all.length-arch})</button><button type="button" class="adm-chip${v==='archived'?' on':''}" onclick="admTeacherView('archived')">🗄 Archived (${arch})</button>`;
+  const card=document.getElementById('profiles-body')?.closest('.card');
+  if(card){ card.classList.toggle('adm-arch-archived', v==='archived'); card.classList.toggle('adm-arch-active', v!=='archived'); }
+}
+
+// ── Attendance: day buttons + quick ✓ / Absent ──
+function admAttDays(){
+  const host=document.getElementById('adm-att-days'); if(!host) return;
+  const sel=document.getElementById('lesson-day-filter')?.value||'';
+  const today=getLocalTodayKey();
+  const days=[0,1,2,3,4,5,6].map(i=>addDaysToDateString(today,i));
+  const n=dn=>(db.students||[]).filter(s=>(s.status||'active')!=='archived' && !s.frozen && s.lesson_day===dn).length;
+  host.innerHTML=`<button type="button" class="adm-day${sel===''?' on':''}" onclick="admPickAttDay('')"><small>All</small><b>${(db.students||[]).filter(s=>(s.status||'active')!=='archived').length}</b><em>students</em></button>`+
+    days.map(d=>{ const dn=WEEKDAY_NAMES[parseDateUTC(d).getUTCDay()]; const c=n(dn);
+      return `<button type="button" class="adm-day${dn===sel?' on':''}${d===today?' today':''}${c?'':' none'}" onclick="admPickAttDay('${dn}')"><small>${dn.slice(0,3)}</small><b>${Number(d.slice(8,10))}</b><em>${c}<i> students</i></em></button>`; }).join('');
+}
+function admPickAttDay(dn){ const s=document.getElementById('lesson-day-filter'); if(s) s.value=dn; renderLessons(); }
+function admQuickLog(id, status){
+  const sel=document.getElementById('lesson_status_'+id); if(!sel) return;
+  sel.value=status; addLesson(id);
+}
+function admLoggerAbsent(id){
+  const s=(db.students||[]).find(x=>String(x.id)===String(id));
+  const opts=['absent_paid','absent_excused','sickness','teacher_absent','exception'];
+  openModal('Absent · '+(s?s.name:''), `<p class="adm-act-sub">What kind of absence? Excused, sickness and teacher absent become make-ups owed.</p><div class="adm-acts">${opts.map(k=>`<button type="button" class="adm-act" onclick="closeModal();admQuickLog(${Number(id)},'${k}')"><span class="adm-act-ic">•</span><span><b>${escapeHtml(STATUS_LABELS[k]||k)}</b></span><span class="adm-act-chev">›</span></button>`).join('')}</div>`);
+}
+function admDecorateLogger(){
+  document.querySelectorAll('#lesson-logger tr').forEach(r=>{
+    if(r.querySelector('.adm-q')) return;
+    const b=r.querySelector('button[onclick^="addLesson("]'); if(!b) return;
+    const id=(b.getAttribute('onclick').match(/addLesson\((\d+)\)/)||[])[1]; if(!id) return;
+    const q=document.createElement('div'); q.className='adm-q';
+    q.innerHTML=`<button type="button" class="btn ok" onclick="admQuickLog(${id},'attended')" aria-label="Attended" title="Attended">✓</button><button type="button" class="btn no" onclick="admLoggerAbsent(${id})">Absent</button>`;
+    b.parentNode.appendChild(q);
+  });
+}
+
+// ── Lists as cards ──
+const ADM_CARDS={
+  'students-tbody':{title:'Name',side:['Status','Actions'],hide:['History'],grid2:1,av:1},
+  'teachers-tbody':{title:'Teacher',side:['Amount Due','Status'],hide:['Actions'],labels:1,grid2:1,av:1},
+  'profiles-body':{title:'Name',side:['Actions'],grid2:1,av:1},
+  'lesson-logger':{title:'Student',side:['Date','Log'],hide:['Status'],av:1},
+  'lesson-ledger':{title:'Student',side:['Status','Actions']},
+  'practice-sessions-tbody':{title:'Student',side:['Status','Actions']},
+  'products-tbody':{title:'Product',side:['Actions'],labels:1},
+  'sales-tbody':{title:'Product',side:['Total','Actions']},
+  'expenses-tbody':{title:'Description',side:['Amount','Actions']},
+  'other-revenue-tbody':{title:'Description',side:['Amount','Actions']},
+  'report-makeups':{title:'Student',side:['Actions'],labels:1},
+  'report-lapsed-trials':{title:'Student',labels:1},
+  'report-teachers':{title:'Teacher',labels:1},
+  'report-teacher-absences':{title:'Teacher',labels:1},
+  'report-refunds':{title:'Student',side:['Amount'],labels:1},
+  'report-teacher-utilization':{title:'Teacher',side:['Utilization'],labels:1},
+  'report-retention-risk':{title:'Student',labels:1},
+  'report-instrument-popularity':{title:'Instrument',side:['Monthly Revenue'],labels:1}
+};
+function admCardTables(){
+  document.querySelectorAll('#admin-view .main table').forEach(t=>{
+    if(t.closest('#calendar-grid') || t.classList.contains('no-cards')) return;
+    const tb=t.tBodies[0]; if(!tb) return;
+    let cfg=ADM_CARDS[tb.id];
+    if(!cfg && t.closest('#page-reports')) cfg={labels:1};
+    if(!cfg) return;
+    const heads=[...(t.tHead && t.tHead.rows[0] ? t.tHead.rows[0].cells : [])].map(c=>(c.textContent||'').trim());
+    if(!heads.length) return;
+    t.classList.add('adm-list'); t.classList.toggle('adm-labels',!!cfg.labels); t.classList.toggle('adm-grid2',!!cfg.grid2); t.classList.toggle('adm-av',!!cfg.av);
+    const ti=cfg.title ? heads.indexOf(cfg.title) : 0;
+    [...tb.rows].forEach(r=>{
+      if(r.dataset.admCard==='1') return;
+      let col=0;
+      [...r.cells].forEach(c=>{
+        const h=heads[col]||''; col+=c.colSpan||1;
+        if(c.colSpan>1) return;
+        c.setAttribute('data-label', h);
+        const role=(col-1)===ti ? 'c-title' : (cfg.side||[]).includes(h) ? 'c-side' : (cfg.hide||[]).includes(h) ? 'c-hide' : (!h && c.querySelector('button')) ? 'c-side' : 'c-meta';
+        c.classList.add(role);
+        if(role==='c-title' && cfg.av){ const nm=(c.querySelector('strong')||c).textContent.trim().replace(/^[^A-Za-z\u0600-\u06FF]+/,''); c.setAttribute('data-ini', nm.split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase()); }
+      });
+      r.dataset.admCard='1';
+    });
+  });
+}
+let _admCardT=null;
+function admCardTablesSoon(){ if(!ADM_IN_BROWSER()) return; clearTimeout(_admCardT); _admCardT=setTimeout(()=>{ admCardTables(); admDecorateLogger(); admAttDays(); admTeacherChips(); admEnhanceMulti(); }, 30); }
+
+// ── Multi-choice lists → tap chips ──
+function admEnhanceMulti(root){
+  (root||document).querySelectorAll('select[multiple]:not(.adm-ms-src)').forEach(sel=>{
+    if(!sel.closest('#admin-view') && !sel.closest('#app-modal')) return;
+    sel.classList.add('adm-ms-src');
+    const box=document.createElement('div'); box.className='adm-ms'; box.setAttribute('role','group');
+    const draw=()=>{ box.innerHTML=[...sel.options].map((o,i)=>`<button type="button" data-i="${i}" class="${o.selected?'on':''}" aria-pressed="${o.selected?'true':'false'}">${escapeHtml(o.text)}</button>`).join(''); };
+    box.addEventListener('click', e=>{ const b=e.target.closest('button'); if(!b) return; const o=sel.options[Number(b.dataset.i)]; if(!o) return; o.selected=!o.selected; sel.dispatchEvent(new Event('change',{bubbles:true})); draw(); });
+    sel.addEventListener('change', draw);
+    if(typeof MutationObserver!=='undefined') new MutationObserver(draw).observe(sel,{childList:true});
+    draw(); sel.parentNode.insertBefore(box, sel.nextSibling);
+    const hint=[...(sel.parentNode.querySelectorAll('small,div,p'))].find(n=>/Hold Ctrl\/Cmd/.test(n.textContent||'') && n.children.length===0);
+    if(hint) hint.classList.add('adm-ms-hint');
+  });
+  document.querySelectorAll('#admin-view small,#admin-view p,#admin-view div,#app-modal small,#app-modal p,#app-modal div').forEach(n=>{
+    if(n.children.length===0 && /Hold Ctrl\/Cmd/.test(n.textContent||'')) n.textContent=(n.textContent||'').replace(/Hold Ctrl\/Cmd to select multiple ([^.]*)\.?/,'Tap to pick $1.').replace(/Hold Ctrl\/Cmd to select multiple slots per day\.?/,'Tap to pick slots for each day.');
+  });
+}
+
+// ── A single-choice list shown as chips (the list stays, hidden) ──
+function admSelectChips(id){
+  const sel=document.getElementById(id); if(!sel || sel.classList.contains('adm-ms-src')) return;
+  sel.classList.add('adm-ms-src');
+  const box=document.createElement('div'); box.className='adm-chips adm-selchips'; box.setAttribute('role','group');
+  const draw=()=>{ box.innerHTML=[...sel.options].map((o,i)=>`<button type="button" class="adm-chip${o.selected?' on':''}" data-i="${i}">${escapeHtml(o.text)}</button>`).join(''); };
+  box.addEventListener('click', e=>{ const b=e.target.closest('button'); if(!b) return; sel.selectedIndex=Number(b.dataset.i); sel.dispatchEvent(new Event('change',{bubbles:true})); draw(); });
+  sel.addEventListener('change', draw); draw();
+  sel.parentNode.insertBefore(box, sel.nextSibling);
+}
+// ── One-time layout (runs everywhere, ids untouched) ──
+function admLayoutV3(){
+  admBackdrop();
+  // Students: tiles, search, chips (markup in the page) — nothing to move.
+  // Teacher management
+  const pp=document.getElementById('page-profiles');
+  if(pp && !document.getElementById('adm-sheet-teacher')){
+    const cards=[...pp.querySelectorAll(':scope>.card')];
+    const formCard=cards.find(c=>/Teacher Profiles/.test(admTitleOf(c)));
+    if(formCard){ admMakeSheet(formCard,'adm-sheet-teacher','Teacher profile','button[onclick="addProfile()"]'); admHead(pp, pp.firstChild, [['+ Add teacher',"admOpenSheet('adm-sheet-teacher')"]]); }
+    const listCard=document.getElementById('profiles-body')?.closest('.card');
+    if(listCard && !document.getElementById('adm-teacher-chips')){ const c=document.createElement('div'); c.className='adm-chips'; c.id='adm-teacher-chips'; c.style.marginBottom='10px'; listCard.insertBefore(c, listCard.firstChild); }
+    const abs=cards.find(c=>/Upcoming Teacher Absences/.test(admTitleOf(c))), ins=cards.find(c=>/Instrument Management/.test(admTitleOf(c)));
+    if(abs && ins){ const w=document.createElement('div'); w.className='adm-two'; abs.parentNode.insertBefore(w, abs); w.appendChild(abs); w.appendChild(ins); }
+  }
+  // Waiting list
+  const pw=document.getElementById('page-waiting');
+  if(pw && !document.getElementById('adm-sheet-waiting')){
+    const f=[...pw.querySelectorAll(':scope>.card')].find(c=>/Add to Waiting List/.test(admTitleOf(c)));
+    if(f){ admMakeSheet(f,'adm-sheet-waiting','Add to waiting list','button[onclick="addToWaitingList()"]'); admHead(pw, pw.firstChild, [['+ Add to waiting list',"admOpenSheet('adm-sheet-waiting')"]]); }
+  }
+  // Events
+  const pe=document.getElementById('page-events');
+  if(pe && !document.getElementById('adm-sheet-event')){
+    const f=[...pe.querySelectorAll(':scope>.card')].find(c=>/New Event/.test(admTitleOf(c)));
+    if(f){ admMakeSheet(f,'adm-sheet-event','New event','button[onclick="createAcademyEvent()"]'); admHead(pe, pe.firstChild, [['+ New event',"admOpenSheet('adm-sheet-event')"]]); }
+  }
+  // Finances: product / expense / revenue panels + 3 tabs
+  const pf=document.getElementById('page-expenses');
+  if(pf && !document.getElementById('adm-sheet-product')){
+    const prodCard=[...pf.querySelectorAll(':scope>.card')].find(c=>/Products/.test(admTitleOf(c)));
+    if(prodCard){
+      const grid=prodCard.querySelector(':scope>.form-grid'), add=prodCard.querySelector(':scope>button[onclick="addProduct()"]');
+      const sh=document.createElement('div'); sh.className='card';
+      const tt=document.createElement('div'); tt.className='card-title'; sh.appendChild(tt);
+      if(grid) sh.appendChild(grid); if(add) sh.appendChild(add);
+      pf.appendChild(sh); admMakeSheet(sh,'adm-sheet-product','Add product','button[onclick="addProduct()"]');
+    }
+    const exp=[...pf.querySelectorAll(':scope>.card')].find(c=>/^Add expense/.test(admTitleOf(c).trim()));
+    if(exp) admMakeSheet(exp,'adm-sheet-expense','Add expense','button[onclick="addExpense()"]');
+    const rev=[...pf.querySelectorAll(':scope>.card')].find(c=>/^Add other revenue/.test(admTitleOf(c).trim()));
+    if(rev) admMakeSheet(rev,'adm-sheet-revenue','Add other revenue','button[onclick="addOtherRevenue()"]');
+    admMakeTabs('page-expenses',['Products &amp; sales','Expenses','Other revenue'], el=>{
+      const t=admTitleOf(el).trim();
+      if(/^Products/.test(t)) return 0; if(/^All expenses/.test(t)) return 1; if(/^Other revenue/.test(t)) return 2; return null; });
+    const panels=pf.querySelectorAll(':scope>.adm-tabpanel');
+    if(panels[0]) admHead(panels[0], panels[0].firstChild, [['+ Add product',"admOpenSheet('adm-sheet-product')"]]);
+    if(panels[1]) admHead(panels[1], panels[1].firstChild, [['+ Add expense',"admOpenSheet('adm-sheet-expense')"]]);
+    if(panels[2]) admHead(panels[2], panels[2].firstChild, [['+ Add revenue',"admOpenSheet('adm-sheet-revenue')"]]);
+  }
+  // Reports: 4 tabs
+  admMakeTabs('page-reports',['📋 Action items','📈 Trends','📅 This month','📤 Export'], el=>{
+    if(!el.classList.contains('report-section-header')) return null;
+    const t=el.textContent||''; return /Action/.test(t)?0:/Trends/.test(t)?1:/This Month/.test(t)?2:/Export/.test(t)?3:null; });
+  // Overview: Policy beside Unpaid
+  const po=document.getElementById('page-overview'), pol=document.getElementById('policy-card');
+  if(po && pol && !po.querySelector('.adm-two')){
+    const unpaid=[...po.querySelectorAll(':scope>.card')].find(c=>/Unpaid students/.test(admTitleOf(c)));
+    if(unpaid){ const w=document.createElement('div'); w.className='adm-two'; pol.parentNode.insertBefore(w, pol); w.appendChild(pol); w.appendChild(unpaid); }
+  }
+  // Attendance: day buttons above the logger
+  const lg=document.getElementById('lesson-logger')?.closest('.card');
+  if(lg && !document.getElementById('adm-att-days')){
+    const d=document.createElement('div'); d.className='adm-days'; d.id='adm-att-days'; d.style.margin='0 0 12px';
+    const t=lg.querySelector(':scope>.card-title'); lg.insertBefore(d, t ? t.nextSibling : lg.firstChild);
+  }
+  // Renewals: day chips; weekly beside trial follow-up
+  admSelectChips('renewals-day-filter');
+  const wr=document.getElementById('weekly-renewals-list')?.closest('.card'), tf=document.getElementById('trial-followup-list')?.closest('.card');
+  if(wr && tf && !wr.parentNode.classList.contains('adm-two')){ const w=document.createElement('div'); w.className='adm-two'; wr.parentNode.insertBefore(w, wr); w.appendChild(wr); w.appendChild(tf); }
+  // Close a panel once its add worked
+  admCloseAfter('addProfile','adm-sheet-teacher',()=>(db.teacherProfiles||[]).length);
+  admCloseAfter('addToWaitingList','adm-sheet-waiting',()=>(db.waitingList||[]).length);
+  admCloseAfter('createAcademyEvent','adm-sheet-event',()=>(typeof eventsList==='function'?eventsList():db.events||[]).length);
+  admCloseAfter('addProduct','adm-sheet-product',()=>(db.products||[]).length);
+  admCloseAfter('addExpense','adm-sheet-expense',()=>(db.expenses||[]).length);
+  admCloseAfter('addOtherRevenue','adm-sheet-revenue',()=>(db.otherRevenue||[]).length);
+  // ⋯ on a student opens the actions panel; tapping the name too
+  if(typeof toggleStudentMoreMenu==='function' && !toggleStudentMoreMenu._adm){
+    const _tm=toggleStudentMoreMenu;
+    toggleStudentMoreMenu=function(event, id){ if(window._admClassicMenu) return _tm.apply(this, arguments); try{ event && event.stopPropagation && event.stopPropagation(); }catch(_){} openStudentActions(id); };
+    toggleStudentMoreMenu._adm=true;
+  }
+  if(typeof renderProfiles==='function' && !renderProfiles._adm){ const _rp=renderProfiles; renderProfiles=function(){ const r=_rp.apply(this, arguments); try{ admTeacherChips(); }catch(_){} return r; }; renderProfiles._adm=true; }
+  if(typeof renderLessons==='function' && !renderLessons._adm){ const _rl=renderLessons; renderLessons=function(){ const r=_rl.apply(this, arguments); try{ admAttDays(); }catch(_){} return r; }; renderLessons._adm=true; }
+  admTeacherChips(); admAttDays();
+  if(ADM_IN_BROWSER()){
+    const main=document.querySelector('#admin-view .main');
+    if(main && typeof MutationObserver!=='undefined') new MutationObserver(()=>admCardTablesSoon()).observe(main,{childList:true,subtree:true});
+    const mb=document.getElementById('modal-body');
+    if(mb && typeof MutationObserver!=='undefined') new MutationObserver(()=>{ try{ admEnhanceMulti(mb); }catch(_){} }).observe(mb,{childList:true});
+    admCardTablesSoon();
+  }
+}
+if(typeof document!=='undefined'){
+  document.addEventListener('click', e=>{
+    const t=e.target.closest && e.target.closest('#students-tbody td.c-title'); if(!t) return;
+    const b=t.parentNode.querySelector('button[onclick^="toggleStudentMoreMenu"]'); if(!b) return;
+    const id=(b.getAttribute('onclick').match(/toggleStudentMoreMenu\(event,\s*([^)]+)\)/)||[])[1]; if(id) openStudentActions(id.trim().replace(/^'|'$/g,''));
+  });
+  document.addEventListener('click', e=>{
+    const tr=e.target.closest && e.target.closest('#teachers-tbody tr'); if(!tr || e.target.closest('button,a,input,select')) return;
+    if(tr.querySelector('td[colspan]')) return; admRowPanel(tr);
+  });
+  document.addEventListener('keydown', e=>{ if(e.key==='Escape' && document.querySelector('.card.adm-sheet.open')){ const m=document.getElementById('app-modal'); if(!(m && m.style.display==='flex')) admCloseSheet(); } });
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', admLayoutV3); else admLayoutV3();
 }
 </script>
 
