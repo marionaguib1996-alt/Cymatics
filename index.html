@@ -827,7 +827,7 @@ table.adm-list.adm-av td[colspan]::before{display:none}
       <div class="logo-text">Cymatics</div>
       <div class="logo-sub">Music Academy</div>
     </div>
-    <span id="build-version" title="Build version — check this against what your developer tells you when reporting an issue, to confirm you're on the file they mean" style="font-size:10px;color:var(--text-muted);opacity:0.5;margin-left:8px;align-self:flex-end;padding-bottom:2px">v2026.07.13-369</span>
+    <span id="build-version" title="Build version — check this against what your developer tells you when reporting an issue, to confirm you're on the file they mean" style="font-size:10px;color:var(--text-muted);opacity:0.5;margin-left:8px;align-self:flex-end;padding-bottom:2px">v2026.07.13-370</span>
   </div>
   <div style="display:flex;align-items:center;gap:0">
     <div id="sync-health-badge" onclick="syncHealthClick()" title="Click to sync now" style="cursor:pointer;border-radius:6px;padding:6px 12px;font-size:13px;font-weight:600;margin-right:12px;display:inline-flex;align-items:center;gap:6px;background:var(--surface2,#242220);border:1px solid var(--border)">
@@ -3136,7 +3136,7 @@ function sendTrialConversionMessage(studentId){
       showToast('This is only for students still on a trial plan.'); return;
     }
 
-    const phone=toWhatsAppNumber(student.phone1||student.phone2);
+    const phone=toWhatsAppNumber(reminderPhoneOf(student));
     if(!phone){
       showToast('No phone number on file for '+(student.name||'this student')+' — opening Edit Student so you can add one.');
       if(typeof editStudent==='function') editStudent(studentId);
@@ -3154,7 +3154,7 @@ function sendTrialConversionMessage(studentId){
     // When only a PARENT number is on file the message is going to the
     // parent, not the student — so greet them generically rather than
     // addressing the parent by the child's first name.
-    const usingParentNumber=!String(student.phone1||'').trim() && !!String(student.phone2||'').trim();
+    const usingParentNumber=reminderGoesToParent(student);
     const firstName=usingParentNumber
       ? 'Dear'
       : (student.first_name||(student.name||'').split(' ')[0]||student.name);
@@ -8551,12 +8551,18 @@ function normalizeParentPhone(raw){
 // neither.
 // The number a family shares: the one found on the most members (as a
 // parent phone OR a student's own phone), parent phones winning ties.
+// v370 (Mario, 26 Dec): every reminder goes to the PARENT phone when there
+// is one, and to the student's own phone only when no parent phone is on file.
+function reminderPhoneOf(s){ return String((s && s.phone2) || '').trim() || String((s && s.phone1) || '').trim(); }
+function reminderGoesToParent(s){ return !!String((s && s.phone2) || '').trim(); }
 function familySharedPhone(members){
   const count={}, raw={};
   (members||[]).forEach(m=>{
     [[m.phone2,2],[m.phone1,1]].forEach(([ph,w])=>{
       const k=normalizeParentPhone(ph); if(!k) return;
-      count[k]=(count[k]||0)+10+w; if(!raw[k]) raw[k]=String(ph).trim();
+      // A parent phone always beats a student phone; within each kind the
+      // number most members share wins.
+      count[k]=(count[k]||0)+(w===2?1000:1); if(!raw[k]) raw[k]=String(ph).trim();
     });
   });
   const best=Object.keys(count).sort((a,b)=>count[b]-count[a])[0];
@@ -8959,6 +8965,7 @@ function renderRenewalsDue(opts){
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end">
           <span style="font-size:12px;color:var(--text-muted)">${escapeHtml(nextMonthName)} total: <b style="color:var(--gold)">${lessonCount} lesson${lessonCount===1?'':'s'} · ${egp(amount)}</b></span>
           <button class="btn btn-sm" onclick="sendFamilyRenewalReminder('${escapeAttr(memberIds)}')" title="One WhatsApp message to the parent covering every student">${remindedAt?'📱 Remind Again':'📱 Reminder'}</button>
+          <button class="btn btn-sm btn-gold" onclick="renewFamilyAll('${escapeAttr(courses.map(c=>c.id).join(','))}')" title="Renew every student in this family at once, each on their own current schedule">🔁 Renew all</button>
           ${renewButtons}
           <button class="btn btn-sm" title="Hide this family from the list" onclick="dismissFromRenewalsDue('${escapeAttr(courses.map(c=>c.id).join(','))}')">✕</button>
         </div>
@@ -9162,7 +9169,7 @@ function sendRenewalReminder(studentId){
     const student=(db.students||[]).find(s=>s.id===studentId);
     if(!student){ showToast('Student not found.'); return; }
 
-    const phone=toWhatsAppNumber(student.phone1||student.phone2);
+    const phone=toWhatsAppNumber(reminderPhoneOf(student));
     if(!phone){
       showToast('No phone number on file for '+(student.name||'this student')+' — opening Edit Student so you can add one.');
       if(typeof editStudent==='function') editStudent(studentId);
@@ -9221,7 +9228,7 @@ function sendRenewalReminder(studentId){
     // When only a PARENT number is on file the message is going to the
     // parent, not the student — so greet them generically rather than
     // addressing the parent by the child's first name.
-    const usingParentNumber=!String(student.phone1||'').trim() && !!String(student.phone2||'').trim();
+    const usingParentNumber=reminderGoesToParent(student);
     const firstName=usingParentNumber
       ? 'Dear'
       : (student.first_name||(student.name||'').split(' ')[0]||student.name);
@@ -9296,7 +9303,7 @@ function sendConsolidatedRenewalReminder(primary, linkedPending, phone){
     const deductionNotes=buildDeductionNotes(primary, courseDetails.reduce((a,c)=>a.concat(c.deductions||[]),[]))
       .map(n=>'\n\n'+n).join('');
 
-    const usingParentNumber=!String(primary.phone1||'').trim() && !!String(primary.phone2||'').trim();
+    const usingParentNumber=reminderGoesToParent(primary);
     const firstName=usingParentNumber
       ? 'Dear'
       : (primary.first_name||(primary.name||'').split(' ')[0]||primary.name);
@@ -10811,7 +10818,7 @@ function renderReports(){
      // there's a single place reminders are sent from (and a single
      // record of what's already been sent). Convert is still available
      // on the Students page for a late sign-up.
-     const phone=(s.phone1||s.phone||'').trim();
+     const phone=(s.phone2||s.phone1||s.phone||'').trim();
      const followUp = phone
        ? `<span style="color:var(--text-muted)">${escapeHtml(phone)}</span>`
        : '<span style="color:var(--text-muted)">No phone</span>';
@@ -22339,6 +22346,50 @@ function onRenewLinkedCourseToggle(){
 // additional linked course checked alongside the one being customized in
 // the main Renew modal. Mirrors confirmRenewal's own auto-plan date/count
 // logic so both paths land on the same answer for the same student.
+// v370 — renew every student of one family in one go (Mario, 26 Dec). Each
+// course renews on its own current teacher / day / time / plan, exactly as
+// "Also renew other courses?" already does; one payment answer for all.
+function renewFamilyAll(idsCsv){
+  const ids=String(idsCsv||'').split(',').filter(Boolean);
+  const courses=ids.map(id=>(db.students||[]).find(s=>String(s.id)===String(id))).filter(Boolean);
+  if(!courses.length){ showToast('Nothing to renew.'); return; }
+  window._famRenewIds=courses.map(c=>String(c.id));
+  window._renewPaymentMethod='InstaPay';
+  const rows=courses.map(c=>`<div class="unpaid-item" style="margin-bottom:6px"><div><div class="unpaid-name">${escapeHtml(c.name||'')}</div>
+    <div style="font-size:12px;color:var(--text-muted)">${escapeHtml(c.instrument||'')} · ${escapeHtml(c.teacher||'')}${c.lesson_day?' · '+escapeHtml(c.lesson_day):''}${c.lessonTime?' '+escapeHtml(formatTime12h(c.lessonTime)):''} · ${escapeHtml(PLAN_LABELS[c.plan]||c.plan||'')}</div></div></div>`).join('');
+  openModal('Renew all — '+courses.length+' course'+(courses.length===1?'':'s'), `
+    <p style="color:var(--text-muted);margin-bottom:12px">Each one renews for next month on their current teacher, day, time and plan. To change someone's schedule, use their own Renew button instead.</p>
+    ${rows}
+    <div class="form-field wide" style="margin-top:10px">
+      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:normal">
+        <input id="rn-mark-paid" type="checkbox" style="width:auto" checked onchange="onRenewMarkPaidChange()">
+        Mark as paid?
+      </label>
+    </div>
+    <div class="form-field wide" id="rn-payment-method-field">
+      <label>How was this payment received?</label>
+      <div style="display:flex;gap:10px;margin-top:4px;flex-wrap:wrap">
+        <button type="button" class="btn btn-sm btn-gold" id="rn-method-instapay" onclick="selectRenewPaymentMethod('InstaPay')" style="flex:1;min-width:90px">InstaPay</button>
+        <button type="button" class="btn btn-sm" id="rn-method-cash" onclick="selectRenewPaymentMethod('Cash')" style="flex:1;min-width:90px">Cash</button>
+        <button type="button" class="btn btn-sm" id="rn-method-both" onclick="selectRenewPaymentMethod('InstaPay + Cash')" style="flex:1;min-width:90px">InstaPay + Cash</button>
+      </div>
+    </div>
+    <div style="text-align:right;margin-top:14px"><button class="btn btn-gold" onclick="confirmFamilyRenewal()">Renew all ${courses.length}</button></div>`);
+}
+function confirmFamilyRenewal(){
+  const ids=window._famRenewIds||[]; if(!ids.length) return;
+  const markPaid=!!document.getElementById('rn-mark-paid')?.checked;
+  const method=window._renewPaymentMethod||'InstaPay';
+  const results=ids.map(id=>renewCourseWithExistingSettings(id, markPaid, method));
+  window._famRenewIds=[];
+  closeModal();
+  ['renderRenewalsDue','renderWeeklyRenewals','renderTrialFollowUp','renderStudents','renderOverview'].forEach(fn=>{ if(typeof window[fn]==='function'){ try{ window[fn](); }catch(_){} } });
+  const ok=results.filter(r=>r.ok), bad=results.filter(r=>!r.ok);
+  if(bad.length){
+    alert('⚠ Some were NOT renewed:\n\n'+bad.map(r=>'• '+(r.name||'course')+' — '+r.reason).join('\n')+'\n\nRenew those with their own Renew button.');
+  }
+  if(ok.length) showToast('Renewed '+ok.map(r=>r.name).join(', ')+(markPaid?' · marked paid ('+method+')':'')+' ✓');
+}
 function renewCourseWithExistingSettings(courseId, markPaid, paymentMethod){
   const course=(db.students||[]).find(s=>String(s.id)===String(courseId));
   if(!course || !course.lesson_day) return {ok:false, name:course?.name||'', reason:'missing a lesson day'};
@@ -24418,7 +24469,7 @@ function pickWaitingStudent(id){
   // Pre-fill from the real record so a day-change request can't drift
   // from the student's actual details.
   const n=document.getElementById('wl-name'); if(n) n.value=s.name||'';
-  const ph=document.getElementById('wl-phone'); if(ph) ph.value=s.phone1||s.phone2||'';
+  const ph=document.getElementById('wl-phone'); if(ph) ph.value=s.phone2||s.phone1||'';
   const inst=document.getElementById('wl-instrument'); if(inst && s.instrument) inst.value=s.instrument;
   const chosen=document.getElementById('wl-existing-chosen');
   if(chosen) chosen.innerHTML='✓ Linked to <b>'+escapeHtml(s.name||'')+'</b> — <a href="#" onclick="clearWaitingStudent();return false;" style="color:var(--gold)">clear</a>';
