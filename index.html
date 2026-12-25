@@ -85,6 +85,9 @@ body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;min
 .card-title{font-size:13px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:var(--text-muted);margin-bottom:1rem;display:flex;align-items:center;gap:8px}
 .report-section-header{font-family:'DM Serif Display',serif;font-size:1.15rem;color:var(--gold-light);margin:2rem 0 0.75rem;padding-bottom:0.5rem;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px}
 .report-section-header:first-of-type{margin-top:0}
+.ct-panel{display:flex;gap:4px;align-items:center;margin-top:6px}
+#modal-body .modal-actions{display:flex;gap:8px;justify-content:flex-end;align-items:center;flex-wrap:wrap;margin-top:16px}
+.ct-panel select{flex:1;min-width:0}
 .teacher-workspace.teacher-archived > :not(#teacher-archived-notice){display:none !important}
 .export-center .export-group{margin-top:10px}
 .export-center .export-group-title{font-size:12px;font-weight:600;color:var(--text-muted);margin-bottom:6px}
@@ -406,7 +409,7 @@ input::placeholder{color:var(--text-dim)}
       <label for="login-password" style="display:block;color:#8a8680;font-size:13px;margin-bottom:4px;">Password</label>
       <input id="login-password" type="password" style="margin-bottom:6px;" onkeydown="if(event.key==='Enter') attemptRealLogin()">
       <div id="real-login-error" style="display:none;color:#e06c6c;font-size:13px;margin-bottom:10px;"></div>
-      <button class="btn btn-gold" onclick="attemptRealLogin()" style="width:100%;">Log In</button>
+      <button class="btn btn-gold" onclick="attemptRealLogin()" style="width:100%;">Log in</button>
     </div>
   </div>
 </div>
@@ -420,7 +423,7 @@ input::placeholder{color:var(--text-dim)}
       <div class="logo-text">Cymatics</div>
       <div class="logo-sub">Music Academy</div>
     </div>
-    <span id="build-version" title="Build version — check this against what your developer tells you when reporting an issue, to confirm you're on the file they mean" style="font-size:10px;color:var(--text-muted);opacity:0.5;margin-left:8px;align-self:flex-end;padding-bottom:2px">v2026.07.13-362</span>
+    <span id="build-version" title="Build version — check this against what your developer tells you when reporting an issue, to confirm you're on the file they mean" style="font-size:10px;color:var(--text-muted);opacity:0.5;margin-left:8px;align-self:flex-end;padding-bottom:2px">v2026.07.13-365</span>
   </div>
   <div style="display:flex;align-items:center;gap:0">
     <div id="sync-health-badge" onclick="syncHealthClick()" title="Click to sync now" style="cursor:pointer;border-radius:6px;padding:6px 12px;font-size:13px;font-weight:600;margin-right:12px;display:inline-flex;align-items:center;gap:6px;background:var(--surface2,#242220);border:1px solid var(--border)">
@@ -504,26 +507,9 @@ input::placeholder{color:var(--text-dim)}
       <div class="form-field"><label for="s-day">Lesson Day</label><select id="s-day">
       <option>Sunday</option><option>Monday</option><option>Tuesday</option><option>Wednesday</option><option>Thursday</option><option>Friday</option><option>Saturday</option>
       </select></div>
-      <div class="form-field"><label for="s-time">Time Slot</label><select id="s-time" onchange="onStudentTimeSelectChange()">
+      <div class="form-field"><label for="s-time">Time Slot</label><select id="s-time" data-custom-time onchange="onStudentTimeSelectChange()">
       <option value="">Select Teacher &amp; Day first</option>
       </select>
-      <div id="s-time-custom-field" style="display:none;margin-top:6px">
-        <div style="display:flex;gap:4px;align-items:center">
-          <select id="s-time-custom-hour" style="flex:1">
-            <option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option>
-          </select>
-          <span>:</span>
-          <select id="s-time-custom-min" style="flex:1">
-            <option value="0">00</option><option value="1">01</option><option value="2">02</option><option value="3">03</option><option value="4">04</option><option value="5">05</option><option value="6">06</option><option value="7">07</option><option value="8">08</option><option value="9">09</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option><option value="31">31</option><option value="32">32</option><option value="33">33</option><option value="34">34</option><option value="35">35</option><option value="36">36</option><option value="37">37</option><option value="38">38</option><option value="39">39</option><option value="40">40</option><option value="41">41</option><option value="42">42</option><option value="43">43</option><option value="44">44</option><option value="45">45</option><option value="46">46</option><option value="47">47</option><option value="48">48</option><option value="49">49</option><option value="50">50</option><option value="51">51</option><option value="52">52</option><option value="53">53</option><option value="54">54</option><option value="55">55</option><option value="56">56</option><option value="57">57</option><option value="58">58</option><option value="59">59</option>
-          </select>
-          <select id="s-time-custom-ampm" style="flex:1">
-            <option value="AM">AM</option>
-            <option value="PM">PM</option>
-          </select>
-          <button type="button" class="btn btn-sm btn-gold" onclick="applyStudentCustomTime()">Set</button>
-        </div>
-        <div class="teacher-row-meta" style="margin-top:2px">Still checked against room and teacher availability when you save.</div>
-      </div>
       </div>
       <div class="form-field"><label for="s-level">Level</label><select id="s-level"><option value="">— Level —</option><option value="Beginner">Beginner</option><option value="Intermediate +">Intermediate +</option></select></div>
       <div class="form-field"><label for="s-plan">Payment plan</label>
@@ -651,9 +637,9 @@ input::placeholder{color:var(--text-dim)}
       <div id="wl-days" style="display:flex;gap:10px;flex-wrap:wrap"></div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px">
         <span style="font-size:13px;color:var(--text-muted)">Only between</span>
-        <input id="wl-from" type="time" style="max-width:130px">
+        <select id="wl-from" data-custom-time style="max-width:150px"><option value="">Any</option></select>
         <span style="font-size:13px;color:var(--text-muted)">and</span>
-        <input id="wl-to" type="time" style="max-width:130px">
+        <select id="wl-to" data-custom-time style="max-width:150px"><option value="">Any</option></select>
         <button type="button" class="btn btn-sm" onclick="document.getElementById('wl-from').value='';document.getElementById('wl-to').value='';">Any time</button>
       </div>
       <small style="display:block;margin-top:4px;color:var(--text-muted)">Leave blank for any time. A slot must START within this window to be offered — so someone free 12:15–1:45 is never sent a 2:00 PM slot.</small>
@@ -843,10 +829,10 @@ input::placeholder{color:var(--text-dim)}
 <div class="card">
 <div class="card-title">Attendance Ledger</div>
 <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;flex-wrap:wrap">
-  <button class="btn btn-sm" onclick="shiftLedgerWeek(-1)">← Previous Week</button>
+  <button class="btn btn-sm" onclick="shiftLedgerWeek(-1)">← Previous week</button>
   <span id="ledger-week-label" style="font-weight:600;color:var(--gold-light)"></span>
-  <button class="btn btn-sm" onclick="shiftLedgerWeek(1)">Next Week →</button>
-  <button class="btn btn-sm" onclick="resetLedgerWeek()">This Week</button>
+  <button class="btn btn-sm" onclick="shiftLedgerWeek(1)">Next week →</button>
+  <button class="btn btn-sm" onclick="resetLedgerWeek()">This week</button>
 </div>
 <div class="table-wrap">
 <table>
@@ -862,7 +848,7 @@ input::placeholder{color:var(--text-dim)}
     Permanently delete lessons you've already archived — from both this device and the cloud (Supabase), along with their session logs and homework. Active lessons are never touched. This cannot be undone.
   </div>
   <div id="purge-archived-summary" style="margin-bottom:12px;font-weight:600"></div>
-  <button class="btn btn-danger btn-sm" onclick="confirmPurgeArchivedLessons()">🗑 Delete All Archived Lessons</button>
+  <button class="btn btn-danger btn-sm" onclick="confirmPurgeArchivedLessons()">🗑 Delete all archived lessons</button>
 </div>
 </div>
 
@@ -871,10 +857,10 @@ input::placeholder{color:var(--text-dim)}
 <div class="card">
   <div class="card-title">Weekly Calendar</div>
   <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
-    <button class="btn" onclick="calShiftWeek(-1)" title="Previous week">← Prev Week</button>
+    <button class="btn" onclick="calShiftWeek(-1)" title="Previous week">← Previous week</button>
     <span id="cal-date-label" style="font-weight:700;color:var(--gold);min-width:170px;text-align:center"></span>
-    <button class="btn" onclick="calShiftWeek(1)" title="Next week">Next Week →</button>
-    <button class="btn" onclick="calShiftWeek(0)" title="Back to the current week">This Week</button>
+    <button class="btn" onclick="calShiftWeek(1)" title="Next week">Next week →</button>
+    <button class="btn" onclick="calShiftWeek(0)" title="Back to the current week">This week</button>
     <select id="cal-day" onchange="renderCalendarPage()" style="min-width:150px">
       <option>Sunday</option>
       <option>Monday</option>
@@ -885,9 +871,9 @@ input::placeholder{color:var(--text-dim)}
       <option>Saturday</option>
     </select>
     <select id="cal-teacher-download" style="min-width:180px"><option value="">Select Teacher</option></select>
-    <button class="btn btn-gold" onclick="downloadTeacherSchedulePhoto()">📷 Download Schedule Photo</button>
-    <button class="btn" onclick="downloadAllTeacherSchedulePhotos()">📷 All Teachers</button>
-    <button class="btn btn-danger" onclick="openTeacherAbsenceModal()">🚫 Mark Teacher Absent</button>
+    <button class="btn btn-gold" onclick="downloadTeacherSchedulePhoto()">📷 Download schedule photo</button>
+    <button class="btn" onclick="downloadAllTeacherSchedulePhotos()">📷 All teachers</button>
+    <button class="btn btn-danger" onclick="openTeacherAbsenceModal()">🚫 Mark teacher absent</button>
     <small id="cal-room-status" style="color:var(--text-muted)"></small>
   </div>
 </div>
@@ -916,20 +902,19 @@ input::placeholder{color:var(--text-dim)}
     </div>
     <select id="ps-instrument" onchange="updatePracticeSlotOptions()"><option value="">Select Instrument</option></select>
     <div style="display:flex;gap:4px"><input id="ps-date" type="text" placeholder="dd/mm/yyyy" maxlength="10" oninput="maskDateInput(this)" onchange="updatePracticeSlotOptions()"><button type="button" class="btn btn-sm" onclick="openDatePicker('ps-date')">📅</button></div>
-    <select id="ps-time" onchange="onPracticeTimeSelectChange()"><option value="">Pick a date first</option></select>
-    <input id="ps-time-custom" type="time" style="display:none;margin-top:6px">
-    <input id="ps-fee" type="number" value="150" placeholder="Fee (EGP)">
+    <select id="ps-time" data-custom-time onchange="onPracticeTimeSelectChange()"><option value="">Pick a date first</option></select>
+    <input id="ps-fee" type="number" min="0" value="150" placeholder="Fee (EGP)" title="Fee (EGP)">
   </div>
-  <button class="btn btn-gold" style="margin-top:6px" onclick="bookPracticeSession()">+ Book Practice Session</button>
+  <button class="btn btn-gold" style="margin-top:6px" onclick="bookPracticeSession()">+ Book practice session</button>
   <div id="ps-capacity-note" style="margin-top:8px;font-size:12px;color:var(--text-muted)"></div>
 </div>
 <div class="card">
   <div class="card-title">Booked Practice Sessions</div>
   <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;flex-wrap:wrap">
-    <button class="btn btn-sm" onclick="shiftPracticeWeek(-1)">← Previous Week</button>
+    <button class="btn btn-sm" onclick="shiftPracticeWeek(-1)">← Previous week</button>
     <span id="practice-week-label" style="font-weight:600;color:var(--gold-light)"></span>
-    <button class="btn btn-sm" onclick="shiftPracticeWeek(1)">Next Week →</button>
-    <button class="btn btn-sm" onclick="resetPracticeWeek()">This Week</button>
+    <button class="btn btn-sm" onclick="shiftPracticeWeek(1)">Next week →</button>
+    <button class="btn btn-sm" onclick="resetPracticeWeek()">This week</button>
     <select id="ps-filter-range" onchange="renderPracticeSessionsPage()" style="max-width:150px">
       <option value="week">This week only</option>
       <option value="all">All sessions</option>
@@ -957,7 +942,7 @@ input::placeholder{color:var(--text-dim)}
     <div class="teacher-row-meta" style="margin-bottom:12px">A concert, workshop or any event with a fee per student. Add the students taking part, then mark who has paid.</div>
     <div class="form-grid">
       <div class="form-field"><label for="ev-name">Event name</label><input id="ev-name" placeholder="e.g. Cymatics Live"></div>
-      <div class="form-field"><label for="ev-date">Date</label><input id="ev-date" type="date"></div>
+      <div class="form-field"><label for="ev-date">Date</label><div style="display:flex;gap:4px"><input id="ev-date" type="text" placeholder="dd/mm/yyyy" maxlength="10" oninput="maskDateInput(this)"><button type="button" class="btn btn-sm" onclick="openDatePicker('ev-date')" title="Pick a date">📅</button></div></div>
       <div class="form-field"><label for="ev-fee">Fee per student (EGP)</label><input id="ev-fee" type="number" min="0" placeholder="1000"></div>
     </div>
     <button class="btn btn-gold" style="margin-top:10px" onclick="createAcademyEvent()">+ Create event</button>
@@ -1150,7 +1135,7 @@ input::placeholder{color:var(--text-dim)}
 <input id="p-name" placeholder="Teacher Name">
 <input id="p-mobile" placeholder="Mobile"><input id="p-email" placeholder="Teacher Email">
 <select id="p-title"><option value="Mr">Mr</option><option value="Ms">Ms</option></select>
-<input id="p-rate" type="number" placeholder="Rate">
+<input id="p-rate" type="number" min="0" placeholder="Rate per session (EGP)">
 </div>
 
 <p><strong>Instruments</strong></p>
@@ -1178,7 +1163,7 @@ input::placeholder{color:var(--text-dim)}
 <small>Generated from academy working hours in 45-minute sessions. Hold Ctrl/Cmd to select multiple slots per day.</small>
 <div id="p-timeslots-container" class="teacher-log-grid" style="margin-top:8px"></div>
 
-<button class="btn btn-gold" style="margin-top:1rem" onclick="addProfile()">Save Profile</button>
+<button class="btn btn-gold" style="margin-top:1rem" onclick="addProfile()">Save profile</button>
 </div>
 <div class="card">
 <div class="form-grid">
@@ -1235,7 +1220,7 @@ input::placeholder{color:var(--text-dim)}
 <div class="card-title">Add a Note</div>
 <div class="teacher-row-meta" style="margin-bottom:12px">Quick notes for yourself — reminders, ideas, things to follow up on. Not visible to teachers or students.</div>
 <textarea id="note-text" placeholder="Write a note..." style="width:100%;min-height:80px;resize:vertical"></textarea>
-<button class="btn btn-gold" style="margin-top:10px" onclick="addNote()">+ Add Note</button>
+<button class="btn btn-gold" style="margin-top:10px" onclick="addNote()">+ Add note</button>
 </div>
 
 <div class="card">
@@ -1258,13 +1243,13 @@ input::placeholder{color:var(--text-dim)}
   <div class="card">
     <div class="card-title">Cloud Migration</div>
     <p style="margin-bottom:12px">Configure your Supabase credentials in this file, then use the tools below.</p>
-    <button class="btn btn-gold" onclick="testCloud()">☁️ Test Connection</button>
+    <button class="btn btn-gold" onclick="testCloud()">☁️ Test connection</button>
     <button class="btn" onclick="downloadCloud()">🔄 Re-sync From Cloud</button>
-<button class="btn" onclick="exportBackup()">💾 Backup Academy</button>
+<button class="btn" onclick="exportBackup()">💾 Back up academy</button>
 <input type="file" id="restore-file" style="display:none" onchange="restoreBackup(event)">
-<button class="btn" onclick="document.getElementById('restore-file').click()">📂 Restore Academy</button>
+<button class="btn" onclick="document.getElementById('restore-file').click()">📂 Restore academy</button>
 <button class="btn btn-danger" onclick="pushAllDataToCloud()">⬆️ Push to Cloud</button>
-<button class="btn btn-gold" onclick="bulkCreateLogins()">🔑 Create Logins for Everyone</button>
+<button class="btn btn-gold" onclick="bulkCreateLogins()">🔑 Create logins for everyone</button>
     <div id="cloud-status" style="margin-top:12px;font-weight:600">Not tested</div><div id="last-sync" style="margin-top:8px;color:#8a8680">Last Sync: Never</div>
     <small style="display:block;margin-top:8px;color:var(--text-muted)">Push to Cloud sends everything currently in this browser up to Supabase — use it after Restore Academy to make a recovered backup durable, or any time you suspect the cloud has fallen out of sync. It never deletes anything from the cloud. Create Logins for Everyone sets up a login for every current student and teacher with an email set — their own email, and their ID as the password — safe to click more than once, already-created logins are updated in place. Admins are managed separately below.</small>
 
@@ -1275,7 +1260,7 @@ input::placeholder{color:var(--text-dim)}
       <div class="form-field"><label for="my-new-password">New password</label><input id="my-new-password" type="password" autocomplete="new-password"></div>
       <div class="form-field"><label for="my-new-password-again">New password again</label><input id="my-new-password-again" type="password" autocomplete="new-password"></div>
     </div>
-    <button class="btn btn-gold" onclick="changeMyAdminPassword()">Change My Password</button>
+    <button class="btn btn-gold" onclick="changeMyAdminPassword()">Change my password</button>
     <small style="display:block;margin-top:8px;color:var(--text-muted)">Changes the password of the administrator signed in on this device. At least 10 characters. Takes effect on every device straight away.</small>
 
     <div style="border-top:1px solid var(--border);margin:20px 0 16px;"></div>
@@ -1283,7 +1268,7 @@ input::placeholder{color:var(--text-dim)}
     <div class="form-grid">
       <div class="form-field"><label for="new-admin-email">Email</label><input id="new-admin-email" type="email" placeholder="colleague@example.com"></div>
     </div>
-    <button class="btn btn-gold" onclick="addNewAdmin()">+ Add Administrator</button>
+    <button class="btn btn-gold" onclick="addNewAdmin()">+ Add administrator</button>
     <small style="display:block;margin-top:8px;color:var(--text-muted)">Creates a real login for a new administrator, with a one-off password shown once for you to give them. They should then set their own under Change My Password.</small>
 
     <div style="border-top:1px solid var(--border);margin:20px 0 16px;"></div>
@@ -1291,12 +1276,12 @@ input::placeholder{color:var(--text-dim)}
     <div class="form-grid">
       <div class="form-field"><label for="migrate-staff-email">Email</label><input id="migrate-staff-email" type="email" placeholder="colleague@example.com"></div>
     </div>
-    <button class="btn" onclick="migrateExistingStaffLogin()">Switch This Account to Email-Only</button>
+    <button class="btn" onclick="migrateExistingStaffLogin()">Switch this account to email-only</button>
     <small style="display:block;margin-top:8px;color:var(--text-muted)">For an admin or teacher who already had a login before this scheme — resets their account to the current one (admin: a new one-off password, shown once; teacher: their own ID as the password). For an admin this also works as a password reset — their old password stops working immediately.</small>
 
     <div style="border-top:1px solid var(--border);margin:20px 0 16px;"></div>
     <div class="card-title" style="margin-bottom:10px">Data Health Check</div>
-    <button class="btn btn-gold" onclick="runDataHealthCheck()">🩺 Run Health Check</button>
+    <button class="btn btn-gold" onclick="runDataHealthCheck()">🩺 Run health check</button>
     <small style="display:block;margin-top:8px;color:var(--text-muted)">Scans for data that's fallen out of sync or is inconsistent — orphaned records (a lesson whose student no longer exists, a broken multi-course link), duplicate lessons, teacher double-bookings, rooms over capacity, a frozen student still on the calendar, paid payroll periods worth double-checking for the double-session bug, unsynced records, and (when connected) duplicate or stale-linked rows in Supabase itself. Read-only: it only reports issues, it never changes or deletes anything on its own.</small>
     <div id="health-check-results" style="margin-top:14px"></div>
 
@@ -1312,30 +1297,30 @@ input::placeholder{color:var(--text-dim)}
       <small style="display:block;margin:6px 0 4px;color:var(--text-muted)">One-off tools that fix a specific kind of data problem. Every one previews first and changes nothing until you confirm.</small>
     <div style="border-top:1px solid var(--border);margin:20px 0 16px;"></div>
     <div class="card-title" style="margin-bottom:10px">Clean Up Redundant Multi-Course Logins</div>
-    <button class="btn" onclick="cleanupRedundantLinkedLogins()">Remove Redundant Linked-Course Logins</button>
+    <button class="btn" onclick="cleanupRedundantLinkedLogins()">Remove redundant linked-course logins</button>
     <small style="display:block;margin-top:8px;color:var(--text-muted)">A student in two courses now logs in once and can switch between both — before this, each course had its own separate login. Run this once to remove any old, now-redundant logins left over from before. Safe to run any time; only touches accounts that are genuinely redundant.</small>
 
     <div style="border-top:1px solid var(--border);margin:20px 0 16px;"></div>
     <div class="card-title" style="margin-bottom:10px">Reconnect Orphaned Lessons</div>
-    <button class="btn" onclick="previewOrphanLessonRepair()">🔍 Preview Repair (changes nothing)</button>
+    <button class="btn" onclick="previewOrphanLessonRepair()">🔍 Preview repair (changes nothing)</button>
     <small style="display:block;margin-top:8px;color:var(--text-muted)">Some lessons lost their link to the student they belong to — they still hold the student's <em>name</em>, but point at an id that no longer exists, so the student looks like they have no lessons and their slot still shows as taken. This finds each orphaned lesson and works out which student it belongs to, matching on <strong>name + teacher + instrument together</strong> — never name alone. Preview lists exactly what it would reconnect and what it can't safely decide; nothing changes until you review it and confirm.</small>
     <div id="orphan-repair-results" style="margin-top:14px"></div>
 
     <div style="border-top:1px solid var(--border);margin:20px 0 16px;"></div>
     <div class="card-title" style="margin-bottom:10px">Rebuild Deleted Students</div>
-    <button class="btn" onclick="previewMissingStudentRebuild()">🔍 Preview Rebuild (changes nothing)</button>
+    <button class="btn" onclick="previewMissingStudentRebuild()">🔍 Preview rebuild (changes nothing)</button>
     <small style="display:block;margin-top:8px;color:var(--text-muted)">For students whose record was deleted entirely but whose lessons survived. Those lessons are the last remaining record of that person, and they still carry enough to rebuild one: <strong>name, teacher, instrument, and their usual day &amp; time</strong>. What cannot be recovered — because it only ever lived on the deleted record — is <strong>phone, email, age, joined date, plan &amp; pricing, and payment history</strong>. Rebuilt students are created on the default monthly plan and flagged for review, so check each one's plan and price before invoicing. Preview changes nothing.</small>
     <div id="rebuild-students-results" style="margin-top:14px"></div>
 
     <div style="border-top:1px solid var(--border);margin:20px 0 16px;"></div>
     <div class="card-title" style="margin-bottom:10px">Fix Duplicate Student Codes</div>
-    <button class="btn" onclick="previewDuplicateCodeRepair()">🔍 Preview Fix (changes nothing)</button>
+    <button class="btn" onclick="previewDuplicateCodeRepair()">🔍 Preview fix (changes nothing)</button>
     <small style="display:block;margin-top:8px;color:var(--text-muted)">Two different problems share this symptom. Where the <strong>same person</strong> appears more than once, the copies are merged into the earliest record — lessons, payments and homework move across first, then the extra copies are removed. Where <strong>different people</strong> ended up sharing one code, nobody is deleted: the earliest keeps the code and the others are issued fresh unused ones. Duplicate codes are what make an Edit click, or a newly-scheduled lesson, land on the wrong student, so fixing this resolves that class of problem at its source. Preview changes nothing.</small>
     <div id="dupcode-repair-results" style="margin-top:14px"></div>
 
     <div style="border-top:1px solid var(--border);margin:20px 0 16px;"></div>
     <div class="card-title" style="margin-bottom:10px">Link One Person's Separate Courses</div>
-    <button class="btn" onclick="previewLinkCourses()">🔍 Preview Linking (changes nothing)</button>
+    <button class="btn" onclick="previewLinkCourses()">🔍 Preview linking (changes nothing)</button>
     <small style="display:block;margin-top:8px;color:var(--text-muted)">For a student taking two courses whose records were created before the "+ Add Another Course" feature existed — they currently show as two unrelated students. Linking makes them read "Course 1 of 2" and count as one person in your student total, while keeping each course's lessons, payments and payroll fully separate. <strong>Nothing is merged or deleted.</strong> Only records with the same name and a genuinely different course (instrument, teacher or day) are offered — identical records are true duplicates and belong in the tool above instead.</small>
     <div id="linkcourses-results" style="margin-top:14px"></div>
 
@@ -1348,7 +1333,7 @@ input::placeholder{color:var(--text-dim)}
     <div style="border-top:1px solid var(--border);margin:20px 0 16px;"></div>
     <div class="card-title" style="margin-bottom:10px">Clear Lesson Logs</div>
     <div class="form-grid">
-      <div class="form-field"><label for="purge-before">Clear logs dated before</label><input id="purge-before" type="date"></div>
+      <div class="form-field"><label for="purge-before">Clear logs dated before</label><span style="display:flex;gap:4px"><input id="purge-before" type="text" placeholder="dd/mm/yyyy" maxlength="10" oninput="maskDateInput(this)"><button type="button" class="btn btn-sm" onclick="openDatePicker('purge-before')" title="Pick a date">📅</button></span></div>
     </div>
     <div style="margin:8px 0 4px;font-size:13px;font-weight:600">Teachers</div>
     <div id="purge-teachers" style="display:flex;flex-wrap:wrap;gap:4px 14px;margin-bottom:10px"></div>
@@ -1364,7 +1349,7 @@ input::placeholder{color:var(--text-dim)}
 
     <div style="border-top:1px solid var(--border);margin:20px 0 16px;"></div>
     <div class="card-title" style="margin-bottom:10px">Reconnect Orphaned Lesson Logs</div>
-    <button class="btn" onclick="previewOrphanLogRepair()">🔍 Preview Re-link (changes nothing)</button>
+    <button class="btn" onclick="previewOrphanLogRepair()">🔍 Preview re-link (changes nothing)</button>
     <small style="display:block;margin-top:8px;color:var(--text-muted)">Homework and lesson notes that lost their link to the lesson they belong to — the notes are intact, they just stopped appearing on the student's profile. Each log still records the student name and lesson date, and is re-linked only when that pair matches <strong>exactly one</strong> lesson; anything ambiguous is left for you. Preview changes nothing.</small>
     <div id="orphanlog-results" style="margin-top:14px"></div>
     <button class="btn" style="margin-top:8px" onclick="previewMissingLessonRebuild()">🔍 Preview: Recreate Missing Lessons for the Rest (changes nothing)</button>
@@ -1379,9 +1364,9 @@ input::placeholder{color:var(--text-dim)}
 
     <div style="border-top:1px solid var(--border);margin:20px 0 16px;"></div>
     <div class="card-title" style="margin-bottom:10px">Bulk Resolve Old Make-ups</div>
-    <small style="display:block;margin-bottom:8px;color:var(--text-muted)">Clears a backlog of stale owed make-ups dated before a chosen date, without reviewing each one individually. Uses the exact same "Already Made Up" resolution as the Details button on the Makeup Dashboard — the lesson, its attendance record, and payroll are untouched; only the owed status clears. Nothing is ever deleted.</small>
+    <small style="display:block;margin-bottom:8px;color:var(--text-muted)">Clears a backlog of stale owed make-ups dated before a chosen date, without reviewing each one individually. Uses the exact same "Already made up" resolution as the Details button on the Makeup Dashboard — the lesson, its attendance record, and payroll are untouched; only the owed status clears. Nothing is ever deleted.</small>
     <div style="display:flex;gap:4px;align-items:flex-end;flex-wrap:wrap">
-      <div class="form-field" style="max-width:180px"><label for="bulk-makeup-cutoff">Resolve everything before</label><input id="bulk-makeup-cutoff" type="text" placeholder="dd/mm/yyyy"></div>
+      <div class="form-field" style="max-width:180px"><label for="bulk-makeup-cutoff">Resolve everything before</label><span style="display:flex;gap:4px"><input id="bulk-makeup-cutoff" type="text" placeholder="dd/mm/yyyy" maxlength="10" oninput="maskDateInput(this)"><button type="button" class="btn btn-sm" onclick="openDatePicker('bulk-makeup-cutoff')" title="Pick a date">📅</button></span></div>
       <button class="btn" onclick="previewBulkResolveOldMakeups()">🔍 Preview (changes nothing)</button>
     </div>
     <div id="bulk-makeup-results" style="margin-top:14px"></div>
@@ -1396,7 +1381,7 @@ input::placeholder{color:var(--text-dim)}
     <div class="card-title" style="margin-bottom:10px">Archive Lessons Before a Date</div>
     <small style="display:block;margin-bottom:8px;color:var(--text-muted)">Gives a clean launch point by hiding every lesson before a chosen date. Archived lessons drop out of dashboards, make-up counts, attendance and calculations exactly as deleting them would — but nothing is destroyed, and the Restore button brings the whole batch back. Old lessons are the only surviving trace of some students and underpin past revenue/payroll history, which is why this archives rather than deletes.</small>
     <div style="display:flex;gap:4px;align-items:flex-end;flex-wrap:wrap">
-      <div class="form-field" style="max-width:180px"><label for="archive-old-cutoff">Archive everything before</label><input id="archive-old-cutoff" type="text" placeholder="dd/mm/yyyy"></div>
+      <div class="form-field" style="max-width:180px"><label for="archive-old-cutoff">Archive everything before</label><span style="display:flex;gap:4px"><input id="archive-old-cutoff" type="text" placeholder="dd/mm/yyyy" maxlength="10" oninput="maskDateInput(this)"><button type="button" class="btn btn-sm" onclick="openDatePicker('archive-old-cutoff')" title="Pick a date">📅</button></span></div>
       <button class="btn" onclick="previewArchiveOldLessons()">🔍 Preview (changes nothing)</button>
       <button class="btn" onclick="restoreArchivedByCutoff()">↩️ Restore archived batch</button>
     </div>
@@ -1574,7 +1559,7 @@ input::placeholder{color:var(--text-dim)}
           <button class="btn btn-sm" onclick="shiftTeacherScheduleWeek(-1)" aria-label="Previous week">‹ Prev</button>
           <span id="teacher-schedule-week-label" style="font-weight:600;color:var(--gold-light)"></span>
           <button class="btn btn-sm" onclick="shiftTeacherScheduleWeek(1)" aria-label="Next week">Next ›</button>
-          <button class="btn btn-sm" onclick="resetTeacherScheduleWeek()">This Week</button>
+          <button class="btn btn-sm" onclick="resetTeacherScheduleWeek()">This week</button>
         </div>
         <div class="teacher-schedule-filters" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px">
           <input id="teacher-schedule-search" placeholder="Search students..." oninput="renderTeacherWorkspace()" style="max-width:240px">
@@ -1653,7 +1638,7 @@ input::placeholder{color:var(--text-dim)}
             <input id="tlib-link" placeholder="https://...">
           </div>
           <div style="display:flex;align-items:center;gap:12px">
-            <button class="btn btn-gold" onclick="teacherAddToLibrary()">Add to Library</button>
+            <button class="btn btn-gold" onclick="teacherAddToLibrary()">+ Add to library</button>
             <small id="tlib-status" style="color:var(--text-muted)"></small>
           </div>
         </div>
@@ -1725,7 +1710,7 @@ input::placeholder{color:var(--text-dim)}
       <button class="btn" onclick="closeModal()">✕</button>
     </div>
     <div id="modal-body"></div>
-    <div style="margin-top:16px;text-align:right">
+    <div id="modal-footer" style="margin-top:16px;text-align:right">
       <button class="btn" onclick="closeModal()">Close</button>
     </div>
   </div>
@@ -2434,13 +2419,13 @@ function toggleStudentMoreMenu(event, studentId){
   menu.id='student-more-menu';
   menu.dataset.studentId=String(studentId);
   menu.innerHTML=`
-    <button onclick="closeStudentMoreMenu();renewStudentSubscription(${s.id})">🔁 Renew Subscription</button>
+    <button onclick="closeStudentMoreMenu();renewStudentSubscription(${s.id})">🔁 Renew subscription</button>
     ${s.frozen
-      ? `<button onclick="closeStudentMoreMenu();resumeStudent(${s.id})">▶️ Resume Enrollment</button>`
-      : `<button onclick="closeStudentMoreMenu();freezeStudent(${s.id})">❄️ Freeze Enrollment</button>`}
-    <button onclick="closeStudentMoreMenu();openRefundModal(${s.id})">💸 Record Refund</button>
-    <button onclick="closeStudentMoreMenu();openAddCourseForm(${s.id})">➕ Add Another Course</button>
-    <button class="danger" onclick="closeStudentMoreMenu();archiveStudent(${s.id})">🗄️ Archive Student</button>
+      ? `<button onclick="closeStudentMoreMenu();resumeStudent(${s.id})">▶️ Resume enrollment</button>`
+      : `<button onclick="closeStudentMoreMenu();freezeStudent(${s.id})">❄️ Freeze enrollment</button>`}
+    <button onclick="closeStudentMoreMenu();openRefundModal(${s.id})">💸 Record refund</button>
+    <button onclick="closeStudentMoreMenu();openAddCourseForm(${s.id})">+ Add another course</button>
+    <button class="danger" onclick="closeStudentMoreMenu();archiveStudent(${s.id})">🗄 Archive student</button>
   `;
   document.body.appendChild(menu);
 
@@ -2470,7 +2455,7 @@ function toggleStudentMoreMenu(event, studentId){
 function freezeStudent(id){
   const s=(db.students||[]).find(x=>x.id===id);
   if(!s) return;
-  openModal('Freeze Enrollment', `
+  openModal('Freeze enrollment', `
     <div style="margin-bottom:12px;color:var(--text-muted)">Pauses ${escapeHtml(s.name)}'s enrollment — their upcoming scheduled lessons are paused too, they won't be nagged for payment or flagged as at-risk while frozen, and their regular time slot opens up for someone else to book. Resuming recreates the same number of lessons starting from the resume date.</div>
     <div class="form-field wide"><label for="freeze-reason">Reason (optional)</label><input id="freeze-reason" placeholder="e.g. Traveling until August"></div>
     <div style="text-align:right;margin-top:14px"><button class="btn btn-gold" onclick="confirmFreezeStudent(${id})">Freeze</button></div>
@@ -2598,11 +2583,11 @@ function resumeStudent(id){
 function openRefundModal(studentId){
   const s=(db.students||[]).find(x=>x.id===studentId);
   if(!s) return;
-  openModal('Record Refund', `
+  openModal('Record refund', `
     <div style="margin-bottom:12px;color:var(--text-muted)">Recording money given back to ${escapeHtml(s.name)}.</div>
     <div class="form-field wide"><label for="refund-amount">Amount (EGP)</label><input id="refund-amount" type="number" min="0" step="1" placeholder="e.g. 500"></div>
     <div class="form-field wide"><label for="refund-reason">Reason</label><input id="refund-reason" placeholder="e.g. Overpayment, cancelled lesson"></div>
-    <div style="text-align:right;margin-top:14px"><button class="btn btn-gold" onclick="confirmRefund(${studentId})">Record Refund</button></div>
+    <div style="text-align:right;margin-top:14px"><button class="btn btn-gold" onclick="confirmRefund(${studentId})">Record refund</button></div>
   `);
 }
 
@@ -2633,7 +2618,7 @@ async function confirmRefund(studentId){
   if(!s) return;
   const amount=Number(document.getElementById('refund-amount')?.value);
   const reason=(document.getElementById('refund-reason')?.value||'').trim();
-  if(!amount || amount<=0){ alert('Please enter a valid amount.'); return; }
+  if(!amount || amount<=0){ showToast('Please enter a valid amount.'); return; }
 
   const refund={
     id: Date.now(),
@@ -3008,7 +2993,7 @@ function renderPurgeTeacherChoices(){
     : '<span style="color:var(--text-muted)">No teachers.</span>';
 }
 function purgeSelection(){
-  const before=String(document.getElementById('purge-before')?.value||'');
+  const before=anyDateToIso(document.getElementById('purge-before')?.value||'');
   const teachers=[...document.querySelectorAll('#purge-teachers .purge-t')].filter(b=>b.checked).map(b=>b.value);
   return {before, teachers};
 }
@@ -3623,9 +3608,41 @@ function applyRoleView(){
 
 function openModal(title,html){
  const m=document.getElementById('app-modal');
- document.getElementById('modal-title').textContent=title;
+ // Titles are often built with escapeHtml(name); show "&" not "&amp;".
+ const dec=document.createElement('textarea'); dec.innerHTML=String(title==null?'':title);
+ document.getElementById('modal-title').textContent=dec.value;
  document.getElementById('modal-body').innerHTML=html;
+ tidyModalFooter();
  m.style.display='flex';
+}
+// v364: one pop-up layout. A form's own action row (the buttons at the
+// bottom, right-aligned) becomes THE footer: "Cancel" is added to its left
+// and the separate "Close" row underneath is hidden — no more two ways to
+// close. A pop-up with no buttons of its own keeps the plain "Close".
+function tidyModalFooter(){
+  const body=document.getElementById('modal-body'), footer=document.getElementById('modal-footer');
+  if(!body || !footer) return;
+  const atEnd=el=>{ for(let n=el; n && n!==body; n=n.parentElement){ let x=n.nextElementSibling; while(x){ if(x.offsetParent!==null || (x.textContent||'').trim()) return false; x=x.nextElementSibling; } } return true; };
+  const rows=[...body.querySelectorAll('div')].filter(d=>[...d.children].some(c=>c.tagName==='BUTTON') &&
+    /text-align:\s*right|justify-content:\s*flex-end/.test(d.getAttribute('style')||'') && atEnd(d));
+  const row=rows[rows.length-1];
+  if(!row){ footer.style.display=''; return; }
+  footer.style.display='none';
+  row.classList.add('modal-actions');
+  if(![...row.querySelectorAll('button')].some(b=>/closeModal\(\)/.test(b.getAttribute('onclick')||''))){
+    const c=document.createElement('button'); c.type='button'; c.className='btn'; c.textContent='Cancel';
+    c.setAttribute('onclick','closeModal()');
+    row.insertBefore(c, row.firstElementChild);
+  }
+}
+if(typeof document!=='undefined'){
+  document.addEventListener('keydown', e=>{
+    if(e.key!=='Escape') return;
+    const pop=document.getElementById('date-picker-popover');
+    if(pop && pop.style.display==='block') return;   // the calendar closes first
+    const m=document.getElementById('app-modal');
+    if(m && m.style.display==='flex') closeModal();
+  });
 }
 function closeModal(){
  document.getElementById('app-modal').style.display='none';
@@ -4492,7 +4509,7 @@ function editPaidAmount(studentId){
   const raw=prompt('Amount actually paid by '+(st.name||'this student')+' for '+month+' (EGP):', String(current));
   if(raw===null) return;
   const n=Math.round(Number(String(raw).replace(/[^0-9.]/g,'')));
-  if(!(n>=0) || String(raw).trim()===''){ alert('Please enter an amount in EGP.'); return; }
+  if(!(n>=0) || String(raw).trim()===''){ showToast('Please enter an amount in EGP.'); return; }
   db.paymentAmounts=db.paymentAmounts||{}; db.paymentStudentNames=db.paymentStudentNames||{};
   db.paymentAmounts[key]=n; db.paymentStudentNames[key]=st.name||'';
   save();
@@ -4687,13 +4704,10 @@ function editStudent(id){
      <div class="form-field"><label for="es-day">Lesson Day</label><select id="es-day" onchange="onEditStudentDayChange(${s.id})">
        ${dayChoices.map(d=>`<option value="${escapeAttr(d)}" ${d===s.lesson_day?'selected':''}>${escapeHtml(d)}</option>`).join('')}
      </select></div>
-     <div class="form-field"><label for="es-time">Time Slot</label><select id="es-time" onchange="onEditStudentTimeChange()">
+     <div class="form-field"><label for="es-time">Time Slot</label><select id="es-time" data-custom-time onchange="onEditStudentTimeChange()">
        ${withEditCustomTime(slotOptionsHtml(s.teacher, s.lesson_day, s.id, isGroupPlan(s.plan), s.lessonTime), s.lessonTime)}
      </select>
-     <div id="es-time-custom-field" style="display:none;margin-top:6px">
-       <input id="es-time-custom" type="time" step="300" style="max-width:150px">
-       <button type="button" class="btn btn-sm" onclick="applyEditStudentCustomTime()">Use this time</button>
-     </div></div>
+     </div>
      <div class="form-field"><label for="es-level">Level</label><select id="es-level">${['','Beginner','Intermediate +'].map(v=>`<option value="${v}" ${(s.level||'')===v?'selected':''}>${v||'— Level —'}</option>`).join('')}</select></div>
      <div class="form-field"><label for="es-plan">Payment Plan</label><select id="es-plan" onchange="onEditStudentDayChange(${s.id});togglePackageFields('es')">
        ${planOptionsHtml(s.plan)}
@@ -4724,9 +4738,9 @@ function editStudent(id){
    <div class="form-field wide" style="margin-top:12px;border-top:1px solid var(--border);padding-top:12px">
      <label>Schedule</label>
      <div class="teacher-row-meta" style="margin-bottom:6px">Replace this student's upcoming sessions with specific hand-picked dates instead of the regular weekly pattern.</div>
-     <button type="button" class="btn btn-sm" onclick="openCustomDatesForStudent(${s.id})">📅 Set Custom Dates…</button>
+     <button type="button" class="btn btn-sm" onclick="openCustomDatesForStudent(${s.id})">📅 Set custom dates…</button>
    </div>` : ''}
-   <div style="text-align:right;margin-top:14px"><button class="btn btn-gold" onclick="saveEditStudent(${s.id})">Save Student</button></div>`);
+   <div style="text-align:right;margin-top:14px"><button class="btn btn-gold" onclick="saveEditStudent(${s.id})">Save student</button></div>`);
 }
 
 function onEditStudentTeacherChange(studentId){
@@ -4759,7 +4773,7 @@ function withEditCustomTime(optionsHtml, currentTime){
   if(/^\d{1,2}:\d{2}$/.test(t) && !html.includes('value="'+t+'"')){
     html+=`<option value="${t}" data-custom="1" selected>${escapeHtml(formatTime12h(t))} (Custom)</option>`;
   }
-  return html+'<option value="__custom__">✏️ Custom time...</option>';
+  return html+'<option value="__custom__">✏️ Custom time…</option>';
 }
 function onEditStudentTimeChange(){
   const sel=document.getElementById('es-time'), field=document.getElementById('es-time-custom-field');
@@ -4781,7 +4795,7 @@ function saveEditStudent(id){
  const s=db.students.find(x=>x.id===id);
  if(!s) return;
  if(document.getElementById('es-time')?.value==='__custom__'){
-   alert('Set the custom time first: pick it and press "Use this time".');
+   showToast('Pick the custom time first (✏️ Custom time…).');
    return;
  }
  const first_name=document.getElementById('es-first')?.value.trim()||'';
@@ -4791,7 +4805,7 @@ function saveEditStudent(id){
  if(!teacherVal){showToast('Please select a teacher'); return;}
  {
    const dobRaw=(document.getElementById('es-dob')?.value||'').trim();
-   if(dobRaw && !validBirthDate(dmyToIso(dobRaw))){ alert('Date of birth must be a real past date written dd/mm/yyyy.'); return; }
+   if(dobRaw && !validBirthDate(dmyToIso(dobRaw))){ showToast('Date of birth must be a real past date written dd/mm/yyyy.'); return; }
  }
 
  const oldDay=s.lesson_day, oldTime=s.lessonTime, oldTeacher=s.teacher, oldPlan=s.plan, oldName=s.name;
@@ -5065,7 +5079,7 @@ function convertTrial(id){
      <div class="form-field"><label for="rn-day">Lesson Day</label><select id="rn-day" onchange="onRenewDayChange(${id})">
        ${dayChoices.map(d=>`<option value="${escapeAttr(d)}" ${d===student.lesson_day?'selected':''}>${escapeHtml(d)}</option>`).join('')}
      </select></div>
-     <div class="form-field"><label for="rn-time">Time Slot</label><select id="rn-time">
+     <div class="form-field"><label for="rn-time">Time Slot</label><select id="rn-time" data-custom-time>
        ${slotOptionsHtml(student.teacher, student.lesson_day, student.id, isGroupPlan(student.plan), student.lessonTime)}
      </select></div>
      <div class="form-field"><label for="rn-plan">Convert To</label><select id="rn-plan" onchange="onRenewPlanChange(${id})">
@@ -5118,7 +5132,7 @@ function convertTrial(id){
        <button type="button" class="btn btn-sm" id="rn-method-both" onclick="selectRenewPaymentMethod('InstaPay + Cash')" style="flex:1;min-width:90px">InstaPay + Cash</button>
      </div>
    </div>
-   <div style="text-align:right;margin-top:14px"><button class="btn btn-gold" onclick="confirmRenewal(${id})">Confirm Conversion</button></div>`);
+   <div style="text-align:right;margin-top:14px"><button class="btn btn-gold" onclick="confirmRenewal(${id})">Confirm conversion</button></div>`);
  window._renewPaymentMethod='InstaPay';
  // Convert Trial reuses the renewal's custom-dates UI, so it must set up
  // the same state. Without the student id the price preview looked the
@@ -5158,7 +5172,7 @@ function renderTeachers(){
  const profiles=(db.teacherProfiles||[]).filter(p=>teacherInPayrollMonth(p, currentMonth()));
 
  if(!profiles.length){
-   tb.innerHTML='<tr><td colspan="7">No teacher profiles found.</td></tr>';
+   tb.innerHTML='<tr><td colspan="7">No teachers to pay this month — add teachers in Teacher Management.</td></tr>';
    document.getElementById('teacher-total').textContent=egp(0);
    return;
  }
@@ -5210,7 +5224,7 @@ function renderTeachers(){
       <td>${payable}${archivedNote}</td>
       <td><b>${egp(total)}</b>${overrideNote}${prepNote}${payDetail}${(p.status||'active')==='archived'?' <span class="badge badge-gray" style="font-size:10px">archived</span>':''}</td>
       <td><span class="badge ${paid?'badge-green':'badge-amber'}">${paid?'Paid':'Pending'}</span></td>
-      <td><button class="btn btn-sm" onclick="togglePayrollPaid('${jsString(p.name)}')">${paid?'Undo':'Mark Paid'}</button> <button class="btn btn-sm" onclick="openPayrollAdjust('${jsString(p.name)}')" title="Deduct from this month's pay, with a reason (shows on the photo)">✎ Adjust</button> <button class="btn btn-sm" onclick="printTeacherPayrollLessons('${jsString(p.name)}')" title="Downloads a day-by-day lesson summary for this teacher's current payroll period">🖨️ Print Lessons</button></td>
+      <td><button class="btn btn-sm" onclick="togglePayrollPaid('${jsString(p.name)}')">${paid?'Undo':'Mark paid'}</button> <button class="btn btn-sm" onclick="openPayrollAdjust('${jsString(p.name)}')" title="Deduct from this month's pay, with a reason (shows on the photo)">✎ Adjust</button> <button class="btn btn-sm" onclick="printTeacherPayrollLessons('${jsString(p.name)}')" title="Downloads a day-by-day lesson summary for this teacher's current payroll period">🖨️ Print lessons</button></td>
    </tr>`;
  }).join('');
 
@@ -5378,7 +5392,7 @@ function addExpense(){
   const desc=document.getElementById('e-desc').value.trim();
   const cat=document.getElementById('e-cat').value;
   const amount=parseInt(document.getElementById('e-amount').value)||0;
-  if(!desc||!amount){alert('Please fill in description and amount');return;}
+  if(!desc||!amount){showToast('Please fill in description and amount');return;}
   const recurring=!!document.getElementById('e-recurring')?.checked;
   const expense={id:Date.now(),desc,cat,amount,month:currentMonth()};
   if(recurring) expense.recurring=true;
@@ -5832,7 +5846,7 @@ function renderProducts(){
 function addOtherRevenue(){
   const desc=document.getElementById('or-desc').value.trim();
   const amount=parseInt(document.getElementById('or-amount').value)||0;
-  if(!desc||!amount){alert('Please fill in description and amount');return;}
+  if(!desc||!amount){showToast('Please fill in description and amount');return;}
   const revenue={id:Date.now(),desc,amount,month:currentMonth()};
   db.otherRevenue.push(revenue);
   save();
@@ -6013,7 +6027,7 @@ function openAddManualException(){
       <input id="mx-search" placeholder="Search…" oninput="filterManualExceptionStudents()" style="margin-bottom:6px">
       <select id="mx-student" onchange="onManualExceptionStudent()"><option value="">— pick a student —</option>${studs.map(x=>`<option value="${escapeAttr(String(x.id))}" data-teacher="${escapeAttr(x.teacher||'')}">${escapeHtml(x.name||'?')}${x.instrument?' — '+escapeHtml(x.instrument):''}</option>`).join('')}</select></div>
     <div class="form-field wide"><label for="mx-teacher">Teacher</label><select id="mx-teacher"><option value="">—</option>${teachers.map(t=>`<option>${escapeHtml(t)}</option>`).join('')}</select></div>
-    <div class="form-field wide"><label for="mx-date">Date</label><input id="mx-date" type="date" value="${today}"></div>
+    <div class="form-field wide"><label for="mx-date">Date</label>${dateFieldHtml('mx-date', today)}</div>
     <div class="form-field wide"><label for="mx-note">What was the exception?</label><input id="mx-note" placeholder="e.g. late cancellation forgiven"></div>
     <div style="text-align:right;margin-top:10px"><button class="btn btn-gold" onclick="saveManualException()">Add exception</button></div>`);
 }
@@ -6032,7 +6046,7 @@ function onManualExceptionStudent(){
 function saveManualException(){
   const sid=String(document.getElementById('mx-student')?.value||'');
   const st=(db.students||[]).find(x=>String(x.id)===sid);
-  const date=String(document.getElementById('mx-date')?.value||'');
+  const date=anyDateToIso(document.getElementById('mx-date')?.value||'');
   if(!st){ showToast('Pick a student.'); return; }
   if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){ showToast('Pick a date.'); return; }
   const ex={id:'ex_'+Date.now(), date, studentId:st.id, studentName:st.name||'',
@@ -6079,6 +6093,10 @@ async function deleteExceptionFromSupabase(id){
 // planner) paid event fees DO count in Overview's income and net profit —
 // as their own "Event fees" line, in the month each was paid (paidAt);
 // Undo takes them out again.
+// Unique id tail: time + a running counter + random. Many records made in
+// the same millisecond (an import, a fixture) never share an id (v364).
+let _uidSeq=0;
+function uniqueIdPart(){ _uidSeq=(_uidSeq+1)%1e6; return Date.now()+'_'+_uidSeq.toString(36)+Math.random().toString(36).slice(2,6); }
 function eventsList(){ db.events=db.events||[]; return db.events; }
 // Event fees PAID in a calendar month (by the date each was marked paid).
 function eventFeesForMonth(month){
@@ -6248,7 +6266,7 @@ function studentPersonCourses(st){
 function newStudentPerformer(st){
   const courses=studentPersonCourses(st);
   const uniq=a=>a.filter((x,i)=>x && a.indexOf(x)===i);
-  return {id:'pf_'+Date.now()+'_'+Math.random().toString(36).slice(2,6), kind:'student', studentId:st.id, name:st.name||'',
+  return {id:'pf_'+uniqueIdPart(), kind:'student', studentId:st.id, name:st.name||'',
     instruments:uniq(courses.map(c=>c.instrument||'')), teacher:uniq(courses.map(c=>c.teacher||'')).join(' / '),
     level:st.level||'', genre:'', songIdeas:'', notes:'', status:'invited', tagTitle:'', outReason:'', outAt:''};
 }
@@ -6275,7 +6293,7 @@ function nextActNumber(ev){
 }
 function newEventAct(ev, init){
   const fmt=(init && init.format) || 'Solo with backing track';
-  return Object.assign({backingNeeded: fmt==='Solo with backing track'}, {id:'act_'+Date.now()+'_'+Math.random().toString(36).slice(2,6), number:nextActNumber(ev),
+  return Object.assign({backingNeeded: fmt==='Solo with backing track'}, {id:'act_'+uniqueIdPart(), number:nextActNumber(ev),
     title:'', titleAuto:true, format:'Solo with backing track', teacher:'', songs:[], performers:[],
     lengthSec:null, changeoverMin:null, gear:'', readiness:'none', backingNeeded: fmt==='Solo with backing track', backingReady:false,
     mcNote:'', notes:'', cancelled:false, cancelledAt:''}, init||{});
@@ -6372,7 +6390,7 @@ function setEventSetting(eventId, key, value){
   const st=evSettings(ev);
   if(['changeover','bandChangeover','prepPay','prepIncluded','prepLength'].includes(key)) st[key]=Math.max(0, evNum(value, EV_DEFAULT_SETTINGS[key]));
   else if(key==='name'){ const v=String(value||'').trim(); if(v) ev.name=v; }
-  else if(key==='date') ev.date=String(value||'');
+  else if(key==='date'){ const raw=String(value||'').trim(), iso=anyDateToIso(raw); if(raw && !iso){ showToast('Write the date as dd/mm/yyyy.'); renderEventsPage(); return; } ev.date=iso; }
   else if(key==='fee') ev.fee=Math.max(0, evNum(value, 0));
   else st[key]=String(value==null?'':value);
   commitEvent(ev);
@@ -6456,7 +6474,7 @@ function confirmAddGuestPerformer(eventId){
   if(evPerformers(ev).some(p=>String(p.name||'').trim().toLowerCase()===name.toLowerCase())){ showToast(name+' is already a performer.'); return; }
   const inst=String(document.getElementById('evg-inst')?.value||'').split(',').map(s=>s.trim()).filter(Boolean);
   const prof=(db.teacherProfiles||[]).find(t=>String(t.name||'').toLowerCase()===name.toLowerCase());
-  evPerformers(ev).push({id:'pf_'+Date.now()+'_'+Math.random().toString(36).slice(2,6), kind:'guest', studentId:null,
+  evPerformers(ev).push({id:'pf_'+uniqueIdPart(), kind:'guest', studentId:null,
     teacherProfileId:prof?prof.id:null, name, instruments:inst, teacher:'', level:'', genre:'', songIdeas:'', notes:'',
     status:'confirmed', tagTitle:'', outReason:'', outAt:''});
   closeModal(); commitEvent(ev);
@@ -7061,14 +7079,14 @@ function bookEventSession(eventId){
     ? [...new Set((evFindAct(ev, actId)?.performers||[]).map(x=>String(x.performerId)))]
     : [...document.querySelectorAll('.eps-pf-'+ev.id)].filter(b=>b.checked).map(b=>b.value);
   if(!performerIds.length){ showToast(actId?'That act has no performers yet.':'Pick an act, or tick the performers.'); return; }
-  const date=g('date')?.value||'', time=g('time')?.value||'';
+  const date=anyDateToIso(g('date')?.value||''), time=g('time')?.value||'';
   const lengthMin=Math.max(5, Math.round(evNum(g('len')?.value, evNum(st.prepLength, 60))));
   const teacher=g('teacher')?.value||'';
   if(!teacher){ showToast('Pick the teacher running the session.'); return; }
   const clash=prepSessionClash(date, time, lengthMin, teacher, null);
   if(clash){ showToast(clash); return; }
   const payRaw=String(g('pay')?.value||'').trim();
-  const s={id:'eps_'+Date.now()+'_'+Math.random().toString(36).slice(2,6), eventId:ev.id, actId:actId||null, performerIds,
+  const s={id:'eps_'+uniqueIdPart(), eventId:ev.id, actId:actId||null, performerIds,
     date, time, lengthMin, teacher, pay:payRaw==='' ? null : Math.max(0, Number(payRaw)||0), status:'booked',
     notes:String(g('notes')?.value||'').trim(), createdAt:new Date().toISOString()};
   eventSessionsList().push(s);
@@ -7080,6 +7098,7 @@ function setEventSessionField(sessionId, key, value){
   const next=Object.assign({}, s);
   if(key==='lengthMin') next.lengthMin=Math.max(5, Math.round(evNum(value, 60)));
   else if(key==='pay') next.pay=String(value==null?'':value).trim()==='' ? null : Math.max(0, Number(value)||0);
+  else if(key==='date'){ const iso=anyDateToIso(value); if(!iso){ showToast('Write the date as dd/mm/yyyy.'); renderEventsPage(); return; } next.date=iso; }
   else next[key]=String(value==null?'':value);
   if(['date','time','lengthMin','teacher'].includes(key) && next.status!=='cancelled'){
     const clash=prepSessionClash(next.date, next.time, prepSessionLength(next), next.teacher, s.id);
@@ -7148,8 +7167,8 @@ function renderEventRehearsalsTab(ev){
     <b>Book a prep session</b>
     <div class="form-grid" style="margin-top:6px">
       <div class="form-field"><label>For</label><select id="eps-act-${ev.id}" onchange="onPrepActChange('${id}')"><option value="">— chosen performers —</option>${live.map(a=>`<option value="${escapeAttr(a.id)}">${escapeHtml(a.number+' '+actTitle(ev,a))}</option>`).join('')}</select></div>
-      <div class="form-field"><label>Date</label><input id="eps-date-${ev.id}" type="date" value="${escapeAttr(today)}"></div>
-      <div class="form-field"><label>Time</label><input id="eps-time-${ev.id}" type="time" value="17:00"></div>
+      <div class="form-field"><label>Date</label>${dateFieldHtml('eps-date-'+ev.id, today)}</div>
+      <div class="form-field"><label>Time</label>${timeSelectHtml('eps-time-'+ev.id, '17:00')}</div>
       <div class="form-field"><label>Length (min)</label><input id="eps-len-${ev.id}" type="number" min="5" step="5" value="${escapeAttr(evNum(st.prepLength,60))}"></div>
       <div class="form-field"><label>Teacher</label><select id="eps-teacher-${ev.id}"><option value="">— teacher —</option>${profs.map(t=>`<option value="${escapeAttr(t.name)}">${escapeHtml(t.name)}</option>`).join('')}</select></div>
       <div class="form-field"><label>Teacher pay (EGP)</label><input id="eps-pay-${ev.id}" type="number" min="0" placeholder="${escapeAttr(evNum(st.prepPay,250))} (event default)"></div>
@@ -7167,7 +7186,7 @@ function renderEventRehearsalsTab(ev){
     return `<div style="border-bottom:1px solid var(--border);padding:6px 0;${cancelled?'opacity:.5':''}">
       <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
         <b style="min-width:150px">${escapeHtml(prepSessionLabel(ev,s))}</b>
-        ${inp('date', s.date, 'date', '150px')}${inp('time', s.time, 'time', '120px')}
+        <span style="max-width:170px">${dateFieldHtml('epsr-'+s.id+'-date', s.date, `onchange="setEventSessionField('${sid}','date',this.value)"`)}</span>${timeSelectHtml('epsr-'+s.id+'-time', s.time, `style="width:auto" onchange="setEventSessionField('${sid}','time',this.value)"`)}
         ${inp('lengthMin', prepSessionLength(s), 'number', '70px', 'min="5" step="5" title="minutes"')}<small>min</small>
         <select id="epsr-${s.id}-teacher" style="width:auto" onchange="setEventSessionField('${sid}','teacher',this.value)">${profs.concat(profs.some(t=>t.name===s.teacher)?[]:[{name:s.teacher||''}]).map(t=>`<option value="${escapeAttr(t.name)}" ${t.name===s.teacher?'selected':''}>${escapeHtml(t.name||'—')}</option>`).join('')}</select>
         ${inp('pay', s.pay==null?'':s.pay, 'number', '80px', 'min="0" placeholder="'+escapeAttr(evNum(st.prepPay,250))+'" title="Teacher pay (EGP)"')}<small>EGP</small>
@@ -7204,7 +7223,12 @@ function renderEventSummaryTab(ev){
   const id=jsString(String(ev.id));
   const st=evSettings(ev), sc=eventSchedule(ev), sm=eventSummary(ev);
   const pf=evPerformers(ev), conf=pf.filter(p=>p.status==='confirmed').length;
-  const fld=(label, key, val, type, extra)=>`<div class="form-field"><label for="evset-${ev.id}-${key}">${label}</label><input id="evset-${ev.id}-${key}" type="${type||'text'}" value="${escapeAttr(val==null?'':val)}" ${extra||''} onchange="setEventSetting('${id}','${key}',this.value)"></div>`;
+  const fld=(label, key, val, type, extra)=>{
+    const fid='evset-'+ev.id+'-'+key, on=`onchange="setEventSetting('${id}','${key}',this.value)"`;
+    if(type==='date') return `<div class="form-field"><label for="${fid}">${label}</label>${dateFieldHtml(fid, val, on)}</div>`;
+    if(type==='time') return `<div class="form-field"><label for="${fid}">${label}</label>${timeSelectHtml(fid, val, on)}</div>`;
+    return `<div class="form-field"><label for="${fid}">${label}</label><input id="${fid}" type="${type||'text'}" value="${escapeAttr(val==null?'':val)}" ${extra||''} ${on}></div>`;
+  };
   return `
     <div class="form-grid">
       ${fld('Event name','name',ev.name)}${fld('Date','date',ev.date,'date')}${fld('Fee per student (EGP)','fee',ev.fee,'number','min="0"')}
@@ -7243,7 +7267,7 @@ function renderEventPerformersTab(ev){
     <span style="flex:1"></span>
     <button class="btn btn-sm btn-gold" onclick="openAddEventPerformers('${id}')">+ Students</button>
     <button class="btn btn-sm" onclick="openAddGuestPerformer('${id}')">+ Non-student</button>
-    ${(ev.participants||[]).length?`<button class="btn btn-sm" title="Add everyone on the Payments list as a performer" onclick="addPaymentListAsPerformers('${id}')">+ From Payments</button>`:''}
+    ${(ev.participants||[]).length?`<button class="btn btn-sm" title="Add everyone on the Payments list as a performer" onclick="addPaymentListAsPerformers('${id}')">+ From payments</button>`:''}
   </div>`;
   const rows=shown.map(p=>{
     const pid=jsString(String(p.id)), out=p.status==='out', detailsOpen=String(window._evOpenPerf)===String(p.id);
@@ -7356,7 +7380,8 @@ function renderEventActsTab(ev){
 
 function createAcademyEvent(){
   const name=String(document.getElementById('ev-name')?.value||'').trim();
-  const date=String(document.getElementById('ev-date')?.value||'').trim();
+  const dateRaw=String(document.getElementById('ev-date')?.value||'').trim(), date=anyDateToIso(dateRaw);
+  if(dateRaw && !date){ showToast('Write the date as dd/mm/yyyy.'); return; }
   const fee=Number(document.getElementById('ev-fee')?.value||0);
   if(!name){ showToast('Give the event a name.'); return; }
   if(!(fee>=0)){ showToast('The fee must be a number.'); return; }
@@ -7538,7 +7563,7 @@ function confirmImportCymaticsLive(){
     let p=evPerformers(ev).find(x=>x.kind!=='student' && _liveNorm(x.name)===_liveNorm(name));
     if(!p){
       const prof=(db.teacherProfiles||[]).find(t=>_liveNorm(t.name)===_liveNorm(name));
-      p={id:'pf_'+Date.now()+'_'+Math.random().toString(36).slice(2,6), kind:'guest', studentId:null, teacherProfileId:prof?prof.id:null,
+      p={id:'pf_'+uniqueIdPart(), kind:'guest', studentId:null, teacherProfileId:prof?prof.id:null,
          name, instruments:[], teacher:'', level:'', genre:'', songIdeas:'', notes:'', status:'confirmed', tagTitle:'', outReason:'', outAt:''};
       evPerformers(ev).push(p);
     }
@@ -7637,6 +7662,7 @@ function removeEventStudent(eventId, studentId){
   const ev=findEvent(eventId); if(!ev) return;
   const p=(ev.participants||[]).find(x=>String(x.studentId)===String(studentId)); if(!p) return;
   if(!confirm('Remove '+(p.name||'this student')+' from "'+ev.name+'"?'+(p.paid?'\n\nThey are marked as PAID.':''))) return;
+  if(typeof logRecordDeletion==='function') logRecordDeletion('eventParticipant', {id:'pp_'+studentId, eventId:ev.id, eventName:ev.name, item:p}, 'Removed from the event payment list');
   ev.participants=ev.participants.filter(x=>String(x.studentId)!==String(studentId));
   saveEvent(ev);
 }
@@ -9023,7 +9049,7 @@ function renderOverviewConflicts(){
       ${conflicts.slice(0,6).map(c=>`<div>${escapeHtml(c.teacher)} — ${formatLedgerDate(c.date)}: ${escapeHtml(c.a.student||'?')} &amp; ${escapeHtml(c.b.student||'?')} overlap</div>`).join('')}
       ${conflicts.length>6?`<div style="opacity:0.8">…and ${conflicts.length-6} more</div>`:''}
     </div>
-    <div style="margin-top:8px"><button class="btn btn-sm" onclick="switchPage('calendar', document.querySelector('[onclick*=&quot;calendar&quot;]'))">Open Calendar</button></div>
+    <div style="margin-top:8px"><button class="btn btn-sm" onclick="switchPage('calendar', document.querySelector('[onclick*=&quot;calendar&quot;]'))">Open calendar</button></div>
   </div>`;
 }
 
@@ -9379,8 +9405,8 @@ if(sum){sum.innerHTML=`<div class="metric"><div class="metric-label">Lessons</di
     </td>
     <td>
       ${(l.status!=='attended' && l.status!=='teacher_absent' && l.status!=='absent_excused') ? `<button class="btn btn-sm btn-gold" onclick="markLessonAttended(${l.id})">Attended</button>` : ''}
-      ${attendedUnpaid ? `<button class="btn btn-sm btn-gold" onclick="markLessonAttended(${l.id})">Mark Paid</button>` : ''}
-      ${owed && !linkedMakeup ? `<button class="btn btn-sm btn-gold" onclick="openScheduleMakeup(${l.id})">Schedule Makeup</button>` : ''}
+      ${attendedUnpaid ? `<button class="btn btn-sm btn-gold" onclick="markLessonAttended(${l.id})">Mark paid</button>` : ''}
+      ${owed && !linkedMakeup ? `<button class="btn btn-sm btn-gold" onclick="openScheduleMakeup(${l.id})">Schedule make-up</button>` : ''}
       <button class="btn btn-sm" onclick="editLesson(${l.id})">Edit</button>
       ${(l.status_record||'active')==='archived'
     ? `<button class="btn btn-sm btn-gold" onclick="restoreLesson(${l.id})">Restore</button>`
@@ -9401,10 +9427,15 @@ if(sum){sum.innerHTML=`<div class="metric"><div class="metric-label">Lessons</di
 }
 
 function deleteLesson(id){
- if(!confirm('Delete this lesson permanently? This cannot be undone.')) return;
+ if(!confirm('Delete this lesson?\n\nIt can be restored from Database → Deletion Log.')) return;
  const l=db.lessons.find(x=>x.id===id);
  if(!l) return;
  const lessonId=l.id;
+ // v364: every delete goes to the Deletion Log — the lesson and its log(s).
+ if(typeof logRecordDeletion==='function'){
+   logRecordDeletion('lesson', l, 'Deleted from the lessons list');
+   (db.lessonLogs||[]).filter(log=>log.lessonId===lessonId).forEach(log=>logRecordDeletion('lessonLog', log, 'Deleted with its lesson'));
+ }
  // Capture the log ids tied to this lesson before we drop them locally, so
  // we can remove them from the cloud too.
  const removedLogIds=(db.lessonLogs||[]).filter(log=>log.lessonId===lessonId).map(log=>log.id);
@@ -9568,9 +9599,8 @@ function editLesson(id){
  // time input, no different in spirit from the existing custom payroll
  // amount override right below it.
  const timeField=timeOpts
-   ? `<div class="form-field"><label for="el-time">Time Slot</label><select id="el-time" onchange="onEditLessonTimeSelectChange()">${timeOpts}<option value="__custom__">Custom time…</option></select>
-       <input id="el-time-custom" type="time" value="${escapeAttr(l.time)}" style="display:none;margin-top:6px"></div>`
-   : `<div class="form-field"><label for="el-time">Time</label><input id="el-time" type="time" value="${escapeAttr(l.time)}"></div>`;
+   ? `<div class="form-field"><label for="el-time">Time Slot</label><select id="el-time" data-custom-time onchange="onEditLessonTimeSelectChange()">${timeOpts}<option value="__custom__">${CUSTOM_TIME_LABEL}</option></select></div>`
+   : `<div class="form-field"><label for="el-time">Time</label>${timeSelectHtml('el-time', l.time)}</div>`;
  openModal('Edit Lesson - '+(l.student||''), `
    <div class="teacher-log-grid">
      <div class="form-field"><label for="el-date">Date</label><div style="display:flex;gap:4px"><input id="el-date" type="text" placeholder="dd/mm/yyyy" maxlength="10" oninput="maskDateInput(this)" onchange="updateEditLessonTimeOptions(${l.id})" value="${escapeAttr(isoToDmy(l.date))}"><button type="button" class="btn btn-sm" onclick="openDatePicker('el-date')">📅</button></div></div>
@@ -9620,7 +9650,7 @@ function editLesson(id){
    <button class="btn" style="width:100%" onclick="undoDoubleSession('${escapeAttr(String(l.id))}')">
      ↩ Make it a single session again<div style="font-size:11px;opacity:0.75;font-weight:400">Returns the make-up credit and keeps the lesson where it is</div>
    </button>` : ''}
-   <div style="text-align:right;margin-top:14px"><button class="btn btn-gold" onclick="saveEditLesson(${l.id})">Save Lesson</button></div>`);
+   <div style="text-align:right;margin-top:14px"><button class="btn btn-gold" onclick="saveEditLesson(${l.id})">Save lesson</button></div>`);
 }
 
 function onEditLessonTimeSelectChange(){
@@ -9648,7 +9678,7 @@ function updateEditLessonTimeOptions(id){
   const currentTime=wasCustom ? (customEl?.value||l.time) : (timeEl.value||l.time);
   const newOpts=getLessonTimeOptions(teacherName, dayName, currentTime, newDateIso, id);
   if(newOpts && timeEl.tagName==='SELECT'){
-    timeEl.innerHTML=newOpts+'<option value="__custom__">Custom time…</option>';
+    timeEl.innerHTML=newOpts+'<option value="__custom__">'+CUSTOM_TIME_LABEL+'</option>';
     if(wasCustom){
       timeEl.value='__custom__';
       if(customEl) customEl.style.display='block';
@@ -9761,7 +9791,7 @@ function markLessonAttended(id){
  if(!l) return;
  const wasAttendedUnpaid = l.status==='attended' && l.unpaid;
  l.status='attended';
- // "Mark Paid" on an already attended-unpaid lesson clears the flag.
+ // "Mark paid" on an already attended-unpaid lesson clears the flag.
  // A fresh mark-attended sets it based on the month's payment status:
  // unpaid unless the student is already marked paid for that month.
  l.unpaid = wasAttendedUnpaid ? false : attendedLessonIsUnpaid(l);
@@ -10040,7 +10070,7 @@ async function deleteNoteFromSupabase(id){
 function removeStudentPermanently(id){
   const s=db.students.find(x=>x.id===id);
   if(!s) return;
-  if(!confirm('Permanently delete '+(s.name||'this student')+'? This cannot be undone -- their record, lessons, and lesson logs will all be removed for good, including from Supabase if connected. Consider Archive instead if you might need this data later.')) return;
+  if(!confirm('Permanently delete '+(s.name||'this student')+'?\n\nTheir record, lessons, lesson logs and payments are removed from this device and the cloud. A copy goes to Database → Deletion Log, so it can be restored. Archive instead if they may come back.')) return;
   const lessonIds=new Set((db.lessons||[]).filter(l=>String(l.studentId)===String(id)).map(l=>l.id));
   // Snapshot the DEPENDENT data before destroying it, not just the
   // student record. Logging only the student made a "recovery" that
@@ -10744,7 +10774,7 @@ const SUPABASE_KEY='sb_publishable__oGaCB9QMgIe5uf-jTbXSg_BSEmtL_f';
 // A new admin account (or an admin reset through "Migrate Existing Staff
 // Login") gets a random one-off password, shown once to the admin who
 // made it and stored nowhere. The new admin then picks their own with
-// "Change My Password". No readable-from-source fallback exists: if the
+// "Change my password". No readable-from-source fallback exists: if the
 // browser has no secure random source, the action is refused.
 const ADMIN_TEMP_PASSWORD_CHARS='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
 function generateAdminTempPassword(length=16){
@@ -10794,7 +10824,7 @@ async function verifyPasswordWithoutSignIn(email, password){
   }
 }
 
-// "Change My Password" (Cloud tab) — for the admin signed in on this
+// "Change my password" (Cloud tab) — for the admin signed in on this
 // device only. Asks for the current password first, so an unlocked
 // laptop isn't enough to lock the real admin out of their own account.
 async function changeMyAdminPassword(){
@@ -10802,10 +10832,10 @@ async function changeMyAdminPassword(){
   const current=val('my-current-password'), next=val('my-new-password'), again=val('my-new-password-again');
   if(!window.supabaseClientV1){ alert('Supabase not connected.'); return; }
   if(!session || session.role!=='admin'){ alert('Only an administrator can change their password here.'); return; }
-  if(!current || !next || !again){ alert('Please fill in all three password fields.'); return; }
-  if(next!==again){ alert('The two new passwords don\'t match.'); return; }
-  if(next.length<10){ alert('The new password must be at least 10 characters.'); return; }
-  if(next===current){ alert('The new password must be different from the current one.'); return; }
+  if(!current || !next || !again){ showToast('Please fill in all three password fields.'); return; }
+  if(next!==again){ showToast('The two new passwords don\'t match.'); return; }
+  if(next.length<10){ showToast('The new password must be at least 10 characters.'); return; }
+  if(next===current){ showToast('The new password must be different from the current one.'); return; }
 
   const {data}=await window.supabaseClientV1.auth.getSession();
   const email=data?.session?.user?.email;
@@ -11271,6 +11301,8 @@ const DELETABLE_RECORD_TYPES={
   eventPerformer:   {nested:'performers',           label:'Event performer',  describe:r=>((r.item||{}).name||'?')+' — '+(r.eventName||'event')},
   payrollDeduction: {collection:'payrollDeductions', label:'Payroll deduction', describe:r=>(r.teacher||'?')+' — '+(r.month||'')+' · − '+(Number(r.amount)||0)+' · '+(r.reason||'')},
   eventSession:     {collection:'eventSessions',    label:'Prep session',     describe:r=>(r.label||'Prep session')+' — '+(r.date||'?')+' '+(r.time||'')+' · '+(r.teacher||'')},
+  eventParticipant: {nested:'participants',         label:'Event payment entry', describe:r=>((r.item||{}).name||'?')+(r.item&&r.item.paid?' (paid '+(Number(r.item.amount)||0)+')':'')+' — '+(r.eventName||'event')},
+  instrument:       {collection:'instruments',      label:'Instrument',       describe:r=>(r.name||'?')+' · '+(Number(r.quantity)||1)+' available'},
   eventAct:         {nested:'acts',                 label:'Event act',        describe:r=>((r.item||{}).number||'?')+' '+(((r.item||{}).songs||[])[0]||'')+' — '+(r.eventName||'event')},
   exception:        {collection:'exceptions',       label:'Exception',        describe:r=>(r.studentName||'?')+' — '+(r.date||'?')}
 };
@@ -11322,6 +11354,11 @@ function pushRestoredRecordToCloud(type, r){
     case 'event':           return call(typeof syncEventToSupabase==='function' ? syncEventToSupabase : null);
     case 'exception':       return call(typeof syncExceptionToSupabase==='function' ? syncExceptionToSupabase : null);
     case 'eventSession':    return call(typeof syncEventSessionToSupabase==='function' ? syncEventSessionToSupabase : null);
+    case 'instrument':
+      if(!window.supabaseClientV1) return;
+      return window.supabaseClientV1.from('instruments').insert([{name:r.name, quantity:Number(r.quantity)||1,
+        ...(r.sessionMinutes!=null?{session_minutes:Number(r.sessionMinutes)||45}:{})}])
+        .then(({error})=>{ if(error) console.warn('Instrument restore failed:', error.message); });
     case 'payrollDeduction': return call(typeof syncPayrollDeductionToSupabase==='function' ? syncPayrollDeductionToSupabase : null);
     case 'refund':
       if(!window.supabaseClientV1) return;
@@ -11349,7 +11386,8 @@ function restoreNestedEventRecord(entry, def){
   if(!ev){ showToast('That event no longer exists — restore the event first.'); return; }
   const list=ev[def.nested]=Array.isArray(ev[def.nested]) ? ev[def.nested] : [];
   const item=JSON.parse(JSON.stringify(snap.item||{}));
-  if(list.some(r=>String(r.id)===String(item.id))){ showToast('That '+def.label.toLowerCase()+' is already present.'); renderDeletionLog(); return; }
+  const same=r=>def.nested==='participants' ? String(r.studentId)===String(item.studentId) : String(r.id)===String(item.id);
+  if(list.some(same)){ showToast('That '+def.label.toLowerCase()+' is already present.'); renderDeletionLog(); return; }
   if(!confirm('Restore this '+def.label.toLowerCase()+'?\n\n'+entry.name)) return;
   list.push(item);
   if(def.nested==='performers'){
@@ -11387,7 +11425,7 @@ function restoreDeletedRecord(index){
   // Re-render whatever view owns this collection.
   ['renderStudents','renderLessons','renderWaitingList','renderPracticeSessionsPage',
    'renderNotesPage','renderResources','renderUpcomingAbsences','renderFinances',
-   'renderOverview','renderProfiles','renderEventsPage','renderCalendarPage','renderTeachers'].forEach(fn=>{
+   'renderOverview','renderProfiles','renderEventsPage','renderCalendarPage','renderTeachers','renderInstrumentPage','refreshInstrumentSelectors'].forEach(fn=>{
     if(typeof window[fn]==='function'){ try{ window[fn](); }catch(_){} }
   });
   renderDeletionLog();
@@ -13646,7 +13684,7 @@ async function cleanupRedundantLinkedLogins(){
 
 async function migrateExistingStaffLogin(){
   const email=(document.getElementById('migrate-staff-email')?.value||'').trim().toLowerCase();
-  if(!email){ alert('Please enter an email.'); return; }
+  if(!email){ showToast('Please enter an email.'); return; }
   if(!confirm('If '+email+' is an administrator, their password is replaced now with a new one-off password, shown on the next screen — their current password stops working immediately. If it\'s a teacher, their login is reset to their ID as before. Continue?')) return;
 
   // Try as an existing admin first
@@ -13677,12 +13715,12 @@ async function migrateExistingStaffLogin(){
     return;
   }
 
-  alert('No existing admin or teacher account found for this email. If they\'re new, use "Add Administrator" or "Create Logins for Everyone" instead to create a fresh login.\n\n(Admin attempt said: '+adminResult.error+')');
+  alert('No existing admin or teacher account found for this email. If they\'re new, use "Add Administrator" or "Create logins for everyone" instead to create a fresh login.\n\n(Admin attempt said: '+adminResult.error+')');
 }
 
 async function addNewAdmin(){
   const email=(document.getElementById('new-admin-email')?.value||'').trim();
-  if(!email){ alert('Please enter an email.'); return; }
+  if(!email){ showToast('Please enter an email.'); return; }
   if(!confirm('Create a new administrator account for '+email+'? They will have full access to everything — the same as your own account. A one-off password is shown on the next screen for you to give them.')) return;
 
   const tempPassword=generateAdminTempPassword();
@@ -14189,7 +14227,7 @@ function saveRenameInstrument(idx){
  const newName=document.getElementById('ri-name')?.value.trim()||'';
  const newQuantity=Math.max(1, Number(document.getElementById('ri-quantity')?.value)||1);
  const rawMinutes=Number(document.getElementById('ri-minutes')?.value);
- if(document.getElementById('ri-minutes') && !(rawMinutes>=15 && rawMinutes<=240)){ alert('Session length must be between 15 and 240 minutes.'); return; }
+ if(document.getElementById('ri-minutes') && !(rawMinutes>=15 && rawMinutes<=240)){ showToast('Session length must be between 15 and 240 minutes.'); return; }
  const newMinutes=rawMinutes>=15 ? Math.round(rawMinutes) : 45;
  if(!newName){ closeModal(); return; }
 
@@ -14243,9 +14281,10 @@ function deleteInstrument(idx){
  const studentCount=(db.students||[]).filter(s=>s.instrument===inst.name).length;
  const teacherCount=(db.teacherProfiles||[]).filter(p=>(p.instruments||[]).includes(inst.name)).length;
 
- if(!confirm(`${inst.name} is used by ${studentCount} students and ${teacherCount} teachers. Delete anyway?`)) return;
+ if(!confirm(`${inst.name} is used by ${studentCount} students and ${teacherCount} teachers. Delete anyway?\n\nIt can be restored from Database → Deletion Log (students and teachers keep it cleared).`)) return;
 
  const instName=inst.name;
+ if(typeof logRecordDeletion==='function') logRecordDeletion('instrument', Object.assign({id:'inst_'+inst.name}, inst), 'Deleted from Instruments');
  const clearedStudents=[], trimmedProfiles=[];
  (db.students||[]).forEach(s=>{ if(s.instrument===instName){ s.instrument=''; clearedStudents.push(s); } });
  (db.teacherProfiles||[]).forEach(p=>{
@@ -14268,7 +14307,7 @@ function deleteInstrument(idx){
 }
 async function addProfile(){
  const name=document.getElementById('p-name').value.trim();
- if(!name){ alert('Please enter a teacher name'); return; }
+ if(!name){ showToast('Please enter a teacher name'); return; }
  const p={
   id:Date.now(),
   name:name,
@@ -14311,7 +14350,7 @@ async function addProfile(){
         save();
         if(data.public_id){
           if(!p.email){
-            console.warn('Skipped auto-creating login for new teacher '+p.name+' — no email set yet. Add one via Edit Teacher, then use "Create Logins for Everyone" (Cloud tab) to create it.');
+            console.warn('Skipped auto-creating login for new teacher '+p.name+' — no email set yet. Add one via Edit Teacher, then use "Create logins for everyone" (Cloud tab) to create it.');
           } else {
             createLoginForRecord(data.public_id, 'teacher', data.id, {realEmail:p.email, password:data.public_id})
               .then(r=>{
@@ -14462,7 +14501,7 @@ function cancelAddCourseForm(){
 addStudent=function(){
  const first=document.getElementById('s-first')?.value.trim()||'';
  const last=document.getElementById('s-last')?.value.trim()||'';
- if(!first){alert('Please enter first name');return;}
+ if(!first){showToast('Please enter first name');return;}
  // The Teacher dropdown is deliberately reset to blank after every
  // successful add (below), so the next entry starts with a clean slate.
  // Without this check, forgetting to reselect a teacher silently creates
@@ -14471,9 +14510,9 @@ addStudent=function(){
  // column on the Calendar, so it's simply invisible with no warning at
  // the time it happens. Catch it here instead, same as the name check.
  const teacherVal=document.getElementById('s-teacher')?.value||'';
- if(!teacherVal){alert('Please select a teacher'); return;}
+ if(!teacherVal){showToast('Please select a teacher'); return;}
  { const dobRaw=(document.getElementById('s-dob')?.value||'').trim();
-   if(dobRaw && !validBirthDate(dmyToIso(dobRaw))){ alert('Date of birth must be a real past date written dd/mm/yyyy.'); return; } }
+   if(dobRaw && !validBirthDate(dmyToIso(dobRaw))){ showToast('Date of birth must be a real past date written dd/mm/yyyy.'); return; } }
  const phone1=document.getElementById('s-phone1')?.value.trim()||'';
  const fullName=(first+' '+last).trim().toLowerCase();
 
@@ -14607,7 +14646,7 @@ function editProfile(i){
        <option value="Mr" ${p.title==='Mr'?'selected':''}>Mr</option>
        <option value="Ms" ${p.title==='Ms'?'selected':''}>Ms</option>
      </select></div>
-     <div class="form-field"><label for="ep-rate">Rate</label><input id="ep-rate" type="number" value="${escapeAttr(p.rate||0)}"></div>
+     <div class="form-field"><label for="ep-rate">Rate per session (EGP)</label><input id="ep-rate" type="number" min="0" value="${escapeAttr(p.rate||0)}"></div>
    </div>
    <p style="margin-top:14px"><strong>Instruments</strong></p>
    <select id="ep-inst" multiple style="height:120px;width:100%">
@@ -14634,7 +14673,7 @@ function editProfile(i){
    <div id="ep-timeslots-container" class="teacher-log-grid" style="margin-top:8px">
      ${timeSlotMultiSelectHTML('ep-slots', p.timeSlots, currentDays)}
    </div>
-   <div style="text-align:right;margin-top:14px"><button class="btn btn-gold" onclick="saveEditProfile(${i})">Save Profile</button></div>`);
+   <div style="text-align:right;margin-top:14px"><button class="btn btn-gold" onclick="saveEditProfile(${i})">Save profile</button></div>`);
 }
 
 function refreshEditProfileTimeSlots(i){
@@ -16902,7 +16941,7 @@ async function _addStudentToSupabaseImpl(student){
       // would then match nothing in db.students.
       if(!student.linkedPersonId){
         if(!student.email){
-          console.warn('Skipped auto-creating login for new student '+student.name+' — no email set yet. Add one via Edit Student, then use "Create Logins for Everyone" (Cloud tab) to create it.');
+          console.warn('Skipped auto-creating login for new student '+student.name+' — no email set yet. Add one via Edit Student, then use "Create logins for everyone" (Cloud tab) to create it.');
         } else {
           createLoginForRecord(student.public_id, 'student', data[0].id, {realEmail:student.email})
             .then(r=>{ if(!r.success) console.warn('Auto login creation failed for new student:', r.error); });
@@ -16911,7 +16950,7 @@ async function _addStudentToSupabaseImpl(student){
     }
     return data;
   } catch(err){
-    alert('Supabase insert failed: ' + err.message);
+    showToast('⚠ Supabase insert failed: ' + err.message);
     throw err;
   }
 }
@@ -17124,7 +17163,7 @@ async function syncTeacherToSupabase(profile){
       .single();
 
     if(error){
-      alert('Teacher sync failed: ' + error.message);
+      showToast('⚠ Teacher sync failed: ' + error.message);
       return;
     }
 
@@ -17140,7 +17179,7 @@ async function syncTeacherToSupabase(profile){
     const el=document.getElementById('cloud-status');
     if(el) el.textContent='🟢 Teacher synced to Supabase';
   }catch(err){
-    alert('Teacher sync failed: ' + err.message);
+    showToast('⚠ Teacher sync failed: ' + err.message);
   }
 }
 
@@ -17200,7 +17239,7 @@ window.downloadCloud = async function(){
       .select('*');
 
     if(error){
-      alert('Teacher download failed: ' + error.message);
+      showToast('⚠ Teacher download failed: ' + error.message);
       return;
     }
 
@@ -17244,7 +17283,7 @@ window.downloadCloud = async function(){
     const el=document.getElementById('cloud-status');
     if(el) el.textContent='🟢 Students + Teachers downloaded from Supabase';
   }catch(err){
-    alert('Teacher download failed: ' + err.message);
+    showToast('⚠ Teacher download failed: ' + err.message);
   }
 };
 })();
@@ -17459,7 +17498,7 @@ async function syncLessonToSupabase(lesson){
         .order('lesson_date',{ascending:false});
 
       if(error){
-        alert('Lesson download failed: ' + error.message);
+        showToast('⚠ Lesson download failed: ' + error.message);
         return;
       }
 
@@ -17506,7 +17545,7 @@ async function syncLessonToSupabase(lesson){
       const el=document.getElementById('cloud-status');
       if(el) el.textContent='🟢 Students + Teachers + Lessons downloaded from Supabase';
     }catch(err){
-      alert('Lesson download failed: ' + err.message);
+      showToast('⚠ Lesson download failed: ' + err.message);
     }
   };
 })();
@@ -17549,7 +17588,7 @@ function openLessonPlanEditor(lessonId){
     </p>
     ${suggestedGoal && !currentPlan.trim() ? `<p style="color:var(--text-muted);font-size:13px;margin-bottom:10px">💡 Suggested from last session: ${escapeHtml(suggestedGoal)}</p>` : ''}
     <textarea id="plan-notes-${l.id}" placeholder="What to cover, pieces to work on, goals for this session..." style="min-height:220px;width:100%">${escapeHtml(currentPlan)}</textarea>
-    <div style="text-align:right;margin-top:14px"><button class="btn btn-gold" onclick="saveLessonPlan(${l.id})">Save Plan</button></div>
+    <div style="text-align:right;margin-top:14px"><button class="btn btn-gold" onclick="saveLessonPlan(${l.id})">Save plan</button></div>
   `);
 }
 
@@ -17673,7 +17712,7 @@ function restoreLesson(id){
         .order('created_at',{ascending:false});
 
       if(error){
-        alert('Expense download failed: ' + error.message);
+        showToast('⚠ Expense download failed: ' + error.message);
         return;
       }
 
@@ -17697,7 +17736,7 @@ function restoreLesson(id){
       const el=document.getElementById('cloud-status');
       if(el) el.textContent='🟢 Students + Teachers + Lessons + Expenses downloaded';
     }catch(err){
-      alert('Expense download failed: ' + err.message);
+      showToast('⚠ Expense download failed: ' + err.message);
     }
   };
 })();
@@ -17788,7 +17827,7 @@ async function syncExpenseToSupabase(expense){
       .single();
 
     if(error){
-      alert('Expense sync failed: ' + error.message);
+      showToast('⚠ Expense sync failed: ' + error.message);
       return;
     }
 
@@ -17801,7 +17840,7 @@ async function syncExpenseToSupabase(expense){
       save();
     }
   }catch(err){
-    alert('Expense sync failed: ' + err.message);
+    showToast('⚠ Expense sync failed: ' + err.message);
   }
 }
 </script>
@@ -17826,10 +17865,10 @@ async function syncExpenseUpdateToSupabase(expense){
       .eq('id', expense.supabase_id);
 
     if(error){
-      alert('Expense update failed: ' + error.message);
+      showToast('⚠ Expense update failed: ' + error.message);
     }
   }catch(err){
-    alert('Expense update failed: ' + err.message);
+    showToast('⚠ Expense update failed: ' + err.message);
   }
 }
 
@@ -17845,7 +17884,7 @@ function editExpense(id){
       </select></div>
       <div class="form-field"><label for="ee-amount">Amount (EGP)</label><input id="ee-amount" type="number" min="0" value="${escapeAttr(e.amount)}"></div>
     </div>
-    <div style="text-align:right;margin-top:14px"><button class="btn btn-gold" onclick="saveEditExpense(${e.id})">Save Expense</button></div>`);
+    <div style="text-align:right;margin-top:14px"><button class="btn btn-gold" onclick="saveEditExpense(${e.id})">Save expense</button></div>`);
 }
 
 function saveEditExpense(id){
@@ -17879,10 +17918,10 @@ async function syncExpenseArchiveToSupabase(expenseId,status){
       .eq('id', expenseId);
 
     if(error){
-      alert('Expense archive sync failed: ' + error.message);
+      showToast('⚠ Expense archive sync failed: ' + error.message);
     }
   }catch(err){
-    alert('Expense archive sync failed: ' + err.message);
+    showToast('⚠ Expense archive sync failed: ' + err.message);
   }
 }
 
@@ -17934,7 +17973,7 @@ async function syncOtherRevenueToSupabase(revenue){
       .single();
 
     if(error){
-      alert('Revenue sync failed: ' + error.message);
+      showToast('⚠ Revenue sync failed: ' + error.message);
       return;
     }
 
@@ -17944,7 +17983,7 @@ async function syncOtherRevenueToSupabase(revenue){
       save();
     }
   }catch(err){
-    alert('Revenue sync failed: ' + err.message);
+    showToast('⚠ Revenue sync failed: ' + err.message);
   }
 }
 
@@ -17962,10 +18001,10 @@ async function syncOtherRevenueUpdateToSupabase(revenue){
       .eq('id', revenue.supabase_id);
 
     if(error){
-      alert('Revenue update failed: ' + error.message);
+      showToast('⚠ Revenue update failed: ' + error.message);
     }
   }catch(err){
-    alert('Revenue update failed: ' + err.message);
+    showToast('⚠ Revenue update failed: ' + err.message);
   }
 }
 
@@ -17977,7 +18016,7 @@ function editOtherRevenue(id){
       <div class="form-field wide"><label for="eor-desc">Description</label><input id="eor-desc" value="${escapeAttr(r.desc)}"></div>
       <div class="form-field"><label for="eor-amount">Amount (EGP)</label><input id="eor-amount" type="number" min="0" value="${escapeAttr(r.amount)}"></div>
     </div>
-    <div style="text-align:right;margin-top:14px"><button class="btn btn-gold" onclick="saveEditOtherRevenue(${r.id})">Save Revenue</button></div>`);
+    <div style="text-align:right;margin-top:14px"><button class="btn btn-gold" onclick="saveEditOtherRevenue(${r.id})">Save revenue</button></div>`);
 }
 
 function saveEditOtherRevenue(id){
@@ -18005,10 +18044,10 @@ async function syncOtherRevenueArchiveToSupabase(revenueId,status){
       .eq('id', revenueId);
 
     if(error){
-      alert('Revenue archive sync failed: ' + error.message);
+      showToast('⚠ Revenue archive sync failed: ' + error.message);
     }
   }catch(err){
-    alert('Revenue archive sync failed: ' + err.message);
+    showToast('⚠ Revenue archive sync failed: ' + err.message);
   }
 }
 
@@ -18764,6 +18803,141 @@ function maskDateInput(el){
   if(digits.length>4) out=digits.slice(0,2)+'/'+digits.slice(2,4)+'/'+digits.slice(4);
   else if(digits.length>2) out=digits.slice(0,2)+'/'+digits.slice(2);
   el.value=out;
+}
+// ── One way to pick a time, one way to pick a date (v363) ────────────────
+// Mario (25 Dec 2026): "every adding or editing feature that contains time
+// has a custom time". Every time dropdown carries data-custom-time: it always
+// ends with "✏️ Custom time…", and picking it opens the same small
+// hour : minute AM/PM picker under the dropdown. The chosen time becomes a
+// real "(Custom)" option on the dropdown itself, so every check that reads
+// the dropdown (rooms, teacher busy, saving) works unchanged. Every date is
+// typed dd/mm/yyyy with a 📅 calendar button.
+const CUSTOM_TIME_LABEL='✏️ Custom time…';
+function ctPad(n){ return String(n).padStart(2,'0'); }
+function ensureCustomTimeOption(sel){
+  if(!sel || sel.tagName!=='SELECT' || sel.multiple || !sel.hasAttribute('data-custom-time')) return;
+  const opts=[...sel.options];
+  const trig=opts.find(o=>o.value==='__custom__');
+  if(!trig){ const o=document.createElement('option'); o.value='__custom__'; o.textContent=CUSTOM_TIME_LABEL; sel.appendChild(o); }
+  else if(trig.textContent!==CUSTOM_TIME_LABEL) trig.textContent=CUSTOM_TIME_LABEL;
+}
+function applyCustomTimeControls(root){
+  const r=root || document;
+  if(r.matches && r.matches('select[data-custom-time]')) ensureCustomTimeOption(r);
+  if(r.querySelectorAll) r.querySelectorAll('select[data-custom-time]').forEach(ensureCustomTimeOption);
+}
+function ctPanelOf(sel){
+  const p=sel.nextElementSibling;
+  return (p && p.classList && p.classList.contains('ct-panel')) ? p : null;
+}
+function ctSetCustomOption(sel, t){
+  [...sel.querySelectorAll('option[data-custom]')].forEach(o=>o.remove());
+  const existing=[...sel.options].find(o=>o.value===t && o.value!=='__custom__');
+  if(existing){ sel.value=t; return; }
+  const o=document.createElement('option');
+  o.value=t; o.textContent=formatTime12h(t)+' (Custom)'; o.setAttribute('data-custom','1');
+  const trig=[...sel.options].find(x=>x.value==='__custom__');
+  sel.insertBefore(o, trig||null);
+  sel.value=t;
+}
+function ctShowPanel(sel, t){
+  let p=ctPanelOf(sel);
+  const [h24,m]=t.split(':').map(Number);
+  const h12=(h24%12)||12, ap=h24>=12?'PM':'AM';
+  const mins=[]; for(let i=0;i<60;i+=5) mins.push(i); if(!mins.includes(m)) mins.push(m); mins.sort((a,b)=>a-b);
+  const html=`<select class="ct-h" aria-label="Hour">${[1,2,3,4,5,6,7,8,9,10,11,12].map(h=>`<option value="${h}" ${h===h12?'selected':''}>${h}</option>`).join('')}</select>
+    <span>:</span>
+    <select class="ct-m" aria-label="Minute">${mins.map(x=>`<option value="${x}" ${x===m?'selected':''}>${ctPad(x)}</option>`).join('')}</select>
+    <select class="ct-ap" aria-label="AM or PM"><option ${ap==='AM'?'selected':''}>AM</option><option ${ap==='PM'?'selected':''}>PM</option></select>`;
+  if(!p){
+    p=document.createElement('div'); p.className='ct-panel';
+    sel.parentNode.insertBefore(p, sel.nextSibling);
+  }
+  p.innerHTML=html; p.style.display='flex';
+}
+function ctHidePanel(sel){ const p=ctPanelOf(sel); if(p) p.style.display='none'; }
+// Runs BEFORE the dropdown's own onchange (capture phase), so that handler
+// already sees a real time, never "__custom__".
+function onCustomTimeChange(e){
+  const t=e.target;
+  if(t && t.tagName==='SELECT' && t.hasAttribute('data-custom-time')){
+    if(t.value==='__custom__'){
+      const prev=/^\d{1,2}:\d{2}$/.test(t.dataset.ctPrev||'') ? t.dataset.ctPrev : '16:00';
+      ctSetCustomOption(t, prev.padStart(5,'0'));
+      ctShowPanel(t, t.value);
+    } else if(!(t.selectedOptions[0] && t.selectedOptions[0].hasAttribute('data-custom'))){
+      ctHidePanel(t);
+    }
+    if(/^\d{1,2}:\d{2}$/.test(t.value)) t.dataset.ctPrev=t.value;
+    return;
+  }
+  // A change inside the hour / minute / AM-PM picker
+  const p=t && t.closest && t.closest('.ct-panel');
+  if(p){
+    const sel=p.previousElementSibling; if(!sel) return;
+    const h=Number(p.querySelector('.ct-h').value)%12 + (p.querySelector('.ct-ap').value==='PM'?12:0);
+    const time=ctPad(h)+':'+ctPad(Number(p.querySelector('.ct-m').value));
+    ctSetCustomOption(sel, time);
+    sel.dataset.ctPrev=time;
+    e.stopPropagation();
+    sel.dispatchEvent(new Event('change', {bubbles:true}));
+  }
+}
+if(typeof document!=='undefined' && !window.__ctInstalled){
+  window.__ctInstalled=true;
+  document.addEventListener('change', onCustomTimeChange, true);
+  // v364: a number box's min/max is enforced, not just suggested — a typed
+  // "-200" in a money field becomes 0 before any save reads it.
+  document.addEventListener('change', e=>{
+    const t=e.target;
+    if(!t || t.tagName!=='INPUT' || t.type!=='number' || t.value==='') return;
+    const v=Number(t.value), min=t.getAttribute('min'), max=t.getAttribute('max');
+    if(min!=null && min!=='' && v<Number(min)){ t.value=min; if(typeof showToast==='function') showToast('Can\'t go below '+min+'.'); }
+    else if(max!=null && max!=='' && v>Number(max)){ t.value=max; if(typeof showToast==='function') showToast('Can\'t go above '+max+'.'); }
+  }, true);
+  const startCt=()=>{
+    // Static time dropdowns in the page (waiting list window).
+    ['wl-from','wl-to'].forEach(id=>{ const el=document.getElementById(id); if(el && el.options.length<=1) el.innerHTML=timeOptionsHtml(el.value||'', 'Any'); });
+    applyCustomTimeControls(document);
+    try{
+      new MutationObserver(muts=>{
+        for(const m of muts){
+          if(m.target && m.target.tagName==='SELECT') ensureCustomTimeOption(m.target);
+          m.addedNodes && m.addedNodes.forEach(n=>{ if(n.nodeType===1) applyCustomTimeControls(n); });
+        }
+      }).observe(document.body, {childList:true, subtree:true});
+    }catch(_){}
+  };
+  if(document.body) startCt(); else document.addEventListener('DOMContentLoaded', startCt);
+}
+// Quarter-hour times (7:00 AM – 11:45 PM) for free time fields; a value off
+// the list is kept as "(Custom)". `blank` adds a first empty choice.
+function timeOptionsHtml(value, blank){
+  const v=/^\d{1,2}:\d{2}$/.test(String(value||'')) ? String(value).padStart(5,'0') : '';
+  const out=[];
+  if(blank!=null) out.push(`<option value="" ${v?'':'selected'}>${escapeHtml(blank)}</option>`);
+  for(let m=7*60;m<=23*60+45;m+=15){
+    const t=ctPad(Math.floor(m/60))+':'+ctPad(m%60);
+    out.push(`<option value="${t}" ${t===v?'selected':''}>${formatTime12h(t)}</option>`);
+  }
+  if(v && !out.some(o=>o.includes(`value="${v}"`))) out.push(`<option value="${v}" data-custom="1" selected>${formatTime12h(v)} (Custom)</option>`);
+  out.push(`<option value="__custom__">${CUSTOM_TIME_LABEL}</option>`);
+  return out.join('');
+}
+function timeSelectHtml(id, value, attrs, blank){
+  return `<select id="${id}" data-custom-time ${attrs||''}>${timeOptionsHtml(value, blank)}</select>`;
+}
+function dateFieldHtml(id, iso, attrs){
+  const v=/^\d{4}-\d{2}-\d{2}$/.test(String(iso||'')) ? isoToDmy(iso) : String(iso||'');
+  return `<div style="display:flex;gap:4px"><input id="${id}" type="text" placeholder="dd/mm/yyyy" maxlength="10" oninput="maskDateInput(this)" value="${escapeAttr(v)}" ${attrs||''}><button type="button" class="btn btn-sm" onclick="openDatePicker('${id}')" title="Pick a date">📅</button></div>`;
+}
+// A date as typed (dd/mm/yyyy) or ISO → ISO, or '' if it isn't a real date.
+function anyDateToIso(v){
+  const s=String(v||'').trim();
+  const iso=/^\d{4}-\d{2}-\d{2}$/.test(s) ? s : (dmyToIso(s)||'');
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return '';
+  const d=new Date(iso+'T00:00:00Z');   // 31/02 is not a date
+  return (!isNaN(d) && d.toISOString().slice(0,10)===iso) ? iso : '';
 }
 
 // --- Lightweight calendar picker for dd/mm/yyyy text date fields ---
@@ -19868,7 +20042,7 @@ function openTeacherLessonLogEditor(logId){
         </div>` : ''}
         <div class="form-field wide"><label for="tw-homework">Homework Task</label><textarea id="tw-homework" placeholder="e.g. Practice C major scale, 10 minutes daily">${escapeHtml(log.homework)}</textarea></div>
       </div>
-      <div style="text-align:right;margin-top:14px"><button class="btn btn-gold" onclick="saveTeacherLessonLog('${jsString(log.id)}','${jsString(String(log.lessonId??''))}','${jsString(log.studentName||'')}')">Save Lesson Log</button></div>
+      <div style="text-align:right;margin-top:14px"><button class="btn btn-gold" onclick="saveTeacherLessonLog('${jsString(log.id)}','${jsString(String(log.lessonId??''))}','${jsString(log.studentName||'')}')">Save lesson log</button></div>
     </div>`);
 }
 
@@ -20308,7 +20482,7 @@ function openTeacherStudentWorkspace(studentId){
           <div style="margin:8px 0">${student.skillLevel ? `<span class="badge badge-purple">${escapeHtml(student.skillLevel)}</span>` : '<span style="color:var(--text-muted);font-size:13px">Not set</span>'}</div>
           <div class="card-title" style="margin-top:18px">Teacher Goal</div>
           <div class="teacher-empty" style="text-align:left">${escapeHtml(student.currentGoal||'No goal set.')}</div>
-          <button class="btn btn-sm btn-gold" style="margin-top:12px" onclick="openProgressEditor('${jsString(student.id)}')">✏️ Edit Progress</button>
+          <button class="btn btn-sm btn-gold" style="margin-top:12px" onclick="openProgressEditor('${jsString(student.id)}')">✏️ Edit progress</button>
         </div>
         <div>
           <div class="card-title">Lesson History</div>
@@ -20424,7 +20598,7 @@ function openMoveLessonModal(lessonId){
     <div class="form-field"><label for="move-lesson-target">Move to</label>
       <select id="move-lesson-target">${options}</select>
     </div>
-    <button class="btn btn-gold" onclick="confirmMoveLesson(${lesson.id})" style="margin-top:12px;width:100%">Move Lesson</button>
+    <button class="btn btn-gold" onclick="confirmMoveLesson(${lesson.id})" style="margin-top:12px;width:100%">Move lesson</button>
   `);
 }
 
@@ -20538,7 +20712,7 @@ function openAdminStudentProfile(studentId,studentName){
           <div style="margin:8px 0">${student.skillLevel ? `<span class="badge badge-purple">${escapeHtml(student.skillLevel)}</span>` : '<span style="color:var(--text-muted);font-size:13px">Not set</span>'}</div>
           <div class="card-title" style="margin-top:18px">Teacher Goal</div>
           <div class="teacher-empty" style="text-align:left">${escapeHtml(student.currentGoal||'No goal set.')}</div>
-          <button class="btn btn-sm btn-gold" style="margin-top:12px" onclick="openProgressEditor('${jsString(student.id)}')">✏️ Edit Progress</button>
+          <button class="btn btn-sm btn-gold" style="margin-top:12px" onclick="openProgressEditor('${jsString(student.id)}')">✏️ Edit progress</button>
         </div>
         <div>
           <div class="card-title">Lesson History${getLinkedCourses(student).length ? ' <span class="badge badge-purple" title="This person has other linked courses">🔗 '+getLinkedCourses(student).length+' other course(s)</span>' : ''}</div>
@@ -21444,7 +21618,7 @@ function renewStudentSubscription(id, preCheckIdsCsv){
       <div class="form-field"><label for="rn-day">Lesson Day</label><select id="rn-day" onchange="onRenewDayChange(${id})">
         ${dayChoices.map(d=>`<option value="${escapeAttr(d)}" ${d===student.lesson_day?'selected':''}>${escapeHtml(d)}</option>`).join('')}
       </select></div>
-      <div class="form-field"><label for="rn-time">Time Slot</label><select id="rn-time">
+      <div class="form-field"><label for="rn-time">Time Slot</label><select id="rn-time" data-custom-time>
         ${slotOptionsHtml(student.teacher, student.lesson_day, student.id, isGroupPlan(student.plan), student.lessonTime)}
       </select></div>
     </div>
@@ -21472,7 +21646,7 @@ function renewStudentSubscription(id, preCheckIdsCsv){
       <div class="form-field" id="rn-date-field" style="display:${isWeeklyPlan(student.plan)?'block':'none'}">
         <label for="rn-date">Session Date</label>
         <div style="display:flex;gap:4px">
-          <input id="rn-date" type="text" placeholder="dd/mm/yyyy" maxlength="10" oninput="maskDateInput(this)">
+          <input id="rn-date" type="text" placeholder="dd/mm/yyyy" maxlength="10" oninput="maskDateInput(this)" onchange="onRenewDateChange(${id})">
           <button type="button" class="btn btn-sm" onclick="openDatePicker('rn-date')">📅</button>
         </div>
       </div>
@@ -21525,11 +21699,12 @@ function renewStudentSubscription(id, preCheckIdsCsv){
         <button type="button" class="btn btn-sm" id="rn-method-both" onclick="selectRenewPaymentMethod('InstaPay + Cash')" style="flex:1;min-width:90px">InstaPay + Cash</button>
       </div>
     </div>
-    <div style="text-align:right;margin-top:14px"><button class="btn btn-gold" onclick="confirmRenewal(${id})">Confirm Renewal</button></div>`);
+    <div style="text-align:right;margin-top:14px"><button class="btn btn-gold" onclick="confirmRenewal(${id})">Confirm renewal</button></div>`);
   window._renewPaymentMethod='InstaPay';
   window._renewCustomDates=[];
   window._renewCustomStudentId=id;
   refreshRenewStartDateOptions(id);
+  syncRenewSessionDate(id, false);   // v364: weekly session date filled from the day
 }
 
 // Toggles between the normal auto-scheduled Plan section and the free
@@ -21751,6 +21926,7 @@ function onRenewPlanChange(id){
   if(field) field.style.display = isWeeklyPlan(plan) ? 'block' : 'none';
   const startField=document.getElementById('rn-startdate-field');
   if(startField) startField.style.display = isWeeklyPlan(plan) ? 'none' : 'block';
+  if(isWeeklyPlan(plan)) syncRenewSessionDate(id, false);
   if(typeof togglePackageFields==='function') togglePackageFields('rn');
 }
 
@@ -21774,6 +21950,49 @@ function onRenewDayChange(id){
     const cur=timeSel.value||'';
     timeSel.innerHTML=slotOptionsHtml(teacherName, dayName, id, isGroupPlan(plan), cur);
   }
+  refreshRenewStartDateOptions(id);
+  syncRenewSessionDate(id, true);
+}
+
+// v364 (Mario, 25 Dec): picking the day fills the Weekly session date by
+// itself — the same date the renewal would use if left blank: the next
+// lesson day after the student's last lesson (today counts when renewing
+// on their lesson day), never in the past.
+function renewDefaultSessionDate(id, dayName){
+  if(!dayName) return '';
+  const now=new Date();
+  const todayKey=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
+  const student=(db.students||[]).find(x=>String(x.id)===String(id));
+  const wasTrial=!!student && (student.plan==='trial' || student.plan==='group-trial');
+  const onLessonDay=!wasTrial && todayKey===nextWeekdayOnOrAfter(todayKey, dayName);
+  const dates=(db.lessons||[]).filter(l=>String(l.studentId)===String(id) && (l.status_record||'active')!=='archived')
+    .filter(l=>!(onLessonDay && l.date===todayKey)).map(l=>l.date).filter(Boolean).sort();
+  let d=nextWeekdayStrictlyAfter(dates.length ? dates[dates.length-1] : addDaysToDateString(todayKey,-1), dayName);
+  if(!d || d<todayKey) d=nextWeekdayOnOrAfter(todayKey, dayName);
+  return d||'';
+}
+function syncRenewSessionDate(id, dayChanged){
+  const inp=document.getElementById('rn-date'); if(!inp) return;
+  const dayName=document.getElementById('rn-day')?.value||'';
+  const cur=anyDateToIso(inp.value);
+  const curDay=cur ? WEEKDAY_NAMES[new Date(cur+'T00:00:00Z').getUTCDay()] : '';
+  const todayKey=getLocalTodayKey();
+  // Keep a date the admin chose if it still falls on the chosen day.
+  if(cur && curDay===dayName && cur>=todayKey) return;
+  if(cur && !dayChanged) return;
+  const d=renewDefaultSessionDate(id, dayName);
+  if(d) inp.value=isoToDmy(d);
+}
+// …and picking a date the other way round sets the day to match.
+function onRenewDateChange(id){
+  const iso=anyDateToIso(document.getElementById('rn-date')?.value||''); if(!iso) return;
+  const dayName=WEEKDAY_NAMES[new Date(iso+'T00:00:00Z').getUTCDay()];
+  const daySel=document.getElementById('rn-day');
+  if(!daySel || daySel.value===dayName) return;
+  if(![...daySel.options].some(o=>o.value===dayName)){ showToast((document.getElementById('rn-teacher')?.value||'The teacher')+' doesn\'t teach on '+dayName+'s — the lesson day stays '+daySel.value+'.'); return; }
+  daySel.value=dayName;
+  const timeSel=document.getElementById('rn-time');
+  if(timeSel){ const plan=document.getElementById('rn-plan')?.value||''; timeSel.innerHTML=slotOptionsHtml(document.getElementById('rn-teacher')?.value||'', dayName, id, isGroupPlan(plan), timeSel.value||''); }
   refreshRenewStartDateOptions(id);
 }
 
@@ -22871,11 +23090,11 @@ window.updateStudentTimeSlotOptions=function(){
   // asked yet.
   if(!teacherName){
     timeSel.innerHTML='<option value="">Choose a teacher first</option>'
-                    + '<option value="__custom__">✏️ Custom time...</option>';
+                    + '<option value="__custom__">✏️ Custom time…</option>';
     return;
   }
   const slots=getAvailableSlotsWithCapacity(teacherName, dayName, null, isGroupPlan(plan), startDate);
-  if(!slots.length){ timeSel.innerHTML='<option value="">No available slots for this day</option><option value="__custom__">✏️ Custom time...</option>'; return; }
+  if(!slots.length){ timeSel.innerHTML='<option value="">No available slots for this day</option><option value="__custom__">✏️ Custom time…</option>'; return; }
   timeSel.innerHTML=slots.map((slotInfo)=>{ const {time,full,shiftedFrom,actualStart,shortWindow,busyWith}=slotInfo;
     const bookValue=full ? '' : (actualStart||time);
     let label=formatTime12h(actualStart||time);
@@ -22885,7 +23104,7 @@ window.updateStudentTimeSlotOptions=function(){
     if(busySuffix) label+=busySuffix;
     else if(full) label+=' (Rooms Full)';
     return `<option value="${bookValue}" ${full?'disabled':''}>${escapeHtml(label)}</option>`;
-  }).join('') + '<option value="__custom__">✏️ Custom time...</option>';
+  }).join('') + '<option value="__custom__">✏️ Custom time…</option>';
 };
 
 // Reveals the custom-time text field when "Custom time..." is picked from
@@ -23084,7 +23303,7 @@ function openAddManualMakeup(){
     <div class="form-field wide"><label for="mm-student">Student (course)</label>
       <select id="mm-student" size="6" style="height:auto">${studs.map(s=>`<option value="${escapeAttr(String(s.id))}">${escapeHtml(s.name||'?')} — ${escapeHtml(s.instrument||'?')} (${escapeHtml(s.teacher||'?')})</option>`).join('')}</select></div>
     <div class="form-field wide"><label for="mm-reason">Reason</label><input id="mm-reason" placeholder="e.g. family emergency"></div>
-    <div class="form-field wide"><label for="mm-date">Date it relates to</label><input id="mm-date" type="date" value="${today}"></div>
+    <div class="form-field wide"><label for="mm-date">Date it relates to</label>${dateFieldHtml('mm-date', today)}</div>
     <label style="display:flex;align-items:center;gap:8px;font-size:13px;margin-top:6px;cursor:pointer">
       <input id="mm-show-teacher" type="checkbox" style="width:auto"> Let the teacher see it in their make-ups owed (date only)</label>
     <small style="display:block;color:var(--text-muted);margin-top:2px">Off: the teacher never sees this make-up. Its make-up session, once booked, shows to them like any lesson.</small>
@@ -23136,10 +23355,10 @@ function setManualMakeupTeacherVisible(lessonId, visible){
 function addManualMakeup(bookNow){
   const id=document.getElementById('mm-student')?.value;
   const reason=(document.getElementById('mm-reason')?.value||'').trim();
-  const date=(document.getElementById('mm-date')?.value||'').trim() || getLocalTodayKey();
+  const date=anyDateToIso(document.getElementById('mm-date')?.value||'') || getLocalTodayKey();
   const s=(db.students||[]).find(x=>String(x.id)===String(id));
-  if(!s){ alert('Choose a student.'); return; }
-  if(!reason){ alert('Please write a short reason (e.g. family emergency).'); return; }
+  if(!s){ showToast('Choose a student.'); return; }
+  if(!reason){ showToast('Please write a short reason (e.g. family emergency).'); return; }
   const credit={
     id:Date.now(), studentId:s.id, student:s.name, teacher:s.teacher||'', instrument:s.instrument||'',
     date, month:date.slice(0,7), time:'', status:'absent_excused', status_record:'active',
@@ -24248,8 +24467,8 @@ function renderFreeSlotsOverview(){
       <span id="free-slot-selection-count" style="color:var(--text-muted);font-size:13px"></span>
       <div style="display:flex;gap:8px">
         <button class="btn btn-sm" onclick="clearFreeSlotSelection()">Clear</button>
-        <button class="btn btn-sm" onclick="copyFreeSlotsText(this)">📋 Copy All</button>
-        <button class="btn btn-sm btn-gold" onclick="copySelectedFreeSlots(this)">📋 Copy Selected</button>
+        <button class="btn btn-sm" onclick="copyFreeSlotsText(this)">📋 Copy all</button>
+        <button class="btn btn-sm btn-gold" onclick="copySelectedFreeSlots(this)">📋 Copy selected</button>
       </div>
     </div>
     <div style="font-size:12px;color:var(--text-muted);margin-bottom:12px">Tap the times you want to send — pick a few across teachers/days, then Copy Selected.</div>
@@ -24437,7 +24656,7 @@ function openBookFreeSlot(teacherName, date, time, dayName){
     </div>
     <div id="bk-actions" style="margin-top:10px"></div>
     <div style="border-top:1px solid var(--border);margin:16px 0 12px"></div>
-    <button class="btn btn-gold" style="width:100%" onclick="addNewStudentInSlot()">➕ Add a NEW student in this slot</button>
+    <button class="btn btn-gold" style="width:100%" onclick="addNewStudentInSlot()">+ Add a new student in this slot</button>
   `);
 }
 
@@ -25219,7 +25438,7 @@ function openProgressEditor(studentId){
       </div>
     </div>
     <div style="text-align:right;margin-top:14px">
-      <button class="btn btn-gold" onclick="saveStudentProgress('${jsString(s.id)}')">Save Progress</button>
+      <button class="btn btn-gold" onclick="saveStudentProgress('${jsString(s.id)}')">Save progress</button>
     </div>`);
 }
 
@@ -25249,7 +25468,7 @@ function openAddMilestone(studentId){
       </div>
     </div>
     <div style="text-align:right;margin-top:14px">
-      <button class="btn btn-gold" onclick="saveMilestone('${jsString(studentId)}')">Add Milestone</button>
+      <button class="btn btn-gold" onclick="saveMilestone('${jsString(studentId)}')">+ Add milestone</button>
     </div>`);
 }
 
@@ -25373,7 +25592,7 @@ function isMakeupOwed(lesson){
 // chosen cutoff — for clearing a backlog of stale entries in bulk (e.g.
 // "everything from before September") without reviewing each one by hand,
 // and critically, WITHOUT deleting anything. Uses the exact same
-// resolution as the per-student "Already Made Up" option: the lesson
+// resolution as the per-student "Already made up" option: the lesson
 // record itself, its attendance history, and its payroll history are
 // left completely untouched — only makeupResolved is set, which is what
 // makes it stop counting as owed. If any of these were never genuinely
@@ -25941,12 +26160,12 @@ function showMakeupDetails(studentId, idsCsv){
       <thead><tr><th>Made Up?</th><th>Missed Lesson</th><th>Instrument</th><th>Reason</th><th>Time Left</th><th></th></tr></thead>
       <tbody>${rowsHtml||'<tr><td colspan="6">Nothing to schedule.</td></tr>'}</tbody>
     </table></div>
-    ${lessons.length ? `<div style="text-align:right;margin-top:14px"><button class="btn btn-gold" onclick="confirmMakeupDetailsChecked()">Mark Checked as Made Up</button></div>` : ''}
+    ${lessons.length ? `<div style="text-align:right;margin-top:14px"><button class="btn btn-gold" onclick="confirmMakeupDetailsChecked()">Mark checked as made up</button></div>` : ''}
   `);
 }
 
 // Marks every checked row in the Makeup Details modal as made-up-without-
-// booking (same resolution as the single-lesson "Already Made Up" option),
+// booking (same resolution as the single-lesson "Already made up" option),
 // then refreshes the modal in place so the resolved ones drop out of the
 // list immediately.
 function confirmMakeupDetailsChecked(){
@@ -26012,10 +26231,10 @@ function openScheduleMakeup(missedLessonId){
     <p style="color:var(--text-muted);margin-bottom:14px">Missed lesson: ${escapeHtml(formatLedgerDate(missed.date))}${missed.time?' at '+escapeHtml(formatTime12h(missed.time)):''} — ${escapeHtml(STATUS_LABELS[missed.status]||missed.status)}</p>
 
     <div style="display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap">
-      <button type="button" class="btn ms-path-btn" id="ms-path-btn-double" onclick="switchMakeupPath('double',${missedLessonId})">💠 Double Session</button>
-      <button type="button" class="btn ms-path-btn" id="ms-path-btn-separate" onclick="switchMakeupPath('separate',${missedLessonId})">📅 Separate Day</button>
-      <button type="button" class="btn ms-path-btn" id="ms-path-btn-done" onclick="switchMakeupPath('done',${missedLessonId})">✅ Already Made Up</button>
-      ${missed.status==='teacher_absent' && missed.time ? `<button type="button" class="btn" id="ms-same-time-next-week" onclick="makeupSameTimeNextWeek(${missedLessonId})">⏭ Same Time Next Week</button>` : ''}
+      <button type="button" class="btn ms-path-btn" id="ms-path-btn-double" onclick="switchMakeupPath('double',${missedLessonId})">💠 Double session</button>
+      <button type="button" class="btn ms-path-btn" id="ms-path-btn-separate" onclick="switchMakeupPath('separate',${missedLessonId})">📅 Separate day</button>
+      <button type="button" class="btn ms-path-btn" id="ms-path-btn-done" onclick="switchMakeupPath('done',${missedLessonId})">✅ Already made up</button>
+      ${missed.status==='teacher_absent' && missed.time ? `<button type="button" class="btn" id="ms-same-time-next-week" onclick="makeupSameTimeNextWeek(${missedLessonId})">⏭ Same time next week</button>` : ''}
     </div>
 
     <div id="ms-panel-double" class="ms-path-panel">
@@ -26032,7 +26251,7 @@ function openScheduleMakeup(missedLessonId){
       <div id="ms-double-custom-fields" style="display:${hasAnyOption?'none':'block'};margin-top:10px">
         <div class="teacher-log-grid">
           <div class="form-field"><label for="msd-date">Date</label><div style="display:flex;gap:4px"><input id="msd-date" type="text" placeholder="dd/mm/yyyy" maxlength="10" oninput="maskDateInput(this)" onchange="updateDoubleSessionCustomSlots(${missedLessonId})"><button type="button" class="btn btn-sm" onclick="openDatePicker('msd-date')">📅</button></div></div>
-          <div class="form-field"><label for="msd-time">Start Time</label><select id="msd-time" onchange="updateMakeupPreview(${missedLessonId})"><option value="">Pick a day first</option></select></div>
+          <div class="form-field"><label for="msd-time">Start Time</label><select id="msd-time" data-custom-time onchange="updateMakeupPreview(${missedLessonId})"><option value="">Pick a day first</option></select></div>
         </div>
         <div id="msd-note" style="margin-top:6px;font-size:12px;color:var(--text-muted)"></div>
       </div>
@@ -26045,7 +26264,7 @@ function openScheduleMakeup(missedLessonId){
         <div class="form-field"><label for="ms-teacher">Teacher</label><select id="ms-teacher" onchange="updateMakeupSeparateDaySlots(${missedLessonId})">
           ${(db.teacherProfiles||[]).filter(p=>(p.status||'active')!=='archived').map(p=>`<option value="${escapeAttr(p.name)}" ${p.name===missed.teacher?'selected':''}>${escapeHtml(p.name)}</option>`).join('')}
         </select></div>
-        <div class="form-field"><label for="ms-time">Time Slot</label><select id="ms-time" onchange="updateMakeupPreview(${missedLessonId})"><option value="">Pick a date first</option></select></div>
+        <div class="form-field"><label for="ms-time">Time Slot</label><select id="ms-time" data-custom-time onchange="updateMakeupPreview(${missedLessonId})"><option value="">Pick a date first</option></select></div>
       </div>
       <div id="ms-capacity-note" style="margin-top:6px;font-size:12px;color:var(--text-muted)"></div>
     </div>
@@ -26060,7 +26279,7 @@ function openScheduleMakeup(missedLessonId){
 
     <div id="ms-preview-line" style="margin-top:16px;padding:10px 12px;border-radius:6px;background:var(--surface2,#1e1c17);border:1px solid var(--border);font-size:13px;color:var(--text-muted)"></div>
 
-    <button class="btn btn-gold" id="ms-primary-btn" style="margin-top:12px;width:100%" onclick="confirmMakeupPrimary(${missedLessonId})">Make This a Double Session</button>
+    <button class="btn btn-gold" id="ms-primary-btn" style="margin-top:12px;width:100%" onclick="confirmMakeupPrimary(${missedLessonId})">Make this a double session</button>
   `);
   switchMakeupPath('double', missedLessonId);
 }
@@ -26080,7 +26299,7 @@ function switchMakeupPath(path, missedLessonId){
   });
   const primary=document.getElementById('ms-primary-btn');
   if(primary){
-    primary.textContent = path==='double' ? 'Make This a Double Session'
+    primary.textContent = path==='double' ? 'Make this a double session'
       : path==='separate' ? 'Book Separate Makeup'
       : 'Confirm Already Made Up';
   }
@@ -27467,7 +27686,7 @@ function renderPracticeSessionsPage(){
         <span class="badge ${p.status==='attended'?'badge-green':'badge-blue'}">${p.status==='attended'?'Attended':'Scheduled'}</span>
       </td>
       <td>
-        <button class="btn btn-sm" onclick="togglePracticeSessionPaid(${p.id})">${p.paid?'Mark Unpaid':'Mark Paid'}</button>
+        <button class="btn btn-sm" onclick="togglePracticeSessionPaid(${p.id})">${p.paid?'Mark Unpaid':'Mark paid'}</button>
         ${p.status!=='attended' ? `<button class="btn btn-sm btn-gold" onclick="markPracticeSessionAttended(${p.id})">Attended</button>` : ''}
         <button class="btn btn-sm btn-danger" onclick="deletePracticeSession(${p.id})">Delete</button>
       </td>
@@ -27588,7 +27807,7 @@ function updatePracticeSlotOptions(){
   const slots=getEffectivePracticeSlotsForInstrument(date, instrument);
 
   if(!slots.length){
-    timeSel.innerHTML='<option value="">No standard slots this day</option><option value="__custom__">Custom time…</option>';
+    timeSel.innerHTML='<option value="">No standard slots this day</option><option value="__custom__">✏️ Custom time…</option>';
     if(noteEl) noteEl.textContent='The academy has no working hours on '+dayName+'.';
     return;
   }
@@ -27613,7 +27832,7 @@ function updatePracticeSlotOptions(){
   // configured slot grid the way lessons are — someone can come in to
   // practise at any hour the academy is open. The same escape hatch the
   // lesson editor already offers, for the same reason.
-  + '<option value="__custom__">Custom time…</option>';
+  + '<option value="__custom__">✏️ Custom time…</option>';
 
   if(noteEl){
     const blockedCount=slots.filter(t=>isRoomFullDuringRange(date,t,PRACTICE_SESSION_DURATION_MINUTES,null)).length;
@@ -27879,7 +28098,7 @@ function openTeacherAbsenceModal(){
   // rather than the currently-viewed calendar day being silently counted
   // as already chosen.
   window._absenceDates = [];
-  openModal('Mark Teacher Absent', `
+  openModal('Mark teacher absent', `
     <div class="form-field"><label for="ta-teacher">Teacher</label><select id="ta-teacher" onchange="updateTeacherAbsencePreview()">
       ${teachers.map(t=>`<option value="${escapeAttr(t)}">${escapeHtml(t)}</option>`).join('')}
     </select></div>
@@ -27905,8 +28124,8 @@ function openTeacherAbsenceModal(){
     </div>
     <div id="ta-range-fields" style="display:none">
       <div class="teacher-log-grid">
-        <div class="form-field"><label for="ta-from">From</label><input id="ta-from" type="text" placeholder="HH:MM (24h)" maxlength="5" oninput="updateTeacherAbsencePreview()"></div>
-        <div class="form-field"><label for="ta-to">To</label><input id="ta-to" type="text" placeholder="HH:MM (24h)" maxlength="5" oninput="updateTeacherAbsencePreview()"></div>
+        <div class="form-field"><label for="ta-from">From</label>${timeSelectHtml('ta-from', '', 'onchange="updateTeacherAbsencePreview()"', '— from —')}</div>
+        <div class="form-field"><label for="ta-to">To</label>${timeSelectHtml('ta-to', '', 'onchange="updateTeacherAbsencePreview()"', '— to —')}</div>
       </div>
       <div class="teacher-row-meta" style="margin-top:4px">Any lesson that overlaps this window (on each selected day) will be marked absent.</div>
     </div>
@@ -27914,7 +28133,7 @@ function openTeacherAbsenceModal(){
     <div id="ta-preview" style="margin-top:8px;font-size:12px;color:var(--text-muted)"></div>
     <div style="text-align:right;margin-top:14px">
       <button class="btn" onclick="closeModal()">Cancel</button>
-      <button class="btn btn-danger" onclick="confirmTeacherAbsence()">Mark Absent</button>
+      <button class="btn btn-danger" onclick="confirmTeacherAbsence()">Mark absent</button>
     </div>
   `);
   renderAbsenceDateChips();
@@ -28034,14 +28253,14 @@ function editTeacherAbsence(absenceId){
     </div>
     <div id="ea-range-fields" style="display:${a.scope==='range'?'block':'none'}">
       <div class="teacher-log-grid">
-        <div class="form-field"><label for="ea-from">From</label><input id="ea-from" type="text" placeholder="HH:MM (24h)" maxlength="5" value="${escapeAttr(a.fromTime||'')}"></div>
-        <div class="form-field"><label for="ea-to">To</label><input id="ea-to" type="text" placeholder="HH:MM (24h)" maxlength="5" value="${escapeAttr(a.toTime||'')}"></div>
+        <div class="form-field"><label for="ea-from">From</label>${timeSelectHtml('ea-from', a.fromTime||'', '', '— from —')}</div>
+        <div class="form-field"><label for="ea-to">To</label>${timeSelectHtml('ea-to', a.toTime||'', '', '— to —')}</div>
       </div>
     </div>
     <div class="form-field wide"><label for="ea-reason">Reason (optional)</label><input id="ea-reason" type="text" value="${escapeAttr(a.reason||'')}" placeholder="e.g. Sick leave, personal event"></div>
     <div style="text-align:right;margin-top:14px">
       <button class="btn" onclick="closeModal()">Cancel</button>
-      <button class="btn btn-gold" onclick="confirmEditTeacherAbsence('${escapeAttr(String(a.id))}')">Save Changes</button>
+      <button class="btn btn-gold" onclick="confirmEditTeacherAbsence('${escapeAttr(String(a.id))}')">Save changes</button>
     </div>
   `);
 }
@@ -28614,7 +28833,7 @@ function addPayrollDeduction(teacherName){
   const reason=String(document.getElementById('pd-reason')?.value||'').trim();
   if(!(amount>0)){ showToast('Enter the amount to deduct.'); return; }
   if(!reason){ showToast('Write the reason — the teacher sees it on the photo.'); return; }
-  const d={id:'pd_'+Date.now()+'_'+Math.random().toString(36).slice(2,6), teacher:teacherName, month:currentMonth(), amount, reason,
+  const d={id:'pd_'+uniqueIdPart(), teacher:teacherName, month:currentMonth(), amount, reason,
     createdBy:(typeof eventEditorName==='function'?eventEditorName():''), createdAt:new Date().toISOString()};
   payrollDeductionsList().push(d);
   save(); syncPayrollDeductionToSupabase(d);
@@ -28762,7 +28981,9 @@ function drawPayslipCanvas(M){
   const boxRows=Math.ceil(cells.length/2);
   const rateRows=M.rows.filter(r=>r.rateNote).length;
   const dedLines=sm.deductions.length;
-  const H=128+(M.rows.length+rateRows)*rowH+16+(boxRows*56+24)+92+(dedLines?30+dedLines*22:0)+(M.missing.length?56:0)+20;
+  // "Logs still missing" wraps onto as many lines as it needs (~60 chars each).
+  const missLines=[]; { let line=''; M.missing.forEach(m=>{ const next=line?line+' · '+m:m; if(next.length>60 && line){ missLines.push(line); line=m; } else line=next; }); if(line) missLines.push(line); }
+  const H=128+(M.rows.length+rateRows)*rowH+16+(boxRows*56+24)+92+(dedLines?30+dedLines*22:0)+(missLines.length?36+missLines.length*20:0)+20;
   const cv=document.createElement('canvas'); cv.width=W*S; cv.height=H*S;
   const x=cv.getContext('2d'); if(x.scale) x.scale(S,S);
   const F=(w,s)=>(w?w+' ':'')+s+'px Arial, sans-serif';
@@ -28816,7 +29037,7 @@ function drawPayslipCanvas(M){
   }
   if(M.missing.length){
     text('Logs still missing', pad, yy, F('bold',13), '#d93025');
-    text(M.missing.join(' · '), pad, yy+20, F('',13), '#1d1d1f');
+    missLines.forEach((ln,i)=>text(ln, pad, yy+20+i*20, F('',13), '#1d1d1f'));
   }
   return cv;
 }
