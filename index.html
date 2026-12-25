@@ -85,6 +85,114 @@ body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;min
 .card-title{font-size:13px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:var(--text-muted);margin-bottom:1rem;display:flex;align-items:center;gap:8px}
 .report-section-header{font-family:'DM Serif Display',serif;font-size:1.15rem;color:var(--gold-light);margin:2rem 0 0.75rem;padding-bottom:0.5rem;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px}
 .report-section-header:first-of-type{margin-top:0}
+/* ── Teacher view v2 (v366): one design, bottom tabs on phones, left rail on laptops ── */
+.teacher-workspace .teacher-shell{display:none !important}
+  :root{--tv-card:#1b1916;--tv-line:#2e2b26;--tv-gold:#c39017;--tv-goldbg:#2a2108}
+.tv2{font-family:"DM Sans",system-ui,sans-serif;color:var(--text);background:var(--bg);min-height:100vh}
+.tv2 button{font:inherit;color:inherit;cursor:pointer}
+.tv-main{padding:0 0 96px}
+.tv-wrap{max-width:760px;margin:0 auto}
+.tv-tabs{position:fixed;left:0;right:0;bottom:0;z-index:50;height:68px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:#161411;border-top:1px solid var(--tv-line);padding-bottom:env(safe-area-inset-bottom)}
+.tv-brand{display:none}
+.tv-tab{border:0;background:none;color:var(--text-muted);font-size:11px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;position:relative;min-height:44px}
+.tv-tab svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tv-tab.on{color:var(--gold-light)}
+.tv-tab i{position:absolute;top:8px;left:calc(50% + 6px);background:#d93025;color:#fff;font-style:normal;font-size:10px;font-weight:700;border-radius:9px;padding:1px 6px;line-height:1.4}
+@media(min-width:900px){
+  .tv-tabs{top:0;right:auto;width:230px;height:auto;display:flex;flex-direction:column;gap:4px;padding:22px 12px;border-top:0;border-right:1px solid var(--tv-line)}
+  .tv-brand{display:block;font-family:"DM Serif Display",serif;font-size:24px;color:var(--gold-light);padding:0 12px 18px;line-height:1.1}
+  .tv-brand small{display:block;font-family:"DM Sans",sans-serif;font-size:12px;color:var(--text-muted);letter-spacing:.04em}
+  .tv-tab{flex-direction:row;justify-content:flex-start;gap:12px;font-size:15px;padding:10px 12px;border-radius:12px}
+  .tv-tab.on{background:var(--tv-goldbg)}
+  .tv-tab i{position:static;margin-left:auto}
+  .tv-main{margin-left:230px;padding:12px 24px 40px}
+}
+.tv-top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 16px 6px}
+.tv-top small{display:block;color:var(--text-muted);font-size:13px}
+.tv-top h1{margin:0;font-size:22px;line-height:1.15;font-weight:700;font-family:"DM Sans",sans-serif}
+.tv-icon{width:44px;height:44px;border-radius:50%;border:1px solid var(--tv-line);background:var(--tv-card);font-size:20px;flex:none}
+@media(min-width:900px){.tv-top .tv-icon{display:none}}
+.tv-title{padding:16px 16px 0}.tv-title h1{margin:6px 0 0;font-size:24px;font-family:"DM Sans",sans-serif;font-weight:700}.tv-title p{margin:2px 0 0;color:var(--text-muted);font-size:14px}
+.tv-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:8px 16px 0}
+.tv-stat{background:var(--tv-card);border:1px solid var(--tv-line);border-radius:14px;padding:10px 12px;text-align:left;min-height:64px}
+.tv-stat b{display:block;font-size:22px;line-height:1.1}.tv-stat span{display:block;font-size:12px;color:var(--text-muted);line-height:1.25;margin-top:2px}
+.tv-banner{margin:12px 16px 0;background:var(--tv-goldbg);border:1px solid var(--tv-gold);color:var(--gold-light);border-radius:14px;padding:12px 12px 12px 14px;display:flex;align-items:center;gap:12px}
+.tv-banner p{margin:0;flex:1;font-size:15px;line-height:1.3}
+.tv-banner button{flex:none;white-space:nowrap;background:var(--tv-gold);color:#fff;border:0;border-radius:10px;padding:0 16px;height:44px;font-weight:700}
+.tv-banner.ok{border-color:#2d5a3a;background:var(--green-bg);color:var(--green-text)}
+.tv-h2{margin:18px 16px 8px;font-size:13px;font-weight:700;color:var(--text-muted);letter-spacing:.02em;font-family:"DM Sans",sans-serif;text-transform:none}
+.tv-row{display:flex;align-items:center;gap:12px;margin:0 16px 8px;background:var(--tv-card);border:1px solid var(--tv-line);border-radius:14px;padding:12px;width:calc(100% - 32px);text-align:left;box-sizing:border-box}
+.tv-row.flat{margin:0 0 8px;width:100%}
+.tv-row.now{border-color:var(--tv-gold);box-shadow:inset 0 0 0 1px var(--tv-gold)}
+.tv-row.dim{opacity:.6}
+.tv-tm{width:58px;flex:none;font-weight:700;font-size:16px;line-height:1.15}.tv-tm small{display:block;font-weight:400;color:var(--text-muted);font-size:12px}
+.tv-who{flex:1;min-width:0}.tv-who b{display:block;font-size:16px;line-height:1.25}.tv-who span{display:block;font-size:13px;color:var(--text-muted);line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tv-act{flex:none;height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--tv-line);background:#24211c;font-weight:700;font-size:14px;white-space:nowrap}
+.tv-act.gold{background:var(--tv-gold);border-color:var(--tv-gold);color:#fff}
+.tv-act.ok{background:var(--green-bg);border-color:#2d5a3a;color:var(--green-text)}
+.tv-tag{flex:none;font-size:12px;font-weight:700;border-radius:999px;padding:4px 10px;white-space:nowrap}
+.tv-tag.red{background:var(--red-bg);color:var(--red-text)}.tv-tag.amber{background:var(--tv-goldbg);color:var(--gold-light)}.tv-tag.blue{background:var(--blue-bg);color:var(--blue-text)}.tv-tag.green{color:var(--green-text)}
+.tv-mini{display:inline-block;font-size:11px;font-weight:500;color:var(--gold-light);background:var(--tv-goldbg);border-radius:999px;padding:1px 7px;margin-left:4px;vertical-align:middle}
+.tv-av{width:40px;height:40px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:700;font-size:15px;background:#2a261f;color:var(--gold-light)}
+.tv-chev{color:var(--text-muted);font-size:20px;flex:none}
+.tv-empty{margin:8px 16px;padding:18px;border:1px dashed var(--tv-line);border-radius:14px;color:var(--text-muted);text-align:center;font-size:14px}
+#modal-body .tv-empty{margin:8px 0}
+.tv-chips{display:flex;gap:8px;overflow-x:auto;padding:8px 16px 2px;scrollbar-width:none}
+.tv-chip{flex:none;height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--tv-line);background:var(--tv-card);font-size:14px;white-space:nowrap}
+.tv-title .tv-chip{height:32px;font-size:13px}
+.tv-chip.on{background:var(--tv-goldbg);border-color:var(--tv-gold);color:var(--gold-light);font-weight:700}
+.tv-search{display:block;margin:8px 16px 8px;width:calc(100% - 32px);height:44px;border-radius:12px;border:1px solid var(--tv-line);background:var(--tv-card);padding:0 14px;font-size:16px;color:var(--text);box-sizing:border-box}
+.tv-sub{margin:-6px 0 10px;color:var(--text-muted);font-size:14px}
+.tv-l{display:block;font-size:13px;color:var(--text-muted);margin:14px 0 6px;text-transform:none;letter-spacing:0}.tv-l span{font-size:12px}
+.tv-seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.tv-seg.five{grid-template-columns:repeat(5,minmax(0,1fr))}
+.tv-seg button{min-height:46px;border-radius:12px;border:1px solid var(--tv-line);background:var(--tv-card);font-size:13px;line-height:1.1;padding:0 4px;color:var(--text)}
+.tv-seg button.on{background:var(--tv-goldbg);border-color:var(--tv-gold);color:var(--gold-light);font-weight:700}
+.tv-kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 14px;background:var(--tv-card);border:1px solid var(--tv-line);border-radius:14px;padding:14px;font-size:15px;margin:14px 0 0}
+.tv-kv dt{color:var(--text-muted)}.tv-kv dd{margin:0}
+.tv-inp{width:100%;box-sizing:border-box}
+.tv-remind{background:#16140f;border:1px solid var(--tv-line);border-left:3px solid var(--tv-gold);border-radius:10px;padding:10px 12px;font-size:14px;color:var(--text-muted);margin-bottom:4px}
+.tv-remind b{color:var(--text);font-weight:500}
+.tv-fill{display:inline-block;margin-top:6px;background:none;border:0;color:var(--gold-light);font-size:14px;padding:6px 0;font-weight:700;text-align:left}
+.tv-gold{color:var(--gold-light);font-style:normal}
+.tv-checks{display:flex;flex-direction:column;gap:6px;max-height:220px;overflow-y:auto;border:1px solid var(--tv-line);border-radius:10px;padding:10px}
+.tv-checks label{display:flex;gap:8px;align-items:center;font-size:14px;text-transform:none;letter-spacing:0;color:var(--text)}
+.tv-checks input{width:auto;min-height:0}
+.tv-upload{margin:8px 16px 0;border:1.5px dashed var(--tv-gold);border-radius:16px;padding:16px;text-align:center;background:#15120c}
+.tv-upload b{display:block;color:var(--gold-light)}.tv-upload small{display:block;color:var(--text-muted);font-size:13px}
+.tv-up-btn{display:inline-flex;align-items:center;height:44px;padding:0 18px;border-radius:12px;background:var(--tv-gold);color:#fff !important;font-weight:700;margin-top:10px;cursor:pointer;text-transform:none;letter-spacing:0;font-size:15px}
+.tv-upload input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
+.tv-gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:4px 16px 0}
+@media(min-width:700px){.tv-gallery{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.tv-ph{border-radius:16px;overflow:hidden;background:var(--tv-card);border:1px solid var(--tv-line);box-shadow:0 6px 18px #0008}
+.tv-ph-img{display:block;width:100%;aspect-ratio:4/5;border:0;padding:0;background:#222 center/cover no-repeat}
+.tv-ph-cap{display:flex;align-items:center;gap:8px;padding:8px 10px}.tv-ph-cap span{flex:1;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tv-ph-cap .tv-act{height:32px;padding:0 10px;font-size:12px}
+.tv-res{margin:0 16px 8px;background:var(--tv-card);border:1px solid var(--tv-line);border-radius:14px;padding:12px}
+#modal-body .tv-res{margin:0 0 8px}
+.tv-res-h{display:flex;align-items:center;gap:10px}
+.tv-ft{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-weight:700;font-size:12px;flex:none;background:#26231d;color:var(--text-muted)}
+.tv-ft.audio{background:#2a1f3a;color:#c9a6ff}.tv-ft.pdf{background:#3a1d1a;color:#ff9b8f}.tv-ft.link{background:#13202e;color:var(--blue-text)}
+.tv-res audio{width:100%;margin-top:10px;height:40px}
+.tv-lb{position:fixed;inset:0;z-index:10050;background:#000;display:none;flex-direction:column}
+.tv-lb.open{display:flex}
+.tv-lb-img{flex:1;display:grid;place-items:center;overflow:hidden}
+.tv-lb-img img{max-width:100%;max-height:100%;object-fit:contain}
+.tv-lb-bar{display:flex;align-items:center;gap:8px;padding:10px 12px;color:#fff}
+.tv-lb-bar p{flex:1;margin:0;font-size:14px;text-align:center}
+.tv-lb-bar button{width:44px;height:44px;border-radius:50%;border:1px solid #fff3;background:#fff1;color:#fff;font-size:18px}
+/* Teacher pop-ups fill the phone screen, with the buttons always in reach */
+@media(max-width:700px){
+  body.tv2-on #app-modal{padding:0 !important;align-items:stretch !important}
+  body.tv2-on #app-modal>div{width:100vw !important;min-height:100vh;border-radius:0 !important;margin:0 !important;border:0 !important;padding:14px 16px 0 !important;box-sizing:border-box;display:flex;flex-direction:column}
+  body.tv2-on #modal-body{flex:1}
+  body.tv2-on #modal-title{font-size:19px}
+  body.tv2-on #modal-body .modal-actions,body.tv2-on #modal-footer{position:sticky;bottom:0;background:#141210;margin:16px -16px 0;padding:10px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--tv-line)}
+  body.tv2-on #modal-body .modal-actions .btn{flex:1;min-height:48px;font-size:16px}
+  body.tv2-on #modal-body .modal-actions .btn-gold{flex:2}
+}
+@media (prefers-reduced-motion:reduce){.tv2 *{transition:none!important;animation:none!important}}
+
 .ct-panel{display:flex;gap:4px;align-items:center;margin-top:6px}
 #modal-body .modal-actions{display:flex;gap:8px;justify-content:flex-end;align-items:center;flex-wrap:wrap;margin-top:16px}
 .ct-panel select{flex:1;min-width:0}
@@ -423,7 +531,7 @@ input::placeholder{color:var(--text-dim)}
       <div class="logo-text">Cymatics</div>
       <div class="logo-sub">Music Academy</div>
     </div>
-    <span id="build-version" title="Build version — check this against what your developer tells you when reporting an issue, to confirm you're on the file they mean" style="font-size:10px;color:var(--text-muted);opacity:0.5;margin-left:8px;align-self:flex-end;padding-bottom:2px">v2026.07.13-365</span>
+    <span id="build-version" title="Build version — check this against what your developer tells you when reporting an issue, to confirm you're on the file they mean" style="font-size:10px;color:var(--text-muted);opacity:0.5;margin-left:8px;align-self:flex-end;padding-bottom:2px">v2026.07.13-366</span>
   </div>
   <div style="display:flex;align-items:center;gap:0">
     <div id="sync-health-badge" onclick="syncHealthClick()" title="Click to sync now" style="cursor:pointer;border-radius:6px;padding:6px 12px;font-size:13px;font-weight:600;margin-right:12px;display:inline-flex;align-items:center;gap:6px;background:var(--surface2,#242220);border:1px solid var(--border)">
@@ -511,7 +619,7 @@ input::placeholder{color:var(--text-dim)}
       <option value="">Select Teacher &amp; Day first</option>
       </select>
       </div>
-      <div class="form-field"><label for="s-level">Level</label><select id="s-level"><option value="">— Level —</option><option value="Beginner">Beginner</option><option value="Intermediate +">Intermediate +</option></select></div>
+      <div class="form-field"><label for="s-level">Level</label><select id="s-level"><option value="">— Level —</option><option value="Beginner">Beginner</option><option value="Intermediate">Intermediate</option><option value="Advanced">Advanced</option></select></div>
       <div class="form-field"><label for="s-plan">Payment plan</label>
         <select id="s-plan" onchange="updateStudentTimeSlotOptions();togglePackageFields('s')">
           <option value="trial">Trial Session (500 EGP)</option>
@@ -1479,7 +1587,6 @@ input::placeholder{color:var(--text-dim)}
       <button class="teacher-nav-btn" onclick="switchTeacherPage('plans',this)">Lesson Plans</button>
       <button class="teacher-nav-btn" onclick="switchTeacherPage('logs',this)">Lesson Logs</button>
       <button class="teacher-nav-btn" onclick="switchTeacherPage('resources',this)">Resources</button>
-      <button class="teacher-nav-btn" onclick="switchTeacherPage('wishlists',this)">Student Wishlists</button>
     </nav>
   </aside>
 
@@ -4708,7 +4815,7 @@ function editStudent(id){
        ${withEditCustomTime(slotOptionsHtml(s.teacher, s.lesson_day, s.id, isGroupPlan(s.plan), s.lessonTime), s.lessonTime)}
      </select>
      </div>
-     <div class="form-field"><label for="es-level">Level</label><select id="es-level">${['','Beginner','Intermediate +'].map(v=>`<option value="${v}" ${(s.level||'')===v?'selected':''}>${v||'— Level —'}</option>`).join('')}</select></div>
+     <div class="form-field"><label for="es-level">Level</label><select id="es-level">${['','Beginner','Intermediate','Advanced'].map(v=>`<option value="${v}" ${normalizeLevel(s.level||'')===v?'selected':''}>${v||'— Level —'}</option>`).join('')}</select></div>
      <div class="form-field"><label for="es-plan">Payment Plan</label><select id="es-plan" onchange="onEditStudentDayChange(${s.id});togglePackageFields('es')">
        ${planOptionsHtml(s.plan)}
      </select></div>
@@ -15270,7 +15377,7 @@ async function _autoLoadFromCloudImpl(){
        unarchivedAt: s.unarchived_at || undefined,
        policySentAt: s.policy_sent_at || undefined,
        amountsDue: (s.amounts_due && typeof s.amounts_due==='object') ? s.amounts_due : {},
-       level: s.level || '',
+       level: (typeof normalizeLevel==='function') ? normalizeLevel(s.level||'') : (s.level || ''),
        discountPercent: (s.discount_percent!=null) ? s.discount_percent : null,
        frozen: !!s.frozen,
        // Read the paused-lesson count BACK from the cloud. Without this the
@@ -19524,6 +19631,10 @@ function renderTeacherWorkspace(){
   if(daysAbsentEl) daysAbsentEl.textContent=teacherAbsentDays;
   if(makeupsEl) makeupsEl.textContent=makeupsOwedCount;
   if(typeof syncTeacherMakeupsDrilldownVisibility==='function') syncTeacherMakeupsDrilldownVisibility(makeupsOwedCount);
+  // v366: the same figures for the new teacher view (never re-derived there).
+  window._tvDash={payable:payableLessonsCount, week:sessionsThisWeek, month:sessionsThisMonth, excused:excusedCount,
+    daysAbsent:teacherAbsentDays, makeups:makeupsOwedCount,
+    absentDates:[...new Set(data.allLessons.filter(l=>(l.status_record||'active')!=='archived' && String(l.status||'')==='teacher_absent' && inTeacherMonth(l)).map(l=>lessonDateKey(l.date||l.lesson_date)))].sort()};
 
   // Build the drill-down list: which students are owed a make-up, and
   // from which missed session. Uses the same isMakeupOwed test as the
@@ -19537,6 +19648,7 @@ function renderTeacherWorkspace(){
     const owed=data.allLessons.filter(l=>(l.status_record||'active')!=='archived' && isMakeupOwed(l))
       .concat(shownManual)
       .sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')));
+    window._tvMakeupList=owed;
     if(!owed.length){
       makeupsList.innerHTML='<div class="teacher-empty">No make-ups currently owed. 🎉</div>';
     } else {
@@ -19899,6 +20011,7 @@ function renderTeacherWorkspace(){
         : '';
     }
   }
+  if(typeof renderTeacherV2==='function'){ try{ renderTeacherV2(); }catch(e){ console.warn('Teacher view:', e && e.message); } }
 }
 
 function formatLedgerDate(dateStr){
@@ -20023,27 +20136,39 @@ function openTeacherLessonLogEditor(logId){
   }
   const prevHw=findPreviousHomeworkLog(log, lesson);
   const prevHwText=prevHw ? String(prevHw.homework).trim() : '';
-  openModal('Lesson Log - '+(log.studentName||'Student'),`
+  // v366: the phone-first log form. Rating and "did they do the homework"
+  // are tap buttons; last lesson is shown as a reminder with one-tap fills.
+  // The values still land in the same fields the save reads (tw-rating,
+  // tw-last-hw-done / tw-last-hw-status), so saving is unchanged.
+  const lastLog=(typeof tvLastLog==='function') ? tvLastLog(log.studentName, log.lessonDate||lessonDateKey(lesson&&lesson.date)) : null;
+  const prevStatus=prevHw ? (['Completed','Partly done','Not done'].includes(prevHw.homeworkStatus) ? prevHw.homeworkStatus : (prevHw.homeworkCompleted?'Completed':'')) : '';
+  const seg=(id, items, cur, cls)=>`<div class="tv-seg ${cls||''}" data-seg="${id}">${items.map(([v,l])=>`<button type="button" class="${String(cur)===String(v)?'on':''}" onclick="twPick('${id}','${v}',this)">${l}</button>`).join('')}</div>`;
+  const fill=(id, v, label)=>v?`<button type="button" class="tv-fill" onclick="document.getElementById('${id}').value=this.dataset.v" data-v="${escapeAttr(v)}">${escapeHtml(label)}: ${escapeHtml(v.length>60?v.slice(0,57)+'…':v)}</button>`:'';
+  openModal('Log · '+(log.studentName||'Student'),`
     <div class="teacher-log-editor">
+      <p class="tv-sub">${escapeHtml(formatTeacherLessonDate(log.lessonDate||lessonDateKey(lesson&&lesson.date)))}${lesson&&lesson.time?' · '+escapeHtml(formatTime12h(lesson.time)):''}</p>
+      ${lastLog ? `<div class="tv-remind">Last time (${escapeHtml(formatTeacherLessonDate(lastLog.lessonDate))}): <b>${escapeHtml(lastLog.topicCovered||'—')}</b>${lastLog.nextLessonGoal?`<br>Goal they left with: <b>${escapeHtml(lastLog.nextLessonGoal)}</b>`:''}</div>` : ''}
+      ${prevHw ? `<label class="tv-l">Did they do the homework? <span>(${escapeHtml(prevHwText.length>70 ? prevHwText.slice(0,67)+'…' : prevHwText)})</span></label>
+        ${seg('tw-last-hw-status', [['Completed','✓ Done'],['Partly done','Partly'],['Not done','Not done']], prevStatus)}
+        <input id="tw-last-hw-status" type="hidden" value="${escapeAttr(prevStatus)}">
+        <input id="tw-last-hw-done" type="checkbox" style="display:none" ${prevHw.homeworkCompleted?'checked':''}>` : ''}
+      <label class="tv-l">How did it go?</label>
+      ${seg('tw-rating', TV_RATES.map((r,i)=>[i+1, r]), log.performanceRating||'', 'five')}
+      <input id="tw-rating" type="hidden" value="${escapeAttr(log.performanceRating||'')}">
       <div class="teacher-log-grid">
-        <div class="form-field"><label for="tw-rating">Performance</label><select id="tw-rating">
-          <option value="">Not rated</option>
-          ${[1,2,3,4,5].map(n=>`<option value="${n}" ${Number(log.performanceRating)===n?'selected':''}>${n} / 5</option>`).join('')}
-        </select></div>
-        <div class="form-field wide"><label for="tw-topic">Topic Covered</label><input id="tw-topic" value="${escapeAttr(log.topicCovered)}"></div>
-        <div class="form-field wide"><label for="tw-notes">Teacher Notes</label><textarea id="tw-notes" placeholder="e.g. Chord changes are getting cleaner, but still rushing the strumming pattern. Confidence noticeably up from last week. Struggled with the F barre chord — worth revisiting slowly next session.">${escapeHtml(log.teacherNotes)}</textarea></div>
-        <div class="form-field wide"><label for="tw-goal">Next Lesson Goal</label><input id="tw-goal" value="${escapeAttr(log.nextLessonGoal)}"></div>
-        ${prevHw ? `<div class="form-field wide">
-          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:normal">
-            <input id="tw-last-hw-done" type="checkbox" style="width:auto" ${prevHw.homeworkCompleted?'checked':''}>
-            Last HW done?
-          </label>
-          <small style="color:var(--text-muted)">${escapeHtml(formatTeacherLessonDate(prevHw.lessonDate))}: ${escapeHtml(prevHwText.length>90 ? prevHwText.slice(0,87)+'…' : prevHwText)}</small>
-        </div>` : ''}
-        <div class="form-field wide"><label for="tw-homework">Homework Task</label><textarea id="tw-homework" placeholder="e.g. Practice C major scale, 10 minutes daily">${escapeHtml(log.homework)}</textarea></div>
+        <div class="form-field wide"><label for="tw-topic">Topic covered</label><input id="tw-topic" value="${escapeAttr(log.topicCovered)}" placeholder="e.g. Barre chords">${lastLog?fill('tw-topic', lastLog.nextLessonGoal, 'Use last goal'):''}</div>
+        <div class="form-field wide"><label for="tw-notes">Notes</label><textarea id="tw-notes" placeholder="What went well, what to work on">${escapeHtml(log.teacherNotes)}</textarea></div>
+        <div class="form-field wide"><label for="tw-goal">Next lesson goal</label><input id="tw-goal" value="${escapeAttr(log.nextLessonGoal)}" placeholder="e.g. Clean F barre chord"></div>
+        <div class="form-field wide"><label for="tw-homework">Homework</label><textarea id="tw-homework" placeholder="e.g. C major scale, 10 min daily">${escapeHtml(log.homework)}</textarea>${prevHw?fill('tw-homework', prevHwText, 'Same as last time'):''}</div>
       </div>
-      <div style="text-align:right;margin-top:14px"><button class="btn btn-gold" onclick="saveTeacherLessonLog('${jsString(log.id)}','${jsString(String(log.lessonId??''))}','${jsString(log.studentName||'')}')">Save lesson log</button></div>
+      <div style="text-align:right;margin-top:14px"><button class="btn btn-gold" onclick="saveTeacherLessonLog('${jsString(log.id)}','${jsString(String(log.lessonId??''))}','${jsString(log.studentName||'')}')">Save log</button></div>
     </div>`);
+}
+// Tap-button choice in the log form → the hidden field the save reads.
+function twPick(id, value, btn){
+  const host=btn && btn.parentNode; if(host) host.querySelectorAll('button').forEach(b=>b.classList.toggle('on', b===btn));
+  const el=document.getElementById(id); if(el) el.value=value;
+  if(id==='tw-last-hw-status'){ const cb=document.getElementById('tw-last-hw-done'); if(cb) cb.checked=(value==='Completed'); }
 }
 
 function openTeacherLogsForStudent(studentName){
@@ -20240,15 +20365,20 @@ function saveTeacherLessonLogNow(logId, lessonIdHint, studentNameHint){
   // state is left alone here. The tick on this form is "Last HW done?" —
   // the previous session's homework (see findPreviousHomeworkLog).
   log.homeworkCompleted=!!log.homeworkCompleted;
-  log.homeworkStatus=log.homework ? (log.homeworkCompleted?'Completed':'Assigned') : '';
+  // Keep a status set at the next lesson (Partly done / Not done) — v366.
+  log.homeworkStatus=!log.homework ? '' : (log.homeworkCompleted ? 'Completed'
+    : (['Partly done','Not done'].includes(log.homeworkStatus) ? log.homeworkStatus : 'Assigned'));
   if(lesson && lesson.teacher) log.teacherName=lesson.teacher;
   normalizeLessonLog(log,lesson);
   const lastHwBox=document.getElementById('tw-last-hw-done');
+  let lastHwStatus=String(document.getElementById('tw-last-hw-status')?.value||'');
+  // The tick and the buttons agree; if they don't (an older screen), the tick wins.
+  if(lastHwBox){ if(lastHwBox.checked && lastHwStatus!=='Completed') lastHwStatus='Completed'; if(!lastHwBox.checked && lastHwStatus==='Completed') lastHwStatus=''; }
   const prevHw=lastHwBox ? findPreviousHomeworkLog(log, lesson) : null;
-  if(prevHw && !!prevHw.homeworkCompleted!==!!lastHwBox.checked){
+  if(prevHw && (!!prevHw.homeworkCompleted!==!!lastHwBox.checked || (lastHwStatus && prevHw.homeworkStatus!==lastHwStatus))){
     prevHw.homeworkCompleted=!!lastHwBox.checked;
     prevHw._localModifiedAt=Date.now();
-    prevHw.homeworkStatus=prevHw.homeworkCompleted ? 'Completed' : 'Assigned';
+    prevHw.homeworkStatus=lastHwStatus || (prevHw.homeworkCompleted ? 'Completed' : 'Assigned');
     normalizeLessonLog(prevHw, (db.lessons||[]).find(l=>l.id==prevHw.lessonId));
     if(typeof syncLessonLogToSupabase==='function') syncLessonLogToSupabase(prevHw);
   }
@@ -21263,7 +21393,7 @@ function renderStudentPortalHomework(){
           <button class="sp-tab" onclick="switchStudentTab('attendance',this)">Attendance</button>
           <button class="sp-tab" onclick="switchStudentTab('homework',this)">Homework</button>
           <button class="sp-tab" onclick="switchStudentTab('resources',this)">Resources</button>
-          <button class="sp-tab" onclick="switchStudentTab('wishlist',this)">Notes / Wishlist</button>
+          <button class="sp-tab" style="display:none" onclick="switchStudentTab('wishlist',this)">Notes / Wishlist</button>
         </div>
         <div class="card sp-panel active" data-sp-panel="schedule">
           <div class="card-title">My Schedule</div>
@@ -27264,8 +27394,8 @@ function isResourceVisibleToStudent(r, student){
   switch(r.targetType){
     case 'library': return false; // in a teacher's library, not shared
     case 'all': return true;
-    case 'skill':
-      return !!r.targetSkill && (student.skillLevel||'')===r.targetSkill;
+    case 'skill':   // v366: the teacher-set level (old skill levels still match)
+      return !!r.targetSkill && ((typeof normalizeLevel==='function' && normalizeLevel(student.level)===normalizeLevel(r.targetSkill)) || (student.skillLevel||'')===r.targetSkill);
     case 'students':
       return Array.isArray(r.targetStudentIds) && r.targetStudentIds.map(String).includes(sid);
     case 'student':
@@ -27450,7 +27580,7 @@ function pushLocalResource(data, payload){
 function teacherResourceTargetLabel(r){
   if(r.targetType==='library') return 'Not shared yet';
   if(r.targetType==='all') return 'All my students';
-  if(r.targetType==='skill') return 'Skill: '+(r.targetSkill||'—');
+  if(r.targetType==='skill') return 'Level: '+(r.targetSkill||'—');
   if(r.targetType==='students'){
     const names=(r.targetStudentIds||[]).map(id=>(db.students||[]).find(s=>String(s.id)===String(id))?.name).filter(Boolean);
     return names.length ? names.join(', ') : 'Specific students';
@@ -28504,7 +28634,7 @@ function generateTeacherSchedulePhoto(teacherName, dayName, silent){
     return gapRow.concat([{
       time:gapMin>0 ? lesson.time : slot.time,
       timeEnd:gapMin>0 ? addSlotMinutes(lesson.time, getLessonDurationMinutes(lesson)) : slotEnd,
-      level:matchedStudent ? (matchedStudent.level||'') : '',
+      level:matchedStudent ? normalizeLevel(matchedStudent.level||'') : '',
       age:matchedStudent ? studentAge(matchedStudent) : '',
       isTrialPlan:!!(matchedStudent && (matchedStudent.plan==='trial' || matchedStudent.plan==='group-trial')),
       // REAL lessons only, like the Calendar. slot.occupiedBy comes from the
@@ -28579,7 +28709,7 @@ function generateTeacherSchedulePhoto(teacherName, dayName, silent){
       time:pieceStart,
       timeEnd:addSlotMinutes(pieceStart, pieceLen),
       studentName:l.student,
-      level:matchedStudent ? (matchedStudent.level||'') : '',
+      level:matchedStudent ? normalizeLevel(matchedStudent.level||'') : '',
       age:matchedStudent ? studentAge(matchedStudent) : '',
       isTrialPlan:!!(matchedStudent && (matchedStudent.plan==='trial' || matchedStudent.plan==='group-trial')),
       instrument:l.instrument||matchedStudent?.instrument||'',
@@ -29639,5 +29769,408 @@ function renderRevenueTrendChart(){
 })();
 </script>
 
+<script>
+// ── Teacher view v2 (v366, Mario 25 Dec 2026) ─────────────────────────────
+// The phone-first teacher app Mario approved as a prototype: Today · Logs ·
+// Students · Schedule · More, with a bottom tab bar on phones and a left
+// rail on laptops — one design for both. It is a VIEW layer only: every
+// number and every save goes through the existing teacher functions
+// (getTeacherWorkspaceData, the lesson-log editor, the lesson-plan editor,
+// the resources library), so pay, logging rules and permissions are
+// unchanged. The old panels stay in the page, hidden, because those
+// functions (and their tests) still render into them.
+const TV_RATES=['Struggling','Needs work','OK','Good','Excellent'];
+const TEACHER_LEVELS=['Beginner','Intermediate','Advanced'];
+let tvState={tab:'today', logMonth:null, logDay:'all', q:'', week:0, planDay:null, planTodo:false};
+function tvEsc(s){ return escapeHtml(String(s==null?'':s)); }
+function tvMe(){ return String((typeof teacherScopeName==='function'?teacherScopeName():'')||'').trim().toLowerCase(); }
+function tvMine(l){ return String(l.teacher||l.teacherName||'').trim().toLowerCase()===tvMe(); }
+function tvDayLabel(k){ const d=parseDateUTC(k); if(!d) return k||''; return WEEKDAY_NAMES[d.getUTCDay()].slice(0,3)+' '+d.getUTCDate()+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getUTCMonth()]; }
+function tvTime(t){ const s=formatTime12h(t||''); const m=s.match(/^(.*?)\s*(AM|PM)$/i); return m?{t:m[1],ap:m[2].toUpperCase()}:{t:s,ap:''}; }
+function tvIsAbsent(l){ return ['absent_paid','absent_excused','teacher_absent'].includes(String(l.status||'')); }
+function tvStudentOf(l){ return (typeof resolveLessonStudent==='function' ? resolveLessonStudent(l) : null) || (db.students||[]).find(s=>String(s.id)===String(l.studentId)) || null; }
+function normalizeLevel(v){ const s=String(v||'').trim(); if(/^intermediate/i.test(s)) return 'Intermediate'; if(/^beginner/i.test(s)) return 'Beginner'; if(/^advanced/i.test(s)) return 'Advanced'; return s; }
+
+// A lesson's log (only one that belongs to the same student), and whether it has writing.
+function tvLogOf(l, idx){
+  const lg=(typeof logForLesson==='function') ? logForLesson(idx, l) : null;
+  if(lg && typeof logMatchesLessonStudent==='function' && !logMatchesLessonStudent(lg, l)) return null;
+  return lg||null;
+}
+function tvLogged(l, idx){ const lg=tvLogOf(l, idx); return !!lg && (typeof lessonLogHasWriting!=='function' || lessonLogHasWriting(lg)); }
+// Attended lessons a teacher can log (from the log cut-off on), optionally in one calendar month.
+function tvLoggable(month){
+  return (db.lessons||[]).filter(l=>(l.status_record||'active')!=='archived' && String(l.status||'')==='attended' && tvMine(l)
+    && !(typeof isManualMakeupRecord==='function' && isManualMakeupRecord(l))
+    && String(l.date||'')>=((typeof logCutoffFor==='function')?logCutoffFor(l.teacher):'')
+    && (!month || String(l.date||'').slice(0,7)===month));
+}
+function tvPending(){ const idx=buildLessonLogIndex(); return tvLoggable(null).filter(l=>!tvLogged(l, idx)); }
+function tvLastLog(studentName, beforeDate){
+  const n=String(studentName||'').trim().toLowerCase();
+  return (db.lessonLogs||[]).filter(g=>String(g.studentName||'').trim().toLowerCase()===n && (!beforeDate || String(g.lessonDate||'')<beforeDate)
+    && (typeof lessonLogHasWriting!=='function' || lessonLogHasWriting(g)))
+    .sort((a,b)=>String(a.lessonDate||'').localeCompare(String(b.lessonDate||''))).pop()||null;
+}
+
+const TV_ICONS={today:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+  logs:'<path d="M5 4h11l3 3v13H5z"/><path d="M8 10h8M8 14h8M8 18h5"/>',
+  students:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><circle cx="17.5" cy="9" r="2.5"/><path d="M16.5 14.6c2.6.2 4.4 2 5 4.9"/>',
+  schedule:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  more:'<path d="M4 7h16M4 12h16M4 17h16"/>'};
+const TV_TABS=[['today','Today'],['logs','Logs'],['students','Students'],['schedule','Schedule'],['more','More']];
+
+function tvEnsureShell(){
+  const view=document.getElementById('teacher-view'); if(!view) return null;
+  let root=document.getElementById('tv2');
+  if(!root){
+    root=document.createElement('div'); root.id='tv2'; root.className='tv2';
+    root.innerHTML='<nav class="tv-tabs" id="tv-tabs" aria-label="Teacher sections"></nav><main class="tv-main" id="tv-main"></main>';
+    view.appendChild(root);
+    root.addEventListener('click', tvOnClick);
+  }
+  return root;
+}
+function tvSetTab(tab){ tvState.tab=tab; renderTeacherV2(); const m=document.getElementById('tv-main'); if(m) m.scrollTop=0; try{ window.scrollTo(0,0); }catch(_){} }
+
+function renderTeacherV2(){
+  if(!tvEnsureShell()) return;
+  if(typeof document!=='undefined') document.body.classList.toggle('tv2-on', !!(session && session.role==='teacher'));
+  const pending=tvPending().length;
+  const onMore=['more','plans','resources'].includes(tvState.tab);
+  document.getElementById('tv-tabs').innerHTML='<div class="tv-brand">Cymatics<small>Music Academy</small></div>'+TV_TABS.map(([k,l])=>
+    `<button type="button" class="tv-tab${tvState.tab===k||(k==='more'&&onMore)?' on':''}" data-tv-tab="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${TV_ICONS[k]}</svg><span>${l}</span>${k==='logs'&&pending?`<i>${pending}</i>`:''}</button>`).join('');
+  const r={today:tvToday, logs:tvLogs, students:tvStudents, schedule:tvSchedule, more:tvMore, plans:tvPlans, resources:tvResources}[tvState.tab]||tvToday;
+  document.getElementById('tv-main').innerHTML='<div class="tv-wrap">'+r()+'</div>';
+  if(tvState.tab==='students'){ const q=document.getElementById('tv-q'); if(q) q.oninput=()=>{ tvState.q=q.value; const p=q.selectionStart; renderTeacherV2(); const n=document.getElementById('tv-q'); if(n){ n.focus(); try{ n.setSelectionRange(p,p); }catch(_){} } }; }
+  if(tvState.tab==='resources') tvLoadResourceMedia();
+}
+
+function tvLessonRow(l, idx){
+  const st=tvStudentOf(l), {t,ap}=tvTime(l.time);
+  const today=getLocalTodayKey();
+  const nowMin=new Date().getHours()*60+new Date().getMinutes();
+  const start=timeToMinutes(l.time||'00:00'), len=(typeof getLessonDurationMinutes==='function')?getLessonDurationMinutes(l):45;
+  const isNow=lessonDateKey(l.date)===today && nowMin>=start && nowMin<start+len;
+  const last=tvLastLog(l.student, lessonDateKey(l.date));
+  const lg=tvLogOf(l, idx);
+  const sub=tvIsAbsent(l)?'Marked absent by the admin'
+    : (lg && lg.topicCovered)?'Covered: '+lg.topicCovered
+    : (last && last.homework)?'Homework: '+last.homework : (l.instrument||st&&st.instrument||'');
+  let right='';
+  if(tvIsAbsent(l)) right='<span class="tv-tag red">Absent</span>';
+  else if(String(l.status)==='attended') right=tvLogged(l, idx)?`<button type="button" class="tv-act ok" data-tv-log="${l.id}">✓ Logged</button>`:`<button type="button" class="tv-act gold" data-tv-log="${l.id}">Log</button>`;
+  else if(lessonDateKey(l.date)<today || (lessonDateKey(l.date)===today && nowMin>=start)) right='<span class="tv-tag amber" title="The admin marks attendance; then you can log it">Not marked yet</span>';
+  const badges=(l.isOnline?' <span class="tv-mini">Online</span>':'')+(l.isDoubleSession?' <span class="tv-mini">Double</span>':(l.makeupForLessonId?' <span class="tv-mini">Make-up</span>':''));
+  return `<div class="tv-row${isNow?' now':''}${tvIsAbsent(l)?' dim':''}"><div class="tv-tm">${tvEsc(t)}<small>${ap}${isNow?' · now':''}</small></div><div class="tv-who"><b>${tvEsc(l.student||'Student')}${badges}</b><span>${tvEsc(l.instrument||'')}${sub&&sub!==l.instrument?' · '+tvEsc(sub):''}</span></div>${right}</div>`;
+}
+
+function tvToday(){
+  const data=getTeacherWorkspaceData(), idx=buildLessonLogIndex(), today=getLocalTodayKey();
+  const h=new Date().getHours(), greet=h<12?'Good morning':h<17?'Good afternoon':'Good evening';
+  const name=(session.name||'').split(' ')[0]||'';
+  const byTime=(a,b)=>(Number(tvIsAbsent(a))-Number(tvIsAbsent(b)))||String(a.time||'').localeCompare(String(b.time||''));
+  const todays=data.allLessons.filter(l=>lessonDateKey(l.date)===today).sort(byTime);
+  const nextKey=data.allLessons.map(l=>lessonDateKey(l.date)).filter(k=>k>today).sort()[0];
+  const nexts=nextKey?data.allLessons.filter(l=>lessonDateKey(l.date)===nextKey).sort(byTime):[];
+  const d=window._tvDash||{}, pend=tvPending().length;
+  return `<div class="tv-top"><div><small>${tvEsc(tvDayLabel(today))}</small><h1>${greet}${name?', '+tvEsc(name):''}</h1></div><button type="button" class="tv-icon" data-tv-tab="more" aria-label="Menu">⋯</button></div>
+  <div class="tv-stats"><button type="button" class="tv-stat" data-tv-tab="schedule"><b>${todays.filter(l=>!tvIsAbsent(l)).length}</b><span>lessons today</span></button>
+    <button type="button" class="tv-stat" data-tv-month><b>${d.payable||0}</b><span>payable this month ›</span></button>
+    <button type="button" class="tv-stat" data-tv-makeups><b style="color:${d.makeups?'var(--red-text)':'var(--green-text)'}">${d.makeups||0}</b><span>make-up${d.makeups===1?'':'s'} owed ›</span></button></div>
+  ${pend?`<div class="tv-banner"><p><b>${pend} lesson${pend===1?'':'s'}</b> still need${pend===1?'s':''} a log</p><button type="button" data-tv-tab="logs">Log now</button></div>`
+       :'<div class="tv-banner ok"><p>✓ All your lessons are logged</p></div>'}
+  <h2 class="tv-h2">Today</h2>${todays.length?todays.map(l=>tvLessonRow(l, idx)).join(''):'<div class="tv-empty">No lessons today.</div>'}
+  ${nextKey?`<h2 class="tv-h2">Next · ${tvEsc(tvDayLabel(nextKey))}</h2>${nexts.map(l=>tvLessonRow(l, idx)).join('')}`:''}`;
+}
+
+function tvLogs(){
+  const idx=buildLessonLogIndex(), all=tvLoggable(null);
+  const months=[...new Set(all.map(l=>String(l.date).slice(0,7)))].sort().reverse();
+  const cur=getLocalTodayKey().slice(0,7); if(!months.includes(cur)) months.unshift(cur);
+  if(!tvState.logMonth || !months.includes(tvState.logMonth)) tvState.logMonth=months[0];
+  const inMonth=all.filter(l=>String(l.date).slice(0,7)===tvState.logMonth);
+  const days=[...new Set(inMonth.map(l=>{ const s=tvStudentOf(l); return s&&s.lesson_day; }).filter(Boolean))].sort((a,b)=>WEEKDAY_NAMES.indexOf(a)-WEEKDAY_NAMES.indexOf(b));
+  const shown=tvState.logDay==='all'?inMonth:inMonth.filter(l=>{ const s=tvStudentOf(l); return s&&s.lesson_day===tvState.logDay; });
+  const by={}; shown.forEach(l=>{ const n=l.student||'Student'; (by[n]=by[n]||[]).push(l); });
+  const need=n=>by[n].filter(l=>!tvLogged(l, idx)).length;
+  const names=Object.keys(by).sort((a,b)=>need(b)-need(a)||a.localeCompare(b));
+  const toLog=shown.filter(l=>!tvLogged(l, idx)).length;
+  const mLabel=m=>{ const [y,mm]=m.split('-'); return ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+mm-1]+' '+y; };
+  return `<div class="tv-title"><h1>Lesson logs</h1><p>Tap a student to log their lessons</p></div>
+  <div class="tv-chips">${months.map(m=>`<button type="button" class="tv-chip${tvState.logMonth===m?' on':''}" data-tv-month-pick="${m}">${mLabel(m)}</button>`).join('')}</div>
+  ${days.length>1?`<div class="tv-chips"><button type="button" class="tv-chip${tvState.logDay==='all'?' on':''}" data-tv-day="all">All days</button>${days.map(d=>`<button type="button" class="tv-chip${tvState.logDay===d?' on':''}" data-tv-day="${d}">${d.slice(0,3)}</button>`).join('')}</div>`:''}
+  <h2 class="tv-h2">${toLog} to log · ${shown.length} lesson${shown.length===1?'':'s'}</h2>
+  ${names.map(n=>{ const k=need(n), s=(db.students||[]).find(x=>x.name===n);
+    return `<button type="button" class="tv-row" data-tv-student-logs="${tvEsc(n)}"><div class="tv-av">${tvEsc(n.split(' ').map(w=>w[0]).join('').slice(0,2))}</div><div class="tv-who"><b>${tvEsc(n)}${s&&String(s.plan||'').includes('trial')?' <span class="tv-mini">Trial</span>':''}</b><span>${by[n].length} lesson${by[n].length===1?'':'s'}${s?' · '+tvEsc(s.instrument||''):''}</span></div>${k?`<span class="tv-tag amber">${k} to log</span>`:'<span class="tv-tag green">✓ Done</span>'}</button>`; }).join('')
+   ||'<div class="tv-empty">No attended lessons this month yet.</div>'}`;
+}
+function tvOpenStudentLogs(name){
+  const idx=buildLessonLogIndex();
+  const ls=tvLoggable(tvState.logMonth).filter(l=>(l.student||'')===name).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+  openModal(name, `<p class="tv-sub">${ls.length} lesson${ls.length===1?'':'s'} this month</p>`+ls.map(l=>{ const lg=tvLogOf(l, idx), {t,ap}=tvTime(l.time);
+    return `<div class="tv-row flat"><div class="tv-who"><b>${tvEsc(tvDayLabel(lessonDateKey(l.date)))}</b><span>${tvEsc(t)} ${ap}${lg&&lg.topicCovered?' · '+tvEsc(lg.topicCovered):''}</span></div>${tvLogged(l, idx)?`<button type="button" class="tv-act ok" onclick="openTeacherLessonLogForLesson('${jsString(String(l.id))}')">✓ Logged</button>`:`<button type="button" class="tv-act gold" onclick="openTeacherLessonLogForLesson('${jsString(String(l.id))}')">Log</button>`}</div>`; }).join(''));
+}
+
+function tvStudents(){
+  const data=getTeacherWorkspaceData(), q=tvState.q.toLowerCase();
+  const seen=new Set();
+  const list=data.students.filter(s=>{ if(seen.has(s.id)) return false; seen.add(s.id); return !q || String(s.name||'').toLowerCase().includes(q) || String(s.instrument||'').toLowerCase().includes(q); })
+    .sort((a,b)=>String(a.name||'').localeCompare(String(b.name||'')));
+  return `<div class="tv-title"><h1>My students</h1><p>${data.students.length} active</p></div>
+  <input class="tv-search" id="tv-q" type="search" placeholder="Search students" value="${tvEsc(tvState.q)}" aria-label="Search students">
+  ${list.map(s=>{ const last=tvLastLog(s.name); const {t,ap}=tvTime(s.lessonTime);
+    return `<button type="button" class="tv-row" data-tv-student="${tvEsc(String(s.id))}"><div class="tv-av">${tvEsc(String(s.name||'?').split(' ').map(w=>w[0]).join('').slice(0,2))}</div><div class="tv-who"><b>${tvEsc(s.name)}${s.level?` <span class="tv-mini">${tvEsc(normalizeLevel(s.level))}</span>`:''}</b><span>${tvEsc(s.instrument||'')}${s.lesson_day?' · '+tvEsc(s.lesson_day.slice(0,3))+' '+tvEsc(t)+' '+ap:''}${last&&last.topicCovered?' · '+tvEsc(last.topicCovered):''}</span></div><span class="tv-chev">›</span></button>`; }).join('')
+   ||'<div class="tv-empty">No students match.</div>'}`;
+}
+function tvHomeworkRecord(name){
+  const n=String(name||'').trim().toLowerCase();
+  const ls=(db.lessonLogs||[]).filter(g=>String(g.studentName||'').trim().toLowerCase()===n && g.homework && ['Completed','Partly done','Not done'].includes(g.homeworkStatus))
+    .sort((a,b)=>String(b.lessonDate||'').localeCompare(String(a.lessonDate||''))).slice(0,6);
+  if(!ls.length) return '—';
+  return ls.filter(g=>g.homeworkStatus==='Completed').length+' of last '+ls.length+' done';
+}
+function tvOpenStudent(id){
+  const s=(db.students||[]).find(x=>String(x.id)===String(id)); if(!s) return;
+  const {t,ap}=tvTime(s.lessonTime), today=getLocalTodayKey();
+  const next=(db.lessons||[]).filter(l=>tvMine(l) && String(l.studentId)===String(s.id) && lessonDateKey(l.date)>=today && String(l.status||'scheduled')==='scheduled' && (l.status_record||'active')!=='archived')
+    .sort((a,b)=>String(a.date).localeCompare(String(b.date)))[0];
+  const n=String(s.name||'').trim().toLowerCase();
+  const recent=(db.lessonLogs||[]).filter(g=>String(g.studentName||'').trim().toLowerCase()===n && (typeof lessonLogHasWriting!=='function'||lessonLogHasWriting(g)))
+    .sort((a,b)=>String(b.lessonDate||'').localeCompare(String(a.lessonDate||''))).slice(0,5);
+  const last=recent[0], lvl=normalizeLevel(s.level);
+  const hwWord={'Completed':'homework done','Partly done':'homework partly done','Not done':'homework not done'};
+  openModal(s.name, `<p class="tv-sub">${tvEsc(s.instrument||'')}${lvl?' · '+tvEsc(lvl):''}</p>
+    <label class="tv-l">Level <span>— you set this after teaching them</span></label>
+    <div class="tv-seg" id="tv-level">${TEACHER_LEVELS.map(v=>`<button type="button" class="${lvl===v?'on':''}" onclick="teacherSetStudentLevel('${jsString(String(s.id))}','${v}')">${v}</button>`).join('')}</div>
+    <dl class="tv-kv"><dt>Lesson</dt><dd>${s.lesson_day?tvEsc(s.lesson_day)+'s at '+tvEsc(t)+' '+ap:'—'}</dd><dt>Next</dt><dd>${next?tvEsc(tvDayLabel(lessonDateKey(next.date))):'—'}</dd>
+      <dt>Homework</dt><dd>${last&&last.homework?tvEsc(last.homework):'—'}</dd><dt>Homework done</dt><dd>${tvEsc(tvHomeworkRecord(s.name))}</dd></dl>
+    <label class="tv-l">Recent lessons</label>${recent.map(g=>`<div class="tv-row flat"><div class="tv-who"><b>${tvEsc(g.topicCovered||'(no topic)')}</b><span>${tvEsc(tvDayLabel(g.lessonDate))}${g.performanceRating?' · '+TV_RATES[g.performanceRating-1]:''}${hwWord[g.homeworkStatus]?' · '+hwWord[g.homeworkStatus]:''}</span></div><button type="button" class="tv-act" onclick="openTeacherLessonLogEditor('${jsString(String(g.id))}')">Edit</button></div>`).join('')||'<div class="tv-empty">No logs yet.</div>'}`);
+}
+// The teacher sets the level (the admin's is a first guess). Teachers can't
+// write the students table, so it goes through a checked cloud function
+// that only changes `level`, and only for that teacher's own students.
+async function teacherSetStudentLevel(id, level){
+  const s=(db.students||[]).find(x=>String(x.id)===String(id)); if(!s || !TEACHER_LEVELS.includes(level)) return;
+  const before=s.level;
+  s.level=level; save();
+  document.querySelectorAll('#tv-level button').forEach(b=>b.classList.toggle('on', b.textContent===level));
+  const sub=document.querySelector('#modal-body .tv-sub'); if(sub) sub.textContent=(s.instrument||'')+' · '+level;
+  if(typeof renderTeacherV2==='function' && tvState.tab==='students') renderTeacherV2();
+  if(!window.supabaseClientV1){ showToast(s.name+' is now '+level); return; }
+  try{
+    if(session && session.role==='admin'){ if(typeof syncStudentUpdateToSupabase==='function') await syncStudentUpdateToSupabase(s); }
+    else {
+      const {error}=await window.supabaseClientV1.rpc('teacher_set_student_level', {p_public_id:String(s.public_id||''), p_level:level});
+      if(error) throw error;
+    }
+    showToast(s.name+' is now '+level+' ✓');
+  }catch(err){
+    s.level=before; save();
+    showToast('⚠ Level not saved: '+(err && err.message || err));
+  }
+}
+
+function tvSchedule(){
+  const data=getTeacherWorkspaceData(), idx=buildLessonLogIndex(), today=getLocalTodayKey();
+  const dow=parseDateUTC(today).getUTCDay(), start=addDaysToDateString(today, tvState.week*7-((dow+1)%7));  // weeks start Saturday
+  const days=[0,1,2,3,4,5,6].map(i=>addDaysToDateString(start,i));
+  const byTime=(a,b)=>(Number(tvIsAbsent(a))-Number(tvIsAbsent(b)))||String(a.time||'').localeCompare(String(b.time||''));
+  const body=days.map(k=>{ const ls=data.allLessons.filter(l=>lessonDateKey(l.date)===k).sort(byTime); if(!ls.length) return '';
+    return `<h2 class="tv-h2">${k===today?'Today · ':''}${tvEsc(tvDayLabel(k))}</h2>${ls.map(l=>tvLessonRow(l, idx)).join('')}`; }).join('');
+  return `<div class="tv-title"><h1>Schedule</h1><p>${tvEsc(tvDayLabel(days[0]))} – ${tvEsc(tvDayLabel(days[6]))}</p></div>
+  <div class="tv-chips"><button type="button" class="tv-chip" data-tv-week="-1">‹ Previous</button><button type="button" class="tv-chip${tvState.week===0?' on':''}" data-tv-week="0">This week</button><button type="button" class="tv-chip" data-tv-week="1">Next ›</button></div>
+  ${body||'<div class="tv-empty">No lessons this week.</div>'}`;
+}
+
+function tvMore(){
+  return `<div class="tv-title"><h1>More</h1><p>${tvEsc(session.name||'')}${session.email?' · '+tvEsc(session.email):''}</p></div>
+  ${[['plans','📋','Lesson plans','What you will cover in each lesson'],['resources','🎧','Resources','Photos, PDFs and MP3s for your students']].map(([k,i,t,s])=>
+    `<button type="button" class="tv-row" data-tv-tab="${k}"><div class="tv-av">${i}</div><div class="tv-who"><b>${t}</b><span>${s}</span></div><span class="tv-chev">›</span></button>`).join('')}
+  <button type="button" class="tv-row" data-tv-refresh><div class="tv-av">⟳</div><div class="tv-who"><b>Refresh</b><span>Get the latest from the academy</span></div></button>
+  <button type="button" class="tv-row" onclick="logout()"><div class="tv-av" style="color:var(--red-text)">⎋</div><div class="tv-who"><b style="color:var(--red-text)">Log out</b><span>${tvEsc(session.email||'')}</span></div></button>`;
+}
+
+function tvPlans(){
+  const data=getTeacherWorkspaceData(), today=getLocalTodayKey();
+  const up=data.allLessons.filter(l=>lessonDateKey(l.date)>=today && String(l.status||'scheduled')==='scheduled').sort((a,b)=>(lessonDateKey(a.date)+a.time).localeCompare(lessonDateKey(b.date)+b.time));
+  const days=[...new Set(up.map(l=>lessonDateKey(l.date)))].slice(0,10);
+  if(!tvState.planDay || !days.includes(tvState.planDay)) tvState.planDay=days[0]||null;
+  const planOf=l=>String(l.planNotes||'').trim();
+  const dayList=up.filter(l=>lessonDateKey(l.date)===tvState.planDay);
+  const todo=dayList.filter(l=>!planOf(l)).length;
+  const list=tvState.planTodo?dayList.filter(l=>!planOf(l)):dayList;
+  return `<div class="tv-title"><button type="button" class="tv-chip" data-tv-tab="more">‹ More</button><h1>Lesson plans</h1><p>One day at a time</p></div>
+  ${days.length?`<div class="tv-chips">${days.map(d=>{ const n=up.filter(l=>lessonDateKey(l.date)===d).length; return `<button type="button" class="tv-chip${tvState.planDay===d?' on':''}" data-tv-plan-day="${d}">${d===today?'Today':tvEsc(tvDayLabel(d).split(' ').slice(0,2).join(' '))} · ${n}</button>`; }).join('')}</div>
+  <div class="tv-chips"><button type="button" class="tv-chip${!tvState.planTodo?' on':''}" data-tv-plan-todo="0">All</button><button type="button" class="tv-chip${tvState.planTodo?' on':''}" data-tv-plan-todo="1">Not planned${todo?' · '+todo:''}</button></div>
+  <h2 class="tv-h2">${tvEsc(tvDayLabel(tvState.planDay))}</h2>
+  ${list.map(l=>{ const {t,ap}=tvTime(l.time), p=planOf(l), sug=!p && tvLastLog(l.student) ? tvLastLog(l.student).nextLessonGoal : '';
+    return `<button type="button" class="tv-row" onclick="openLessonPlanEditor(${JSON.stringify(l.id).replace(/"/g,'&quot;')})"><div class="tv-tm">${tvEsc(t)}<small>${ap}</small></div><div class="tv-who"><b>${tvEsc(l.student||'Student')}</b><span>${p?'Plan: '+tvEsc(p):`<em class="tv-gold">Not planned yet</em>${sug?' · last goal: '+tvEsc(sug):''}`}</span></div><span class="tv-chev">›</span></button>`; }).join('')||'<div class="tv-empty">Every lesson this day is planned.</div>'}`
+  :'<div class="tv-empty">No upcoming lessons to plan.</div>'}`;
+}
+
+// ── Resources: one upload box (photos, PDFs, MP3), a photo gallery, audio players ──
+function tvMyResources(){
+  const me=tvMe();
+  return (db.resources||[]).filter(r=>r.uploadedByRole==='teacher' && String(r.teacherOwner||'').toLowerCase()===me)
+    .sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||'')));
+}
+function resourceKindOf(r){
+  if(r.resourceKind==='link') return 'link';
+  const f=String(r.filename||r.storagePath||'').toLowerCase();
+  if(/\.(png|jpe?g|gif|webp|heic)$/.test(f)) return 'img';
+  if(/\.(mp3|m4a|wav|ogg)$/.test(f)) return 'audio';
+  if(/\.pdf$/.test(f)) return 'pdf';
+  return 'file';
+}
+function tvResources(){
+  const mine=tvMyResources(), imgs=mine.filter(r=>resourceKindOf(r)==='img'), files=mine.filter(r=>resourceKindOf(r)!=='img');
+  const shareBtn=r=>`<button type="button" class="tv-act" onclick="tvOpenShare('${jsString(String(r.id))}')">${r.targetType==='library'?'Share':'Shared'}</button>`;
+  return `<div class="tv-title"><button type="button" class="tv-chip" data-tv-tab="more">‹ More</button><h1>Resources</h1><p>Shared with your students</p></div>
+  <div class="tv-upload"><b>Upload for your students</b><small>Photos, PDFs and MP3 audio (backing tracks, recordings)</small>
+    <label for="tv-up" class="tv-up-btn">＋ Choose file</label><input id="tv-up" type="file" accept="image/*,application/pdf,audio/mpeg,.mp3" onchange="tvUploadPicked(this)"></div>
+  ${imgs.length?`<h2 class="tv-h2">Photos</h2><div class="tv-gallery">${imgs.map((r,i)=>`<div class="tv-ph"><button type="button" class="tv-ph-img" data-tv-photo="${i}" data-res="${tvEsc(String(r.id))}" aria-label="${tvEsc(r.title)}"></button><div class="tv-ph-cap"><span>${tvEsc(r.title)}</span>${shareBtn(r)}</div></div>`).join('')}</div>`:''}
+  <h2 class="tv-h2">Audio and files</h2>${files.map(r=>{ const k=resourceKindOf(r);
+    return `<div class="tv-res"><div class="tv-res-h"><div class="tv-ft ${k}">${k==='audio'?'MP3':k.toUpperCase()}</div><div class="tv-who"><b>${tvEsc(r.title)}</b><span>${tvEsc(teacherResourceTargetLabel(r))}</span></div>${shareBtn(r)}<button type="button" class="tv-act" aria-label="Delete" onclick="deleteResource('${jsString(String(r.id))}')">✕</button></div>${k==='audio'?`<audio controls preload="none" data-res="${tvEsc(String(r.id))}"></audio>`:k==='link'?`<a class="tv-gold" href="${tvEsc(r.linkUrl||'#')}" target="_blank" rel="noopener">Open link</a>`:''}</div>`; }).join('')||'<div class="tv-empty">Nothing uploaded yet.</div>'}`;
+}
+const _tvSigned={};
+async function tvSignedUrl(r){
+  if(!r || !r.storagePath || !window.supabaseClientV1) return '';
+  const c=_tvSigned[r.storagePath]; if(c && c.until>Date.now()) return c.url;
+  try{ const {data}=await window.supabaseClientV1.storage.from('resources').createSignedUrl(r.storagePath, 3600);
+    if(data && data.signedUrl){ _tvSigned[r.storagePath]={url:data.signedUrl, until:Date.now()+50*60000}; return data.signedUrl; } }catch(_){}
+  return '';
+}
+function tvLoadResourceMedia(){
+  document.querySelectorAll('#tv-main [data-res]').forEach(async el=>{
+    const r=(db.resources||[]).find(x=>String(x.id)===el.dataset.res); const url=await tvSignedUrl(r); if(!url) return;
+    if(el.tagName==='AUDIO') el.src=url; else el.style.backgroundImage='url("'+url.replace(/"/g,'%22')+'")';
+  });
+}
+function tvUploadPicked(input){
+  const f=input.files && input.files[0]; if(!f) return;
+  const ok=/^image\//.test(f.type)||/pdf/.test(f.type)||/audio\/mpeg|\.mp3$/i.test(f.type+' '+f.name);
+  if(!ok){ showToast(f.name+' isn\u2019t a photo, PDF or MP3.'); input.value=''; return; }
+  window._tvPendingFile=f;
+  const title=f.name.replace(/\.[^.]+$/,'').replace(/[_-]+/g,' ');
+  openModal('Upload', `<p class="tv-sub">${tvEsc(f.name)} · ${(f.size/1048576).toFixed(1)} MB</p>
+    <label class="tv-l" for="tv-up-title">Title</label><input id="tv-up-title" class="tv-inp" value="${tvEsc(title)}">
+    ${tvShareFields('')}
+    <div style="text-align:right"><button type="button" class="btn btn-gold" onclick="tvUploadConfirm()">Upload</button></div>`);
+  input.value='';
+}
+function tvShareFields(current){
+  const data=getTeacherWorkspaceData();
+  return `<label class="tv-l" for="tv-share">Who can see it</label>
+    <select id="tv-share" class="tv-inp" onchange="document.getElementById('tv-share-lvl').style.display=this.value==='skill'?'':'none';document.getElementById('tv-share-stu').style.display=this.value==='students'?'':'none'">
+      ${[['library','Only me (keep in my library)'],['all','All my students'],['skill','Students at a level'],['students','Chosen students']].map(([v,l])=>`<option value="${v}" ${current===v?'selected':''}>${l}</option>`).join('')}</select>
+    <div id="tv-share-lvl" style="display:${current==='skill'?'':'none'}"><label class="tv-l">Level</label><div class="tv-seg" id="tv-share-level">${TEACHER_LEVELS.map(v=>`<button type="button" onclick="this.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===this))">${v}</button>`).join('')}</div></div>
+    <div id="tv-share-stu" style="display:${current==='students'?'':'none'}"><label class="tv-l">Students</label><div class="tv-checks">${data.students.map(s=>`<label><input type="checkbox" value="${tvEsc(String(s.id))}"> ${tvEsc(s.name)}</label>`).join('')}</div></div>`;
+}
+function tvReadShare(){
+  const target=document.getElementById('tv-share')?.value||'library';
+  let targetSkill=null, targetStudentIds=null;
+  if(target==='skill'){ const on=document.querySelector('#tv-share-level button.on'); if(!on){ showToast('Pick a level.'); return null; } targetSkill=on.textContent; }
+  if(target==='students'){ targetStudentIds=[...document.querySelectorAll('#tv-share-stu input:checked')].map(c=>c.value); if(!targetStudentIds.length){ showToast('Pick at least one student.'); return null; } }
+  return {target, targetSkill, targetStudentIds};
+}
+async function tvUploadConfirm(){
+  const f=window._tvPendingFile; if(!f) return;
+  const title=(document.getElementById('tv-up-title')?.value||'').trim()||f.name;
+  const sh=tvReadShare(); if(!sh) return;
+  if(!window.supabaseClientV1){ showToast('Not connected — try again when online.'); return; }
+  const btn=document.querySelector('#modal-body .btn-gold'); if(btn){ btn.disabled=true; btn.textContent='Uploading…'; }
+  try{
+    const storagePath=Date.now()+'_'+f.name.replace(/[^a-zA-Z0-9._-]/g,'_');
+    const {error:upErr}=await window.supabaseClientV1.storage.from('resources').upload(storagePath, f, {contentType:f.type||undefined});
+    if(upErr) throw upErr;
+    const payload={title, target_type:sh.target, target_skill:sh.targetSkill, target_student_ids:sh.targetStudentIds,
+      uploaded_by:session.name||session.email||'Teacher', uploaded_by_role:'teacher', teacher_owner:teacherScopeName(),
+      resource_kind:'file', filename:f.name, storage_path:storagePath, file_size:f.size};
+    const {data,error}=await window.supabaseClientV1.from('resources').insert([payload]).select().single();
+    if(error) throw error;
+    pushLocalResource(data, payload);
+    window._tvPendingFile=null; closeModal(); renderTeacherV2();
+    showToast('Uploaded ✓');
+  }catch(err){ if(btn){ btn.disabled=false; btn.textContent='Upload'; } showToast('⚠ Upload failed: '+(err && err.message || err)); }
+}
+function tvOpenShare(id){
+  const r=(db.resources||[]).find(x=>String(x.id)===String(id)); if(!r) return;
+  openModal('Share · '+r.title, `<p class="tv-sub">Now: ${tvEsc(teacherResourceTargetLabel(r))}</p>${tvShareFields(r.targetType||'library')}
+    <div style="text-align:right"><button type="button" class="btn btn-gold" onclick="tvShareConfirm('${jsString(String(r.id))}')">Save</button></div>`);
+  if(r.targetType==='skill') document.querySelectorAll('#tv-share-level button').forEach(b=>b.classList.toggle('on', b.textContent===normalizeLevel(r.targetSkill)));
+  if(r.targetType==='students') document.querySelectorAll('#tv-share-stu input').forEach(c=>{ c.checked=(r.targetStudentIds||[]).map(String).includes(c.value); });
+}
+async function tvShareConfirm(id){
+  const r=(db.resources||[]).find(x=>String(x.id)===String(id)); if(!r) return;
+  const sh=tvReadShare(); if(!sh) return;
+  try{
+    if(window.supabaseClientV1){
+      const {error}=await window.supabaseClientV1.from('resources').update({target_type:sh.target, target_skill:sh.targetSkill, target_student_ids:sh.targetStudentIds}).eq('id', r.id);
+      if(error) throw error;
+    }
+    r.targetType=sh.target; r.targetSkill=sh.targetSkill; r.targetStudentIds=sh.targetStudentIds; save();
+    closeModal(); renderTeacherV2(); showToast('Sharing saved ✓');
+  }catch(err){ showToast('⚠ Not saved: '+(err && err.message || err)); }
+}
+// Full-screen photo viewer: swipe or ‹ › between photos.
+let _tvLb=0;
+function tvOpenPhoto(i){
+  _tvLb=i;
+  let lb=document.getElementById('tv-lb');
+  if(!lb){ lb=document.createElement('div'); lb.id='tv-lb'; lb.className='tv-lb';
+    lb.innerHTML='<div class="tv-lb-bar"><p id="tv-lb-cap"></p><button type="button" onclick="tvClosePhoto()" aria-label="Close">✕</button></div><div class="tv-lb-img"><img id="tv-lb-img" alt=""></div><div class="tv-lb-bar"><button type="button" onclick="tvStepPhoto(-1)" aria-label="Previous">‹</button><p id="tv-lb-n"></p><button type="button" onclick="tvStepPhoto(1)" aria-label="Next">›</button></div>';
+    document.body.appendChild(lb);
+    let sx=null; lb.addEventListener('touchstart',e=>{ sx=e.touches[0].clientX; },{passive:true});
+    lb.addEventListener('touchend',e=>{ if(sx==null) return; const dx=e.changedTouches[0].clientX-sx; if(Math.abs(dx)>50) tvStepPhoto(dx<0?1:-1); sx=null; });
+  }
+  lb.classList.add('open'); tvDrawPhoto();
+}
+async function tvDrawPhoto(){
+  const imgs=tvMyResources().filter(r=>resourceKindOf(r)==='img'); if(!imgs.length) return;
+  _tvLb=(_tvLb+imgs.length)%imgs.length; const r=imgs[_tvLb];
+  document.getElementById('tv-lb-cap').textContent=r.title||'';
+  document.getElementById('tv-lb-n').textContent=(_tvLb+1)+' / '+imgs.length;
+  const url=await tvSignedUrl(r); const img=document.getElementById('tv-lb-img'); img.alt=r.title||''; if(url) img.src=url;
+}
+function tvStepPhoto(d){ _tvLb+=d; tvDrawPhoto(); }
+function tvClosePhoto(){ const lb=document.getElementById('tv-lb'); if(lb) lb.classList.remove('open'); }
+
+// ── Month summary and make-ups (from the dashboard figures) ──
+function tvOpenMonth(){
+  const d=window._tvDash||{}, idx=buildLessonLogIndex(), m=getLocalTodayKey().slice(0,7);
+  const att=tvLoggable(m), logged=att.filter(l=>tvLogged(l, idx)).length;
+  openModal('This month', `<dl class="tv-kv"><dt>Payable lessons</dt><dd><b>${d.payable||0}</b></dd><dt>Logged</dt><dd>${logged} of ${att.length}</dd>
+    <dt>Taught this week</dt><dd>${d.week||0}</dd><dt>Taught this month</dt><dd>${d.month||0}</dd><dt>Excused absences</dt><dd>${d.excused||0}</dd><dt>Your days absent</dt><dd>${d.daysAbsent||0}</dd></dl>
+    ${(d.absentDates||[]).length?`<label class="tv-l">Your days absent</label>${d.absentDates.map(k=>`<div class="tv-row flat"><div class="tv-who"><b>${tvEsc(tvDayLabel(k))}</b><span>Set by the admin</span></div></div>`).join('')}`:''}`);
+}
+function tvOpenMakeups(){
+  const list=window._tvMakeupList||[];
+  openModal('Make-ups owed', `<p class="tv-sub">${list.length} · the admin books them</p>`+(list.map(l=>{
+    const booked=(typeof findMakeupLessonFor==='function') ? findMakeupLessonFor(l.id) : null;
+    const reason=(typeof isManualMakeupRecord==='function' && isManualMakeupRecord(l)) ? 'Make-up owed' : l.status==='teacher_absent' ? 'Teacher was absent'
+      : (l.status==='absent_excused' || l.excuseType==='exception') ? 'Excused absence' : 'Missed session';
+    return `<div class="tv-res"><div class="tv-res-h"><div class="tv-who"><b>${tvEsc(l.student||'Student')}</b><span style="white-space:normal">Missed ${tvEsc(tvDayLabel(lessonDateKey(l.date)))} · ${tvEsc(reason)}</span></div>${booked?'<span class="tv-tag blue">Booked</span>':'<span class="tv-tag red">Not booked</span>'}</div>${booked?`<p class="tv-sub" style="margin:8px 0 0">Make-up on <b>${tvEsc(tvDayLabel(lessonDateKey(booked.date)))}</b> at ${tvEsc(formatTime12h(booked.time||''))}</p>`:''}</div>`;
+  }).join('')||'<div class="tv-empty">No make-ups owed.</div>'));
+}
+
+function tvOnClick(e){
+  const g=a=>e.target.closest('['+a+']'); let b;
+  if(b=g('data-tv-tab')){ tvSetTab(b.getAttribute('data-tv-tab')); return; }
+  if(b=g('data-tv-log')){ openTeacherLessonLogForLesson(b.getAttribute('data-tv-log')); return; }
+  if(b=g('data-tv-student-logs')){ tvOpenStudentLogs(b.getAttribute('data-tv-student-logs')); return; }
+  if(b=g('data-tv-student')){ tvOpenStudent(b.getAttribute('data-tv-student')); return; }
+  if(b=g('data-tv-month-pick')){ tvState.logMonth=b.getAttribute('data-tv-month-pick'); renderTeacherV2(); return; }
+  if(b=g('data-tv-day')){ tvState.logDay=b.getAttribute('data-tv-day'); renderTeacherV2(); return; }
+  if(b=g('data-tv-week')){ const w=+b.getAttribute('data-tv-week'); tvState.week=w===0?0:tvState.week+w; renderTeacherV2(); return; }
+  if(b=g('data-tv-plan-day')){ tvState.planDay=b.getAttribute('data-tv-plan-day'); renderTeacherV2(); return; }
+  if(b=g('data-tv-plan-todo')){ tvState.planTodo=b.getAttribute('data-tv-plan-todo')==='1'; renderTeacherV2(); return; }
+  if(b=g('data-tv-photo')){ tvOpenPhoto(+b.getAttribute('data-tv-photo')); return; }
+  if(g('data-tv-month')){ tvOpenMonth(); return; }
+  if(g('data-tv-makeups')){ tvOpenMakeups(); return; }
+  if(b=g('data-tv-refresh')){ if(typeof teacherRefreshClick==='function') teacherRefreshClick(b); return; }
+}
+
+</script>
 </body>
 </html>
