@@ -495,6 +495,172 @@ input::placeholder{color:var(--text-dim)}
   .nav-bar{gap:2px}
   .nav-btn{padding:8px 10px;font-size:12px;white-space:nowrap}
 }
+/* ═══ v368 — Admin view, new design (Mario approved the prototype, 26 Dec 2026) ═══
+   Same pages, same buttons, same ids — only the look and the frame change.
+   Laptop: left rail. Phone: bottom tab bar + More. Pop-ups: side panel on
+   laptop, full screen on phone. No notification badges (Mario). */
+#admin-view{--bg:#0f0e0c;--surface:#1b1916;--surface2:#221f1a;--border:#2e2b26;--border2:#3a362f;--text:#efe9dd;--text-muted:#9b948a;--gold:#c39017;--gold-light:#e2c47a;--gold-dim:#2a2108;--radius:16px;--radius-sm:12px;background:var(--bg);min-height:100vh}
+#admin-view .card{border-radius:16px;background:var(--surface);border-color:var(--border);padding:16px 18px}
+#admin-view .card-title{text-transform:none;letter-spacing:0;font-size:16px;font-weight:700;color:var(--text)}
+#admin-view .card-title::before{display:none}
+#admin-view .card-title small{font-size:13px}
+#admin-view .report-section-header{font-family:'DM Sans',sans-serif;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--text-muted);border-bottom:0;margin:22px 0 8px;padding:0}
+#admin-view .metric{background:var(--surface);border-radius:14px;padding:12px 14px}
+#admin-view .metric::after{display:none}
+#admin-view .metric-label{text-transform:none;letter-spacing:0;font-size:12px}
+#admin-view .metric-value{font-family:'DM Sans',sans-serif;font-weight:700;font-size:1.6rem;line-height:1.15}
+#admin-view .profit-banner{border-radius:16px;background:linear-gradient(135deg,#2a2108,#1b1916);border:1px solid var(--gold)}
+#admin-view .profit-banner [class*="val"]{font-family:'DM Sans',sans-serif;font-weight:700}
+#admin-view .btn{border-radius:10px;font-weight:700;min-height:38px;background:#24211c;border-color:var(--border)}
+#admin-view .btn:hover{border-color:#4a443a}
+#admin-view .btn-sm{min-height:32px;border-radius:9px}
+#admin-view .btn-gold{background:var(--gold);border-color:var(--gold);color:#fff}
+#admin-view .btn-gold:hover{background:#d6a222;color:#fff}
+#admin-view .btn-danger{background:#2a0f0f;border-color:#5a2d2d;color:var(--red-text)}
+#admin-view input,#admin-view select,#admin-view textarea{border-radius:12px;min-height:42px;background:var(--surface2);border:1px solid var(--border);color:var(--text)}
+#admin-view input[type=checkbox],#admin-view input[type=radio]{min-height:0;accent-color:var(--gold)}
+#admin-view label{text-transform:none;letter-spacing:0;font-size:12px}
+#admin-view .badge{border-radius:999px;font-weight:700;letter-spacing:0;min-width:0}
+#admin-view table th{text-transform:none;letter-spacing:0;font-size:12px;color:var(--text-muted)}
+#admin-view tbody tr:hover{background:#221f1a}
+#admin-view td,#admin-view th{border-color:#26231e}
+#waiting-nav-badge{display:none !important}            /* no notification badges */
+
+/* ── Header: page title · Synced · month · Log out ── */
+#admin-view .app-header{background:var(--bg);border-bottom:0;height:auto;min-height:64px;padding:14px 24px 6px;gap:10px;flex-wrap:wrap}
+.adm-page-title{font-family:'DM Sans',sans-serif;font-size:24px;font-weight:700;color:var(--text);margin:0;line-height:1.2;flex:1;min-width:0}
+#admin-view #sync-health-badge{border-radius:999px !important;margin-right:8px !important;background:var(--surface) !important;border:1px solid var(--border) !important}
+#admin-view .month-selector label{display:none}
+#admin-view .month-selector select{border-radius:999px;min-height:36px;background:var(--surface);border-color:var(--border)}
+.adm-brand{display:none;font-family:'DM Serif Display',serif;font-size:24px;color:var(--gold-light);padding:2px 12px 14px;line-height:1.1}
+.adm-brand small{display:block;font:12px 'DM Sans',sans-serif;color:var(--text-muted)}
+.nav-btn .nav-ic{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.nav-logout{display:none !important}
+.adm-tabbar,.adm-more-x{display:none}
+
+/* ── Laptop: left rail ── */
+@media(min-width:901px){
+  #admin-view .nav-bar{position:fixed;top:0;left:0;bottom:0;width:224px;display:flex;flex-direction:column;align-items:stretch;gap:1px;padding:18px 10px;overflow-y:auto;background:#161411;border-right:1px solid var(--border);border-bottom:0;z-index:150}
+  #admin-view .app-header,#admin-view .main{margin-left:224px}
+  #admin-view .main{max-width:none;padding:6px 24px 32px}
+  #admin-view .main>.page{max-width:1100px;margin:0 auto}
+  #admin-view .app-header .logo{display:none}
+  .adm-brand{display:block}
+  #admin-view .nav-btn{width:100%;justify-content:flex-start;gap:12px;border:0;border-radius:12px;margin:0;padding:8px 12px;font-size:15px;letter-spacing:0;color:var(--text-muted);text-align:left}
+  #admin-view .nav-btn:hover{color:var(--text);background:#1d1b17}
+  #admin-view .nav-btn.active{background:var(--gold-dim);color:var(--gold-light);border:0}
+  #admin-view .nav-divider{width:auto;height:auto;background:none;margin:0;align-self:auto;padding:12px 12px 3px;font-size:11px;color:var(--text-muted);letter-spacing:.06em}
+  #admin-view .nav-divider::after{content:attr(data-l)}
+}
+/* ── Phone: bottom tab bar, More opens the full list ── */
+@media(max-width:900px){
+  #admin-view .nav-bar{display:none}
+  #admin-view .main{padding:8px 14px calc(84px + env(safe-area-inset-bottom))}
+  #admin-view .app-header{padding:12px 14px 4px;position:sticky;top:0}
+  #admin-view .app-header .logo{display:none}
+  .adm-page-title{font-size:22px}
+  #admin-view .app-header>div:last-child>.btn{display:none}   /* Log out lives in More */
+  #admin-view #sync-health-text{display:none}
+  #admin-view #sync-health-badge{padding:9px 10px !important}
+  .adm-tabbar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:fixed;left:0;right:0;bottom:0;height:calc(66px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:#161411;border-top:1px solid var(--border);z-index:160}
+  .adm-tabbar button{border:0;background:none;color:var(--text-muted);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font:11px 'DM Sans',sans-serif;cursor:pointer}
+  .adm-tabbar button.on{color:var(--gold-light)}
+  .adm-tabbar svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  body.adm-more-open #admin-view .nav-bar{display:flex;flex-direction:column;align-items:stretch;position:fixed;inset:0 0 calc(66px + env(safe-area-inset-bottom)) 0;z-index:155;background:var(--bg);padding:16px 14px;overflow-y:auto;gap:6px;border:0}
+  body.adm-more-open .adm-brand{display:block;font-size:22px}
+  body.adm-more-open .adm-more-x{display:block;position:absolute;top:12px;right:12px;width:44px;height:44px;border:0;background:none;color:var(--text-muted);font-size:22px}
+  body.adm-more-open #admin-view .nav-btn{width:100%;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:13px 14px;font-size:16px;color:var(--text);margin:0;justify-content:flex-start;gap:14px;white-space:normal}
+  body.adm-more-open #admin-view .nav-btn .nav-ic{stroke:var(--gold-light)}
+  body.adm-more-open #admin-view .nav-btn.active{border-color:var(--gold)}
+  body.adm-more-open #admin-view .nav-divider{display:block;width:auto;height:auto;background:none;margin:8px 0 0;font-size:11px;color:var(--text-muted);letter-spacing:.06em}
+  body.adm-more-open #admin-view .nav-divider::after{content:attr(data-l)}
+  body.adm-more-open .nav-logout{display:flex !important}
+  .toast{bottom:84px !important}
+}
+
+/* ── Pop-ups: side panel on laptop, full screen on phone ── */
+body:not(.tv2-on) #app-modal{padding:0 !important;justify-content:flex-end !important;align-items:stretch !important;overflow:hidden !important}
+body:not(.tv2-on) #app-modal>div{width:min(640px,100vw) !important;height:100%;margin:0 !important;border-radius:0 !important;border:0 !important;border-left:1px solid var(--border,#2e2b26) !important;background:#0f0e0c !important;overflow-y:auto;display:flex;flex-direction:column;padding:16px 20px 0 !important;box-shadow:-20px 0 40px #0008}
+body:not(.tv2-on) #app-modal>div>div:first-child{position:sticky;top:-16px;background:#0f0e0c;z-index:2;margin:-16px -20px 12px !important;padding:14px 12px 10px 20px;border-bottom:1px solid #2e2b26}
+body:not(.tv2-on) #modal-title{font-size:19px;font-family:'DM Sans',sans-serif}
+body:not(.tv2-on) #modal-body{flex:1}
+body:not(.tv2-on) #modal-body .modal-actions,body:not(.tv2-on) #modal-footer{position:sticky;bottom:0;background:#141210;margin:16px -20px 0 !important;padding:10px 20px 14px;border-top:1px solid #2e2b26;z-index:2}
+body:not(.tv2-on) #modal-body .modal-actions .btn{min-height:46px}
+@media(max-width:700px){
+  body:not(.tv2-on) #app-modal>div{width:100vw !important;border-left:0 !important;padding:14px 16px 0 !important}
+  body:not(.tv2-on) #app-modal>div>div:first-child{margin:-14px -16px 12px !important;top:-14px}
+  body:not(.tv2-on) #modal-body .modal-actions,body:not(.tv2-on) #modal-footer{margin:16px -16px 0 !important;padding:10px 16px calc(12px + env(safe-area-inset-bottom))}
+  body:not(.tv2-on) #modal-body .modal-actions .btn{flex:1;font-size:16px}
+  body:not(.tv2-on) #modal-body .modal-actions .btn-gold{flex:2}
+}
+
+/* ── Students: Add student opens as one panel ── */
+.adm-page-head{display:flex;justify-content:flex-end;gap:8px;margin:0 0 10px}
+#add-student-card.adm-sheet{display:none}
+#add-student-card.adm-sheet.open{display:block;position:fixed;top:0;right:0;bottom:0;width:min(640px,100vw);z-index:9000;margin:0;border-radius:0;border:0;border-left:1px solid var(--border);overflow-y:auto;background:#0f0e0c;padding:0 20px 20px;box-shadow:-20px 0 40px #0008}
+#add-student-card .adm-sheet-top{display:flex;align-items:center;gap:8px;position:sticky;top:0;background:#0f0e0c;z-index:2;margin:0 -20px 14px;padding:12px 10px 10px 20px;border-bottom:1px solid var(--border)}
+#add-student-card .adm-sheet-top .card-title{margin:0;flex:1;font-size:19px}
+#add-student-card .adm-sheet-top button{width:44px;height:44px;border:0;background:none;color:var(--text-muted);font-size:22px;cursor:pointer}
+#add-student-card.open>.btn-gold:last-child{position:sticky;bottom:-20px;width:calc(100% + 40px);margin:16px -20px -20px;border-radius:0;min-height:54px;font-size:16px}
+.adm-backdrop{display:none;position:fixed;inset:0;background:#0009;z-index:8999}
+.adm-backdrop.open{display:block}
+@media(max-width:700px){#add-student-card.adm-sheet.open{width:100vw;border-left:0;padding:0 16px 16px}#add-student-card .adm-sheet-top{margin:0 -16px 14px}}
+
+/* ── Pop-up contents get the same buttons, fields and labels ── */
+body:not(.tv2-on) #app-modal .btn{border-radius:10px;font-weight:700;min-height:38px;background:#24211c;border-color:#2e2b26}
+body:not(.tv2-on) #app-modal .btn-gold{background:#c39017;border-color:#c39017;color:#fff}
+body:not(.tv2-on) #app-modal .btn-danger{background:#2a0f0f;border-color:#5a2d2d;color:var(--red-text)}
+body:not(.tv2-on) #app-modal input,body:not(.tv2-on) #app-modal select,body:not(.tv2-on) #app-modal textarea{border-radius:12px;min-height:42px;background:#1b1916;border-color:#2e2b26}
+body:not(.tv2-on) #app-modal input[type=checkbox],body:not(.tv2-on) #app-modal input[type=radio]{min-height:0;accent-color:#c39017}
+body:not(.tv2-on) #app-modal label{text-transform:none;letter-spacing:0;font-size:13px;color:#9b948a}
+body:not(.tv2-on) #app-modal .card{border-radius:14px;background:#1b1916}
+body:not(.tv2-on) #app-modal>div>div:first-child .btn{border:0;background:none;font-size:20px;color:#9b948a}
+#admin-view .card{overflow-wrap:break-word}
+/* ── Overview + calendar colours in the new style ── */
+#overview-conflict-banner>div{background:#2b1d08 !important;border:1px solid #6b4a14 !important;border-radius:14px !important;color:#e8d3b0 !important}
+#overview-conflict-banner>div>div:first-child{color:#f2b45c}
+#admin-view .profit-banner *{font-family:'DM Sans',sans-serif !important}
+#page-calendar>.card:first-child select{width:auto}
+#calendar-grid div[style*="background:#c62828"]{background:repeating-linear-gradient(135deg,#191714 0 6px,#201d19 6px 12px) !important;border-color:#26231e !important}
+#cal-room-status span[style*="color:#c62828"]{color:#4a443a !important}
+#calendar-grid>div{border-radius:0}
+/* ── Jump chips (Reports, Finances, Attendance) ── */
+.adm-jump{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 0 12px;padding:2px 0}
+.adm-jump button{flex:none;height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:14px 'DM Sans',sans-serif;cursor:pointer;white-space:nowrap}
+.adm-jump button:hover{border-color:var(--gold);color:var(--gold-light)}
+
+/* ── Calendar: day strip + go to date ── */
+.adm-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:12px}
+.adm-day{border:1px solid var(--border);background:var(--surface2);border-radius:12px;padding:7px 2px;text-align:center;line-height:1.15;color:var(--text);cursor:pointer;font-family:'DM Sans',sans-serif}
+.adm-day small{display:block;font-size:11px;color:var(--text-muted)}.adm-day b{display:block;font-size:18px}.adm-day em{display:block;font-style:normal;font-size:11px;color:var(--text-muted)}
+.adm-day.on{background:var(--gold-dim);border-color:var(--gold)}.adm-day.on b,.adm-day.on small{color:var(--gold-light)}
+.adm-day.today b::after{content:'•';color:var(--gold-light);margin-left:2px}
+.adm-day.none{opacity:.5}
+.adm-goto{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--text-muted)}
+.adm-goto input{width:130px}
+@media(max-width:700px){.adm-day em i{display:none}}
+
+/* ── Phone: tables become cards (every admin table except the calendar grid) ── */
+@media(max-width:700px){
+  #admin-view table.adm-cards,#admin-view table.adm-cards tbody{display:block;width:100%}
+  #admin-view table.adm-cards thead{display:none}
+  #admin-view table.adm-cards tr{display:block;background:var(--surface2);border:1px solid var(--border);border-radius:14px;padding:8px 12px;margin:0 0 8px}
+  #admin-view table.adm-cards tr:hover{background:var(--surface2)}
+  #admin-view table.adm-cards td{display:flex;gap:10px;justify-content:space-between;align-items:center;border:0;padding:5px 0;text-align:right;font-size:14px;min-height:0}
+  #admin-view table.adm-cards td::before{content:attr(data-label);color:var(--text-muted);font-size:12px;text-align:left;flex:none;max-width:45%}
+  #admin-view table.adm-cards td:not([data-label])::before,#admin-view table.adm-cards td[data-label=""]::before{display:none}
+  #admin-view table.adm-cards td:first-child{font-weight:700;font-size:15px}
+  #admin-view table.adm-cards td[colspan]{display:block;text-align:left}
+  #admin-view table.adm-cards td .btn{min-height:36px}
+  #admin-view table.adm-cards td{flex-wrap:wrap}
+  #admin-view table.adm-cards td input,#admin-view table.adm-cards td select{max-width:62%}
+  #admin-view .metric-grid,#admin-view .metric-grid.metric-grid-5,#admin-view .metric-grid.metric-grid-6{grid-template-columns:repeat(2,minmax(0,1fr)) !important;gap:8px}
+  #admin-view .metric{padding:10px 12px}
+  #admin-view .metric-value{font-size:22px}
+  #admin-view .profit-banner [class*="val"]{font-size:26px !important}
+  #admin-view table.adm-cards td>div,#admin-view table.adm-cards td .actions{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+}
+
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -529,13 +695,14 @@ input::placeholder{color:var(--text-dim)}
 
 <div id="admin-view">
 <header class="app-header">
+  <h1 class="adm-page-title" id="adm-page-title">Overview</h1>
   <div class="logo">
     <div class="logo-icon">🎵</div>
     <div>
       <div class="logo-text">Cymatics</div>
       <div class="logo-sub">Music Academy</div>
     </div>
-    <span id="build-version" title="Build version — check this against what your developer tells you when reporting an issue, to confirm you're on the file they mean" style="font-size:10px;color:var(--text-muted);opacity:0.5;margin-left:8px;align-self:flex-end;padding-bottom:2px">v2026.07.13-367</span>
+    <span id="build-version" title="Build version — check this against what your developer tells you when reporting an issue, to confirm you're on the file they mean" style="font-size:10px;color:var(--text-muted);opacity:0.5;margin-left:8px;align-self:flex-end;padding-bottom:2px">v2026.07.13-368</span>
   </div>
   <div style="display:flex;align-items:center;gap:0">
     <div id="sync-health-badge" onclick="syncHealthClick()" title="Click to sync now" style="cursor:pointer;border-radius:6px;padding:6px 12px;font-size:13px;font-weight:600;margin-right:12px;display:inline-flex;align-items:center;gap:6px;background:var(--surface2,#242220);border:1px solid var(--border)">
@@ -553,26 +720,30 @@ input::placeholder{color:var(--text-dim)}
   </div>
 </header>
 
-<nav class="nav-bar">
-  <button class="nav-btn active" onclick="switchPage('overview',this)">📊 Overview</button>
-  <button class="nav-btn" onclick="switchPage('students',this)">🎓 Students</button>
-  <button class="nav-btn" onclick="switchPage('renewals',this)">🔁 Renewals</button>
-  <button class="nav-btn" onclick="switchPage('waiting',this)">⏳ Waiting List <span id="waiting-nav-badge" style="display:none;background:var(--gold);color:#1a1916;border-radius:10px;padding:1px 6px;font-size:11px;font-weight:700;margin-left:4px"></span></button>
-  <span class="nav-divider" aria-hidden="true"></span>
-  <button class="nav-btn" onclick="switchPage('teachers',this)">💰 Payroll</button>
-  <button class="nav-btn" onclick="switchPage('profiles',this)">👨‍🏫 Teacher Management</button>
-  <span class="nav-divider" aria-hidden="true"></span>
-  <button class="nav-btn" onclick="switchPage('lessons',this)">✅ Attendance</button>
-  <button class="nav-btn" onclick="switchPage('calendar',this)">📅 Calendar</button>
-  <button class="nav-btn" onclick="switchPage('practice',this)">🎹 Practice Sessions</button>
-  <button class="nav-btn" onclick="switchPage('events',this)">🎤 Events</button>
-  <span class="nav-divider" aria-hidden="true"></span>
-  <button class="nav-btn" onclick="switchPage('expenses',this)">🧾 Finances</button>
-  <button class="nav-btn" onclick="switchPage('reports',this)">📈 Reports</button>
-  <button class="nav-btn" onclick="switchPage('database',this)">🗄️ Database</button>
-  <button class="nav-btn" onclick="switchPage('notes',this)">🗒️ Notes</button>
-  <button class="nav-btn" onclick="switchPage('cloud',this)">☁️ Cloud</button>
+<nav class="nav-bar" aria-label="Sections">
+  <div class="adm-brand">Cymatics<small>Music Academy · Admin</small></div>
+  <button type="button" class="adm-more-x" onclick="admToggleMore(false)" aria-label="Close menu">✕</button>
+  <button class="nav-btn active" onclick="switchPage('overview',this)"><svg class="nav-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Overview</span></button>
+  <button class="nav-btn" onclick="switchPage('students',this)"><svg class="nav-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><circle cx="17.5" cy="9" r="2.5"/><path d="M16.5 14.6c2.6.2 4.4 2 5 4.9"/></svg><span>Students</span></button>
+  <button class="nav-btn" onclick="switchPage('renewals',this)"><svg class="nav-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg><span>Renewals</span></button>
+  <button class="nav-btn" onclick="switchPage('waiting',this)"><svg class="nav-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></svg><span>Waiting list</span><span id="waiting-nav-badge" style="display:none;background:var(--gold);color:#1a1916;border-radius:10px;padding:1px 6px;font-size:11px;font-weight:700;margin-left:4px"></span></button>
+  <span class="nav-divider" aria-hidden="true" data-l="STAFF"></span>
+  <button class="nav-btn" onclick="switchPage('teachers',this)"><svg class="nav-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 9v6M18 9v6"/></svg><span>Payroll</span></button>
+  <button class="nav-btn" onclick="switchPage('profiles',this)"><svg class="nav-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg><span>Teacher management</span></button>
+  <span class="nav-divider" aria-hidden="true" data-l="DAILY"></span>
+  <button class="nav-btn" onclick="switchPage('lessons',this)"><svg class="nav-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg><span>Attendance</span></button>
+  <button class="nav-btn" onclick="switchPage('calendar',this)"><svg class="nav-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Calendar</span></button>
+  <button class="nav-btn" onclick="switchPage('practice',this)"><svg class="nav-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span>Practice sessions</span></button>
+  <button class="nav-btn" onclick="switchPage('events',this)"><svg class="nav-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10a7 7 0 0 1-14 0M12 17v5"/></svg><span>Events</span></button>
+  <span class="nav-divider" aria-hidden="true" data-l="MORE"></span>
+  <button class="nav-btn" onclick="switchPage('expenses',this)"><svg class="nav-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M17 7H9.5a3 3 0 0 0 0 6h5a3 3 0 0 1 0 6H6"/></svg><span>Finances</span></button>
+  <button class="nav-btn" onclick="switchPage('reports',this)"><svg class="nav-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Reports</span></button>
+  <button class="nav-btn" onclick="switchPage('database',this)"><svg class="nav-ic" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>Database</span></button>
+  <button class="nav-btn" onclick="switchPage('notes',this)"><svg class="nav-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h10l4 4v14H5z"/><path d="M15 3v4h4M8 12h8M8 16h6"/></svg><span>Notes</span></button>
+  <button class="nav-btn" onclick="switchPage('cloud',this)"><svg class="nav-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18a5 5 0 1 1 1.6-9.7A6 6 0 0 1 20 11a4 4 0 0 1-1 7.9z"/></svg><span>Cloud</span></button>
+  <button class="nav-btn nav-logout" onclick="logout()"><svg class="nav-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 17l5-5-5-5M15 12H3"/></svg><span>Log out</span></button>
 </nav>
+<nav class="adm-tabbar" aria-label="Main"><button type="button" data-page="overview" onclick="admGo('overview')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Overview</button><button type="button" data-page="students" onclick="admGo('students')"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><circle cx="17.5" cy="9" r="2.5"/><path d="M16.5 14.6c2.6.2 4.4 2 5 4.9"/></svg>Students</button><button type="button" data-page="lessons" onclick="admGo('lessons')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg>Attendance</button><button type="button" data-page="calendar" onclick="admGo('calendar')"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Calendar</button><button type="button" data-page="more" onclick="admToggleMore()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>More</button></nav>
 
 <main class="main">
 
@@ -601,8 +772,10 @@ input::placeholder{color:var(--text-dim)}
 
 <!-- STUDENTS -->
 <div id="page-students" class="page">
-  <div class="card">
-    <div class="card-title" id="add-student-card-title">Add student</div>
+  <div class="adm-page-head"><button class="btn btn-gold" onclick="openAddStudentSheet()">+ Add student</button></div>
+  <div class="adm-backdrop" id="adm-backdrop" onclick="closeAddStudentSheet()"></div>
+  <div class="card adm-sheet" id="add-student-card" role="dialog" aria-labelledby="add-student-card-title">
+    <div class="adm-sheet-top"><div class="card-title" id="add-student-card-title">Add student</div><button type="button" onclick="closeAddStudentSheet()" aria-label="Close">✕</button></div>
     <div id="add-course-banner" style="display:none;background:#1b3a5c;border:1px solid #2c5a8a;border-radius:6px;padding:8px 12px;margin-bottom:12px;font-size:13px;color:#a8c8e8">
       Adding another course for <strong id="add-course-name"></strong> — their personal info is pre-filled below. Just set the new teacher, instrument, schedule, and plan. <button type="button" class="btn btn-sm" onclick="cancelAddCourseForm()" style="margin-left:8px">Cancel</button>
     </div>
@@ -991,8 +1164,10 @@ input::placeholder{color:var(--text-dim)}
     <button class="btn btn-gold" onclick="downloadTeacherSchedulePhoto()">📷 Download schedule photo</button>
     <button class="btn" onclick="downloadAllTeacherSchedulePhotos()">📷 All teachers</button>
     <button class="btn btn-danger" onclick="openTeacherAbsenceModal()">🚫 Mark teacher absent</button>
+    <span class="adm-goto">Go to <span style="display:inline-flex;gap:4px"><input id="cal-goto" type="text" placeholder="dd/mm/yyyy" maxlength="10" oninput="maskDateInput(this)" onchange="calGoToDate()" aria-label="Go to date"><button type="button" class="btn btn-sm" onclick="openDatePicker('cal-goto')" title="Pick a date">📅</button></span></span>
     <small id="cal-room-status" style="color:var(--text-muted)"></small>
   </div>
+  <div class="adm-days" id="adm-day-strip" aria-label="Days of the shown week"></div>
 </div>
 <div class="card" style="overflow-x:auto">
   <div id="calendar-grid"></div>
@@ -14619,8 +14794,7 @@ function openAddCourseForm(studentId){
   document.getElementById('add-student-card-title').textContent='Add Course';
   document.getElementById('add-course-name').textContent=student.name||'this student';
   document.getElementById('add-course-banner').style.display='block';
-  const card=document.getElementById('add-student-card-title').closest('.card');
-  if(card && typeof card.scrollIntoView==='function') card.scrollIntoView({behavior:'smooth', block:'start'});
+  if(typeof openAddStudentSheet==='function') openAddStudentSheet();
 }
 
 function cancelAddCourseForm(){
@@ -14764,6 +14938,7 @@ addStudent=function(){
  const teacherSel=document.getElementById('s-teacher');
  if(teacherSel) teacherSel.value='';
  if(typeof setDefaultJoinedDate==='function') setDefaultJoinedDate();
+ if(typeof closeAddStudentSheet==='function') closeAddStudentSheet();
  showToast('Student added ✓');
 }
 
@@ -24427,11 +24602,7 @@ function enrolFromWaitingList(entryId){
   }
   // Remembered so saving the student can clear them from the queue.
   window._enrollingFromWaitingId=String(e.id);
-  // Guarded: a scroll failing must never stop the form being usable.
-  try{
-    const el=document.getElementById('s-first');
-    if(el && typeof el.scrollIntoView==='function') el.scrollIntoView({behavior:'smooth', block:'center'});
-  }catch(_){}
+  if(typeof openAddStudentSheet==='function') openAddStudentSheet();
   showToast('Add Student filled in from the waiting list — check the details and save');
 }
 
@@ -25061,10 +25232,7 @@ function addNewStudentInSlot(){
   setVal('s-joined-date', (typeof isoToDmy==='function') ? isoToDmy(slot.date) : '');
   if(typeof updateStudentTimeSlotOptions==='function') updateStudentTimeSlotOptions();
   setVal('s-time', slot.time);
-  try{
-    const el=document.getElementById('s-first');
-    if(el && typeof el.scrollIntoView==='function') el.scrollIntoView({behavior:'smooth', block:'center'});
-  }catch(_){}
+  if(typeof openAddStudentSheet==='function') openAddStudentSheet();
   showToast('Add Student set to '+slot.dayName+' '+formatTime12h(slot.time)+' with '+slot.teacherName);
 }
 
@@ -30345,5 +30513,173 @@ function tvOnClick(e){
 }
 
 </script>
+<script>
+// ═══ v368 — Admin view, new design: frame, title, phone tab bar, Add student
+// panel, calendar day strip + go to date, jump chips, phone table cards ═══
+const ADM_ICONS={
+  overview:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+  students:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><circle cx="17.5" cy="9" r="2.5"/><path d="M16.5 14.6c2.6.2 4.4 2 5 4.9"/>',
+  renewals:'<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/>',
+  waiting:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/>',
+  teachers:'<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 9v6M18 9v6"/>',
+  profiles:'<circle cx="12" cy="7" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>',
+  lessons:'<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>',
+  calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  practice:'<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+  events:'<path d="M12 2a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10a7 7 0 0 1-14 0M12 17v5"/>',
+  expenses:'<path d="M12 3v18M17 7H9.5a3 3 0 0 0 0 6h5a3 3 0 0 1 0 6H6"/>',
+  reports:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  database:'<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
+  notes:'<path d="M5 3h10l4 4v14H5z"/><path d="M15 3v4h4M8 12h8M8 16h6"/>',
+  cloud:'<path d="M7 18a5 5 0 1 1 1.6-9.7A6 6 0 0 1 20 11a4 4 0 0 1-1 7.9z"/>',
+  more:'<path d="M4 7h16M4 12h16M4 17h16"/>',
+  logout:'<path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 17l5-5-5-5M15 12H3"/>'
+};
+const ADM_PHONE_TABS=['overview','students','lessons','calendar'];
+function admNavBtn(page){
+  return [...document.querySelectorAll('#admin-view .nav-bar .nav-btn')].find(b=>new RegExp("switchPage\\(\\s*'"+page+"'").test(b.getAttribute('onclick')||''));
+}
+function admPageLabel(page){
+  const b=admNavBtn(page); if(!b) return '';
+  const s=b.querySelector('span:not(#waiting-nav-badge)'); return (s?s.textContent:b.textContent).trim();
+}
+function admGo(page){ const b=admNavBtn(page); if(b) b.click(); }
+function admToggleMore(force){
+  const on=(force===undefined) ? !document.body.classList.contains('adm-more-open') : !!force;
+  document.body.classList.toggle('adm-more-open', on);
+  admSyncTabbar();
+}
+function admSyncTabbar(){
+  const active=document.querySelector('#admin-view .page.active'); const page=active ? active.id.replace('page-','') : 'overview';
+  const more=document.body.classList.contains('adm-more-open');
+  document.querySelectorAll('.adm-tabbar button').forEach(b=>{
+    const p=b.dataset.page;
+    b.classList.toggle('on', more ? p==='more' : (p===page || (p==='more' && !ADM_PHONE_TABS.includes(page))));
+  });
+}
+function admAfterSwitch(page){
+  const t=document.getElementById('adm-page-title'); if(t) t.textContent=admPageLabel(page)||'';
+  document.body.classList.remove('adm-more-open');
+  admSyncTabbar();
+  if(page==='calendar') admRenderDayStrip();
+  admLabelTablesSoon();
+}
+// Wrap switchPage so every way of changing page keeps the title and tab bar right.
+if(typeof switchPage==='function' && !switchPage._adm){
+  const _sp=switchPage;
+  switchPage=function(page, btn){ const r=_sp.apply(this, arguments); try{ admAfterSwitch(page); }catch(_){} return r; };
+  switchPage._adm=true;
+}
+
+// ── Students: one-panel Add student ──
+function openAddStudentSheet(){
+  const card=document.getElementById('add-student-card'); if(!card) return;
+  card.classList.add('open');
+  const bd=document.getElementById('adm-backdrop'); if(bd) bd.classList.add('open');
+  try{ const f=document.getElementById('s-first'); if(f && f.focus && !('ontouchstart' in window)) f.focus({preventScroll:true}); }catch(_){}
+}
+function closeAddStudentSheet(){
+  const card=document.getElementById('add-student-card'); if(card) card.classList.remove('open');
+  const bd=document.getElementById('adm-backdrop'); if(bd) bd.classList.remove('open');
+}
+if(typeof document!=='undefined'){
+  document.addEventListener('keydown', e=>{
+    if(e.key!=='Escape') return;
+    const card=document.getElementById('add-student-card');
+    const m=document.getElementById('app-modal');
+    if(card && card.classList.contains('open') && !(m && m.style.display==='flex')) closeAddStudentSheet();
+    if(document.body.classList.contains('adm-more-open')) admToggleMore(false);
+  });
+}
+
+// ── Calendar: the 7 days of the shown week, and jump to any date ──
+function admWeekDates(){
+  const off=window.calWeekOffset||0, today=getLocalTodayKey();
+  return [0,1,2,3,4,5,6].map(i=>addDaysToDateString(today, i+off*7));
+}
+function admRenderDayStrip(){
+  const host=document.getElementById('adm-day-strip'); if(!host) return;
+  const sel=document.getElementById('cal-day')?.value||'';
+  const today=getLocalTodayKey();
+  host.innerHTML=admWeekDates().map(d=>{
+    const dn=WEEKDAY_NAMES[parseDateUTC(d).getUTCDay()];
+    const n=(db.lessons||[]).filter(l=>l.date===d && !l.archived && l.status!=='cancelled').length;
+    return `<button type="button" class="adm-day${dn===sel?' on':''}${d===today?' today':''}${n?'':' none'}" onclick="admPickCalDay('${dn}')"><small>${dn.slice(0,3)}</small><b>${Number(d.slice(8,10))}</b><em>${n}<i> lesson${n===1?'':'s'}</i></em></button>`;
+  }).join('');
+}
+function admPickCalDay(dn){
+  const sel=document.getElementById('cal-day'); if(!sel) return;
+  sel.value=dn; window._calDayTouched=true;
+  renderCalendarPage();
+}
+function calGoToDate(){
+  const iso=anyDateToIso(document.getElementById('cal-goto')?.value||'');
+  if(!iso){ showToast('Type a date as dd/mm/yyyy, or pick one with 📅'); return; }
+  const dn=WEEKDAY_NAMES[parseDateUTC(iso).getUTCDay()];
+  const first=nextOccurrenceOfWeekday(dn);
+  const diff=Math.round((parseDateUTC(iso)-parseDateUTC(first))/864e5);
+  window.calWeekOffset=Math.floor(diff/7);
+  const sel=document.getElementById('cal-day'); if(sel) sel.value=dn;
+  window._calDayTouched=true;
+  renderCalendarPage();
+}
+if(typeof renderCalendarPage==='function' && !renderCalendarPage._adm){
+  const _rc=renderCalendarPage;
+  renderCalendarPage=function(){ const r=_rc.apply(this, arguments); try{ admRenderDayStrip(); }catch(_){} return r; };
+  renderCalendarPage._adm=true;
+}
+
+// ── Jump chips: one tap to a section of a long page ──
+const ADM_JUMPS={
+  reports:[['📋 Action items','.report-section-header','Action Items'],['📈 Trends','.report-section-header','Trends'],['📅 This month','.report-section-header','This Month'],['📤 Export','.report-section-header','Export']],
+  expenses:[['Products & sales','.card-title','Products'],['Sales','.card-title','Sales this month'],['Add expense','.card-title','Add expense'],['Expenses','.card-title','All expenses'],['Other revenue','.card-title','Add other revenue']],
+  lessons:[['Quick logger','.card-title','Quick Attendance'],['Filters','.card-title','Lesson Filters'],['Ledger','.card-title','Attendance Ledger'],['Clean up','.card-title','Clean Up']]
+};
+function admJump(page, i){
+  const [,selector,text]=ADM_JUMPS[page][i];
+  const el=[...document.querySelectorAll('#page-'+page+' '+selector)].find(e=>(e.textContent||'').includes(text));
+  if(el && el.scrollIntoView) el.scrollIntoView({behavior:'smooth', block:'start'});
+}
+function admBuildJumps(){
+  Object.keys(ADM_JUMPS).forEach(page=>{
+    const p=document.getElementById('page-'+page); if(!p || p.querySelector('.adm-jump')) return;
+    const bar=document.createElement('div'); bar.className='adm-jump';
+    bar.innerHTML=ADM_JUMPS[page].map(([l],i)=>`<button type="button" onclick="admJump('${page}',${i})">${l}</button>`).join('');
+    p.insertBefore(bar, p.firstChild);
+  });
+}
+
+// ── Phone: every admin table reads as cards (labels from its headers) ──
+function admLabelTables(root){
+  (root||document).querySelectorAll('#admin-view .main table').forEach(t=>{
+    if(t.closest('#calendar-grid') || t.classList.contains('no-cards')) return;
+    const heads=[...(t.tHead ? t.tHead.rows[0]?.cells||[] : [])].map(c=>(c.textContent||'').trim());
+    if(!heads.length) return;
+    t.classList.add('adm-cards');
+    [...t.tBodies].forEach(tb=>[...tb.rows].forEach(r=>{
+      let col=0;
+      [...r.cells].forEach(c=>{ if(!c.hasAttribute('data-label')) c.setAttribute('data-label', heads[col]||''); col+=c.colSpan||1; });
+    }));
+  });
+}
+let _admLabelT=null;
+function admLabelTablesSoon(){
+  if(typeof window==='undefined' || !window.matchMedia || !window.matchMedia('(max-width:700px)').matches) return;
+  clearTimeout(_admLabelT); _admLabelT=setTimeout(()=>admLabelTables(), 60);
+}
+function admInitDesign(){
+  admBuildJumps();
+  const page=document.querySelector('#admin-view .page.active');
+  admAfterSwitch(page ? page.id.replace('page-','') : 'overview');
+  const main=document.querySelector('#admin-view .main');
+  if(main && typeof MutationObserver!=='undefined' && window.matchMedia){
+    new MutationObserver(()=>admLabelTablesSoon()).observe(main,{childList:true,subtree:true});
+  }
+}
+if(typeof document!=='undefined'){
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', admInitDesign); else admInitDesign();
+}
+</script>
+
 </body>
 </html>
