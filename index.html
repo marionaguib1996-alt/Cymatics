@@ -768,6 +768,32 @@ table.adm-list.adm-av td[colspan]::before{display:none}
 #teachers-tbody td[data-label="Amount Due"]{text-align:right;font-size:18px;font-weight:700;color:var(--text)}
 #teachers-tbody td[data-label="Amount Due"] *{font-size:12px;font-weight:400}
 #teachers-tbody td[data-label="Amount Due"]>:first-child{font-size:18px;font-weight:700}
+/* v371: the quick logger is a compact list — one line per student */
+#lesson-logger>tr{padding:8px 12px !important;min-height:0 !important;margin-bottom:6px !important;column-gap:8px}
+#lesson-logger>tr::after{display:none}
+#lesson-logger td.c-title{flex:0 1 auto;font-size:14px}
+#lesson-logger td.c-title::before{display:none !important}
+#lesson-logger td.c-meta{order:1;font-size:12px}
+#lesson-logger td.c-meta:first-of-type::before{content:'· '}
+table.adm-list.adm-av:has(#lesson-logger)>tbody>tr{padding-left:12px}
+#lesson-logger td[data-label="Date"] input{width:108px;min-height:34px;height:34px;font-size:13px}
+#lesson-logger td[data-label="Date"] .btn,#lesson-logger .adm-q .btn{min-height:34px;height:34px;padding:0 10px}
+@media(max-width:700px){#lesson-logger>tr{flex-wrap:wrap}#lesson-logger td[data-label="Date"]{display:none}}
+.adm-logger-more{display:block;width:100%;margin-top:4px}
+/* v371: Reports — every card folds to one line; tap the title to open */
+.adm-fold-head{cursor:pointer;user-select:none;margin:0 !important}
+.adm-fold-head.card-title,.adm-fold-head .card-title{display:flex;align-items:center;gap:8px;margin:0 !important}
+.adm-fold-head.card-title::after,.adm-fold-head:not(.card-title)::after{content:'▾';margin-left:auto;color:var(--text-muted);transition:transform .15s}
+.adm-fold-head:not(.card-title){display:flex !important;align-items:center;gap:8px}
+.adm-fold.folded .adm-fold-head::after{transform:rotate(-90deg)}
+.adm-fold:not(.folded)>.adm-fold-head{margin-bottom:12px !important}
+.adm-fold.folded>:not(.adm-fold-head){display:none !important}
+.adm-fold.folded{padding:13px 16px !important;margin-bottom:8px !important}
+.adm-count{font-size:12px;font-weight:700;background:var(--gold-dim);color:var(--gold-light);border-radius:999px;padding:2px 9px}
+.adm-count.zero{background:#26231e;color:var(--text-muted)}
+#page-reports table.adm-list>tbody>tr{padding:9px 12px;margin-bottom:6px}
+#page-reports table.adm-list td.c-title{font-size:14px}
+#page-reports table.adm-list td.c-meta{font-size:12px}
 /* Action list in a panel (student ⋯, absence type) */
 .adm-act-sub{margin:-4px 0 12px;color:var(--text-muted,#9b948a);font-size:14px}
 .adm-acts{display:flex;flex-direction:column;gap:8px}
@@ -827,7 +853,7 @@ table.adm-list.adm-av td[colspan]::before{display:none}
       <div class="logo-text">Cymatics</div>
       <div class="logo-sub">Music Academy</div>
     </div>
-    <span id="build-version" title="Build version — check this against what your developer tells you when reporting an issue, to confirm you're on the file they mean" style="font-size:10px;color:var(--text-muted);opacity:0.5;margin-left:8px;align-self:flex-end;padding-bottom:2px">v2026.07.13-370</span>
+    <span id="build-version" title="Build version — check this against what your developer tells you when reporting an issue, to confirm you're on the file they mean" style="font-size:10px;color:var(--text-muted);opacity:0.5;margin-left:8px;align-self:flex-end;padding-bottom:2px">v2026.07.13-371</span>
   </div>
   <div style="display:flex;align-items:center;gap:0">
     <div id="sync-health-badge" onclick="syncHealthClick()" title="Click to sync now" style="cursor:pointer;border-radius:6px;padding:6px 12px;font-size:13px;font-weight:600;margin-right:12px;display:inline-flex;align-items:center;gap:6px;background:var(--surface2,#242220);border:1px solid var(--border)">
@@ -3334,9 +3360,16 @@ function logMatchesLessonStudent(log, lesson){
   if(!log || !lesson) return false;
   if(log.studentId!=null && log.studentId!=='' && lesson.studentId!=null &&
      String(log.studentId)===String(lesson.studentId)) return true;
+  // v371: logs store the student's public code (CYM-…) while lessons store
+  // the numeric id — the same student either way. Without this, a renamed
+  // student's logs matched nothing (old name on the log, new on the lesson)
+  // and the teacher showed as "not logged" for lessons they had logged.
+  const st=(lesson.studentId!=null && lesson.studentId!=='') ? (db.students||[]).find(s=>String(s.id)===String(lesson.studentId)) : null;
+  if(st && log.studentId!=null && log.studentId!=='' && st.public_id && String(log.studentId)===String(st.public_id)) return true;
   const a=String(log.studentName||'').trim().toLowerCase();
   const b=String(lesson.student||lesson.student_name||'').trim().toLowerCase();
   if(!a) return true;          // no name on the log yet — it takes the lesson's
+  if(st && a===String(st.name||'').trim().toLowerCase()) return true;
   return a===b;
 }
 
@@ -18103,6 +18136,9 @@ async function syncLessonUpdateToSupabase(lesson){
       .from('lessons')
       .update({
         student_id: lesson.studentId,
+        // v371: the name too — without it a rename stayed local and every
+        // teacher's device kept loading the lesson under the old name.
+        student_name: lesson.student||'',
         teacher: lesson.teacher,
         instrument: lesson.instrument,
         lesson_date: lesson.date,
@@ -21305,14 +21341,56 @@ window.buildLessonLogIndex=function(){
 window.logForLesson=function(idx, lesson){
   const list=idx.get(String(lesson.id));
   if(!list) return null;
-  const norm=v=>String(v||'').trim().toLowerCase();
+  // Same rule as the editor (logMatchesLessonStudent) — id, public code, or
+  // the student's CURRENT name — so a rename can't hide a written log.
   return list.find(lg=>{
-    if(lg.studentId!=null && lg.studentId!=='' && lesson.studentId!=null &&
-       String(lg.studentId)===String(lesson.studentId)) return true;
-    const a=norm(lg.studentName), b=norm(lesson.student||lesson.student_name);
-    return !!a && a===b;
+    if(!String(lg.studentName||'').trim() && !(lg.studentId!=null && lg.studentId!=='')) return false;
+    return logMatchesLessonStudent(lg, lesson);
   }) || null;
 };
+// v371 — names follow the student record. A rename made on one device
+// reaches the others through the student record; lessons and logs carry a
+// copy of the name, so bring those copies up to date after every load.
+function healNamesFromStudentRecords(){
+  const byId=new Map(), byCode=new Map(), names=new Set();
+  (db.students||[]).forEach(s=>{ if(s && s.name){ byId.set(String(s.id), s); if(s.public_id) byCode.set(String(s.public_id), s); names.add(String(s.name).trim().toLowerCase()); } });
+  // Safety: only a name that belongs to NOBODY any more is a stale copy of a
+  // rename. If the stored name is still a real student's name, the id may
+  // have been reused (ids change) — never "heal" that onto someone else.
+  const stale=n=>!names.has(String(n||'').trim().toLowerCase());
+  let lessons=0, logs=0;
+  const isAdmin=(typeof session!=='undefined' && session && session.role==='admin');
+  (db.lessons||[]).forEach(l=>{
+    if(l.studentId==null || l.studentId==='') return;
+    const st=byId.get(String(l.studentId)); if(!st || l.student===st.name || !stale(l.student)) return;
+    l.student=st.name; lessons++;
+    if(isAdmin && typeof syncLessonUpdateToSupabase==='function'){ try{ syncLessonUpdateToSupabase(l); }catch(_){} }
+  });
+  (db.lessonLogs||[]).forEach(lg=>{
+    if(lg.studentId==null || lg.studentId==='') return;
+    const st=byCode.get(String(lg.studentId)) || byId.get(String(lg.studentId)); if(!st || lg.studentName===st.name || !stale(lg.studentName)) return;
+    lg.studentName=st.name; logs++;
+    if(isAdmin && typeof syncLessonLogToSupabase==='function'){ try{ syncLessonLogToSupabase(lg); }catch(_){} }
+  });
+  if(lessons||logs){ try{ save(); }catch(_){} }
+  return {lessons, logs};
+}
+window.healNamesFromStudentRecords=healNamesFromStudentRecords;
+(function(){
+  const orig=window.autoLoadFromCloud;
+  if(typeof orig!=='function') return;
+  window.autoLoadFromCloud=async function(){
+    const r=await orig.apply(this, arguments);
+    try{
+      const h=healNamesFromStudentRecords();
+      if(h.lessons||h.logs){
+        if(session && session.role==='teacher' && typeof renderTeacherWorkspace==='function') renderTeacherWorkspace();
+        else if(typeof renderAllAdminViews==='function') renderAllAdminViews();
+      }
+    }catch(_){}
+    return r;
+  };
+})();
 
 window.lessonLogCoverage=function(monthKey){
   const m=monthKey||currentMonth();
@@ -31018,7 +31096,7 @@ function admAttDays(){
     days.map(d=>{ const dn=WEEKDAY_NAMES[parseDateUTC(d).getUTCDay()]; const c=n(dn);
       return `<button type="button" class="adm-day${dn===sel?' on':''}${d===today?' today':''}${c?'':' none'}" onclick="admPickAttDay('${dn}')"><small>${dn.slice(0,3)}</small><b>${Number(d.slice(8,10))}</b><em>${c}<i> students</i></em></button>`; }).join('');
 }
-function admPickAttDay(dn){ const s=document.getElementById('lesson-day-filter'); if(s) s.value=dn; renderLessons(); }
+function admPickAttDay(dn){ window._admLoggerDayTouched=true; const s=document.getElementById('lesson-day-filter'); if(s) s.value=dn; renderLessons(); }
 function admQuickLog(id, status){
   const sel=document.getElementById('lesson_status_'+id); if(!sel) return;
   sel.value=status; addLesson(id);
@@ -31087,7 +31165,7 @@ function admCardTables(){
   });
 }
 let _admCardT=null;
-function admCardTablesSoon(){ if(!ADM_IN_BROWSER()) return; clearTimeout(_admCardT); _admCardT=setTimeout(()=>{ admCardTables(); admDecorateLogger(); admAttDays(); admTeacherChips(); admEnhanceMulti(); }, 30); }
+function admCardTablesSoon(){ if(!ADM_IN_BROWSER()) return; clearTimeout(_admCardT); _admCardT=setTimeout(()=>{ admCardTables(); admDecorateLogger(); admAttDays(); admTeacherChips(); admEnhanceMulti(); admFoldReports(); admLoggerDefaultToday(); }, 30); }
 
 // ── Multi-choice lists → tap chips ──
 function admEnhanceMulti(root){
@@ -31117,6 +31195,38 @@ function admSelectChips(id){
   box.addEventListener('click', e=>{ const b=e.target.closest('button'); if(!b) return; sel.selectedIndex=Number(b.dataset.i); sel.dispatchEvent(new Event('change',{bubbles:true})); draw(); });
   sel.addEventListener('change', draw); draw();
   sel.parentNode.insertBefore(box, sel.nextSibling);
+}
+// ── Reports: fold every card to its title (+ a count), open on tap ──
+window._admRepOpen=window._admRepOpen||{};
+function admFoldReports(){
+  document.querySelectorAll('#page-reports .adm-tabpanel .card').forEach(card=>{
+    const t=card.querySelector(':scope>.card-title') || card.querySelector(':scope>div:first-child>.card-title'); if(!t) return;
+    const head=t.parentNode===card ? t : t.parentNode;
+    const key=(t.getAttribute('data-key')||(t.childNodes[0]&&t.childNodes[0].textContent)||t.textContent||'').trim().slice(0,60);
+    if(!card.classList.contains('adm-fold')){
+      card.classList.add('adm-fold'); head.classList.add('adm-fold-head'); t.setAttribute('data-key', key);
+      head.setAttribute('role','button'); head.setAttribute('tabindex','0');
+      head.addEventListener('click', e=>{ if(e.target.closest('button,a,select,input')) return; admToggleFold(card); });
+      head.addEventListener('keydown', e=>{ if(e.target!==head) return; if(e.key==='Enter'||e.key===' '){ e.preventDefault(); admToggleFold(card); } });
+    }
+    card.classList.toggle('folded', !window._admRepOpen[key]);
+    const rows=[...card.querySelectorAll('tbody tr')].filter(r=>!r.querySelector('td[colspan]')).length;
+    const hasTable=!!card.querySelector('tbody');
+    let c=t.querySelector(':scope>.adm-count');
+    if(hasTable){ if(!c){ c=document.createElement('span'); c.className='adm-count'; t.appendChild(c); } c.textContent=rows; c.classList.toggle('zero', !rows); }
+  });
+}
+function admToggleFold(card){
+  const t=card.querySelector('.card-title[data-key]'); const key=t && t.getAttribute('data-key');
+  const open=card.classList.contains('folded');
+  card.classList.toggle('folded', !open); if(key) window._admRepOpen[key]=open;
+}
+// ── Attendance: start on today's students, not everyone ──
+function admLoggerDefaultToday(){
+  if(window._admLoggerDayTouched) return;
+  const s=document.getElementById('lesson-day-filter'); if(!s || s.value) return;
+  const dn=WEEKDAY_NAMES[parseDateUTC(getLocalTodayKey()).getUTCDay()];
+  if([...s.options].some(o=>o.value===dn)){ s.value=dn; window._admLoggerDayTouched=true; if(typeof renderLessons==='function') renderLessons(); }
 }
 // ── One-time layout (runs everywhere, ids untouched) ──
 function admLayoutV3(){
