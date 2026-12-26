@@ -789,7 +789,7 @@ table.adm-list.adm-av:has(#lesson-logger)>tbody>tr{padding-left:12px}
 #adm-att-days .adm-day b{font-weight:600}
 #adm-att-days .adm-day em::before{content:'· '}
 #adm-att-days .adm-day em i{display:none}
-#page-lessons .table-wrap:has(#lesson-logger){max-height:min(320px,46vh) !important;border:none !important}
+#admin-view #page-lessons .table-wrap:has(#lesson-logger),#page-lessons .table-wrap:has(#lesson-logger){max-height:min(340px,48vh) !important;overflow-y:auto !important;overflow-x:hidden !important;border:none !important;overscroll-behavior:contain;padding-right:4px}
 #lesson-logger>tr{padding:5px 10px !important;margin-bottom:4px !important;align-items:center}
 #lesson-logger td.c-title{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 #lesson-logger td.c-meta{white-space:nowrap}
@@ -798,6 +798,7 @@ table.adm-list.adm-av:has(#lesson-logger)>tbody>tr{padding-left:12px}
 #lesson-logger td.c-side{margin-left:auto}
 #lesson-logger td.c-side:has(input){margin-left:auto}
 #lesson-logger td.c-side:has(input)~td.c-side{margin-left:0}
+@media(max-width:700px){#page-reports .adm-fold-head small{display:none}}
 @media(max-width:700px){#lesson-logger td[data-label="Teacher"]{display:none}#lesson-logger td.c-title{flex:1 1 auto}}
 .adm-logger-more{display:block;width:100%;margin-top:4px}
 /* v371: Reports — every card folds to one line; tap the title to open */
@@ -873,7 +874,7 @@ table.adm-list.adm-av:has(#lesson-logger)>tbody>tr{padding-left:12px}
       <div class="logo-text">Cymatics</div>
       <div class="logo-sub">Music Academy</div>
     </div>
-    <span id="build-version" title="Build version — check this against what your developer tells you when reporting an issue, to confirm you're on the file they mean" style="font-size:10px;color:var(--text-muted);opacity:0.5;margin-left:8px;align-self:flex-end;padding-bottom:2px">v2026.07.13-372</span>
+    <span id="build-version" title="Build version — check this against what your developer tells you when reporting an issue, to confirm you're on the file they mean" style="font-size:10px;color:var(--text-muted);opacity:0.5;margin-left:8px;align-self:flex-end;padding-bottom:2px">v2026.07.13-373</span>
   </div>
   <div style="display:flex;align-items:center;gap:0">
     <div id="sync-health-badge" onclick="syncHealthClick()" title="Click to sync now" style="cursor:pointer;border-radius:6px;padding:6px 12px;font-size:13px;font-weight:600;margin-right:12px;display:inline-flex;align-items:center;gap:6px;background:var(--surface2,#242220);border:1px solid var(--border)">
@@ -31236,6 +31237,14 @@ function admSelectChips(id){
   sel.addEventListener('change', draw); draw();
   sel.parentNode.insertBefore(box, sel.nextSibling);
 }
+// ── Reports: topic headers. First match wins, so order matters. ──
+const ADM_REPORT_TABS=[
+  ['✅ To do',    /Makeup Dashboard|Exceptions|Lapsed Trials|Retention/],
+  ['👨‍🏫 Teachers', /Teacher|Log Coverage/],
+  ['🎓 Students', /Attendance Analytics|Homework|Instrument Popularity/],
+  ['💰 Money',    /Revenue|Expense|Refund/],
+  ['📤 Export',   /Export/]
+];
 // ── Reports: fold every card to its title (+ a count), open on tap ──
 window._admRepOpen=window._admRepOpen||{};
 function admFoldReports(){
@@ -31318,10 +31327,11 @@ function admLayoutV3(){
     if(panels[1]) admHead(panels[1], panels[1].firstChild, [['+ Add expense',"admOpenSheet('adm-sheet-expense')"]]);
     if(panels[2]) admHead(panels[2], panels[2].firstChild, [['+ Add revenue',"admOpenSheet('adm-sheet-revenue')"]]);
   }
-  // Reports: 4 tabs
-  admMakeTabs('page-reports',['📋 Action items','📈 Trends','📅 This month','📤 Export'], el=>{
-    if(!el.classList.contains('report-section-header')) return null;
-    const t=el.textContent||''; return /Action/.test(t)?0:/Trends/.test(t)?1:/This Month/.test(t)?2:/Export/.test(t)?3:null; });
+  // Reports: one header per topic (v372) — To do first, then who it's about
+  admMakeTabs('page-reports',ADM_REPORT_TABS.map(x=>x[0]), el=>{
+    if(el.classList.contains('report-section-header')) return /Action/.test(el.textContent||'') ? 0 : null;
+    if(!el.classList.contains('card')) return null;
+    const title=admTitleOf(el); const i=ADM_REPORT_TABS.findIndex(x=>x[1].test(title)); return i<0 ? null : i; });
   // Overview: Policy beside Unpaid
   const po=document.getElementById('page-overview'), pol=document.getElementById('policy-card');
   if(po && pol && !po.querySelector('.adm-two')){
