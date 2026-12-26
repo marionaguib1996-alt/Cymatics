@@ -198,6 +198,8 @@ body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;min
 .ps-chip{height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font-size:13px;cursor:pointer}
 .ps-chip.on{background:#2a2108;border-color:#c39017;color:var(--gold-light);font-weight:700}
 .ps-chip.off{opacity:.4;cursor:not-allowed;text-decoration:line-through}
+.ps-chip.past{opacity:.6;border-style:dashed}
+.ps-chip.past.on{opacity:1}
 #modal-body .modal-actions{display:flex;gap:8px;justify-content:flex-end;align-items:center;flex-wrap:wrap;margin-top:16px}
 .ct-panel select{flex:1;min-width:0}
 .teacher-workspace.teacher-archived > :not(#teacher-archived-notice){display:none !important}
@@ -687,6 +689,21 @@ body:not(.tv2-on) #app-modal>div>div:first-child .btn{border:0;background:none;f
 .adm-chip.on{background:var(--gold-dim);border-color:var(--gold);color:var(--gold-light);font-weight:700}
 #admin-view select.adm-chip-sel{width:auto !important;min-height:36px !important;height:36px;border-radius:999px;padding:0 12px;font-size:14px;background:var(--surface)}
 .adm-vl{width:1px;height:24px;background:var(--border);flex:none}
+.rt-group{border:1px solid var(--border);border-radius:10px;margin:8px 0;padding:0 14px;background:var(--surface)}
+.rt-group>summary{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;cursor:pointer;font-weight:600;list-style:none}
+.rt-group>summary::-webkit-details-marker{display:none}
+.rt-group>summary::after{content:'▸';color:var(--text-muted);margin-left:6px}
+.rt-group[open]>summary::after{content:'▾'}
+.rt-gname{flex:1}
+.rt-gsum,.rt-status{font-size:12px;font-weight:500;text-transform:none;letter-spacing:normal;white-space:nowrap}
+.rt-status{margin-left:10px}
+.rt-gsum.todo,.rt-status.todo{color:var(--gold-light,#e2c47a);font-weight:700}
+.rt-gsum.ok,.rt-status.ok{color:var(--text-muted)}
+.rt-status.note{color:var(--text-muted);font-style:italic}
+.rt-tool{padding:14px 0;border-top:1px solid var(--border)}
+.rt-gbody>.rt-tool:first-child{border-top:none;padding-top:4px}
+.rt-tool.rt-flash{outline:2px solid var(--gold);outline-offset:4px;border-radius:6px}
+.prod-cat{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;border:1px solid var(--border);font-size:11px;font-weight:500;color:var(--text-muted);vertical-align:middle}
 @media(max-width:700px){.adm-chips{flex-wrap:nowrap}}
 #student-summary{margin-bottom:12px}
 
@@ -874,7 +891,7 @@ table.adm-list.adm-av:has(#lesson-logger)>tbody>tr{padding-left:12px}
       <div class="logo-text">Cymatics</div>
       <div class="logo-sub">Music Academy</div>
     </div>
-    <span id="build-version" title="Build version — check this against what your developer tells you when reporting an issue, to confirm you're on the file they mean" style="font-size:10px;color:var(--text-muted);opacity:0.5;margin-left:8px;align-self:flex-end;padding-bottom:2px">v2026.07.13-373</span>
+    <span id="build-version" title="Build version — check this against what your developer tells you when reporting an issue, to confirm you're on the file they mean" style="font-size:10px;color:var(--text-muted);opacity:0.5;margin-left:8px;align-self:flex-end;padding-bottom:2px">v2026.07.13-375</span>
   </div>
   <div style="display:flex;align-items:center;gap:0">
     <div id="sync-health-badge" onclick="syncHealthClick()" title="Click to sync now" style="cursor:pointer;border-radius:6px;padding:6px 12px;font-size:13px;font-weight:600;margin-right:12px;display:inline-flex;align-items:center;gap:6px;background:var(--surface2,#242220);border:1px solid var(--border)">
@@ -1166,6 +1183,7 @@ table.adm-list.adm-av:has(#lesson-logger)>tbody>tr{padding-left:12px}
     <div id="products-summary" class="metrics" style="margin-bottom:14px"></div>
     <div class="form-grid">
       <div class="form-field"><label for="pr-name">Product</label><input id="pr-name" placeholder="e.g. Guitar picks"></div>
+      <div class="form-field"><label for="pr-cat">Category</label><input id="pr-cat" list="pr-cat-list" placeholder="e.g. Strings"><datalist id="pr-cat-list"></datalist></div>
       <div class="form-field"><label for="pr-cost">Cost each (EGP)</label><input id="pr-cost" type="number" placeholder="0" min="0"></div>
       <div class="form-field"><label for="pr-price">Sell for (EGP)</label><input id="pr-price" type="number" placeholder="0" min="0"></div>
       <div class="form-field"><label for="pr-qty">Starting stock</label><input id="pr-qty" type="number" placeholder="0" min="0"></div>
@@ -1173,6 +1191,7 @@ table.adm-list.adm-av:has(#lesson-logger)>tbody>tr{padding-left:12px}
     </div>
     <button class="btn btn-gold" onclick="addProduct()">+ Add product</button>
     <button class="btn" onclick="printProductPriceList()" title="Print (or save as PDF) the products with their selling prices">🖨 Print price list</button>
+    <div id="products-cat-chips" class="adm-chips" style="margin-top:14px" aria-label="Product categories"></div>
     <div class="table-wrap" style="margin-top:14px"><table>
       <thead><tr><th>Product</th><th>Cost</th><th>Price</th><th>Margin</th><th>In Stock</th><th>Sold This Month</th><th>Actions</th></tr></thead>
       <tbody id="products-tbody"></tbody>
@@ -1338,7 +1357,7 @@ table.adm-list.adm-av:has(#lesson-logger)>tbody>tr{padding-left:12px}
       <option>Friday</option>
       <option>Saturday</option>
     </select>
-    <select id="cal-teacher-download" style="min-width:180px"><option value="">Select Teacher</option></select>
+    <select id="cal-teacher-download" style="min-width:180px" onchange="renderCalendarPage()" aria-label="Show one teacher"><option value="">All teachers</option></select>
     <button class="btn btn-gold" onclick="downloadTeacherSchedulePhoto()">📷 Download schedule photo</button>
     <button class="btn" onclick="downloadAllTeacherSchedulePhotos()">📷 All teachers</button>
     <button class="btn btn-danger" onclick="openTeacherAbsenceModal()">🚫 Mark teacher absent</button>
@@ -6005,15 +6024,67 @@ function addProduct(){
   // when it's gone" and must survive as a real 0.
   const lowRaw=(document.getElementById('pr-lowat')?.value||'').trim();
   const lowStockAt = lowRaw==='' ? 3 : Math.max(0, Number(lowRaw)||0);
+  const category=cleanProductCategory(document.getElementById('pr-cat')?.value);
   const product={id:(crypto.randomUUID?crypto.randomUUID():String(Date.now())),
-                 name, cost, price, qty, lowStockAt, createdAt:new Date().toISOString()};
+                 name, category, cost, price, qty, lowStockAt, createdAt:new Date().toISOString()};
   db.products.push(product);
   if(qty>0) recordStockPurchaseExpense(product, qty, cost, 'Starting stock');
   save();
   if(typeof syncProductToSupabase==='function'){ try{ syncProductToSupabase(product); }catch(_){} }
-  ['pr-name','pr-cost','pr-price','pr-qty','pr-lowat'].forEach(id=>{ const el=document.getElementById(id); if(el) el.value=''; });
+  ['pr-name','pr-cat','pr-cost','pr-price','pr-qty','pr-lowat'].forEach(id=>{ const el=document.getElementById(id); if(el) el.value=''; });
   renderProducts();
   showToast(name+' added');
+}
+
+// ── Product categories (v375) ─────────────────────────────────────
+// Free text with suggestions; blank = "Other". The same spelling in any
+// case is one category ("strings" joins "Strings").
+const PRODUCT_CATEGORY_SUGGESTIONS=['Strings','Picks & accessories','Cables','Drinks & snacks','Books','Merch'];
+window._prodCat=window._prodCat||'';
+function productCategoryOf(p){ return String(p && p.category || '').trim() || 'Other'; }
+function cleanProductCategory(v){
+  const s=String(v||'').trim().replace(/\s+/g,' '); if(!s) return '';
+  const same=(db.products||[]).map(productCategoryOf).concat(PRODUCT_CATEGORY_SUGGESTIONS).find(c=>c.toLowerCase()===s.toLowerCase());
+  return same || s;
+}
+function productCategories(){
+  const used=[...new Set((db.products||[]).map(productCategoryOf))];
+  return used.sort((a,b)=> a==='Other' ? 1 : b==='Other' ? -1 : a.localeCompare(b));
+}
+function fillProductCategoryList(){
+  const dl=document.getElementById('pr-cat-list'); if(!dl) return;
+  const all=[...new Set(productCategories().filter(c=>c!=='Other').concat(PRODUCT_CATEGORY_SUGGESTIONS))];
+  dl.innerHTML=all.map(c=>`<option value="${escapeAttr(c)}"></option>`).join('');
+}
+function pickProductCategory(btn, c){ window._prodCat=c; admChipOn(btn); renderProducts(); }
+function editProduct(id){
+  const p=(db.products||[]).find(x=>String(x.id)===String(id)); if(!p) return;
+  fillProductCategoryList();
+  openModal('Edit product', `
+    <div class="teacher-log-grid">
+      <div class="form-field wide"><label for="ep-name">Product</label><input id="ep-name" value="${escapeAttr(p.name||'')}"></div>
+      <div class="form-field"><label for="ep-cat">Category</label><input id="ep-cat" list="pr-cat-list" placeholder="Other" value="${escapeAttr(p.category||'')}"></div>
+      <div class="form-field"><label for="ep-lowat">Warn me at</label><input id="ep-lowat" type="number" min="0" value="${escapeAttr(p.lowStockAt==null?3:p.lowStockAt)}"></div>
+      <div class="form-field"><label for="ep-cost">Cost each (EGP)</label><input id="ep-cost" type="number" min="0" value="${escapeAttr(Number(p.cost)||0)}"></div>
+      <div class="form-field"><label for="ep-price">Sell for (EGP)</label><input id="ep-price" type="number" min="0" value="${escapeAttr(Number(p.price)||0)}"></div>
+    </div>
+    <small style="display:block;margin-top:8px;color:var(--text-muted)">Stock changes through Sell and Restock. Past sales keep the price they were sold at.</small>
+    <div style="text-align:right;margin-top:14px"><button class="btn btn-gold" onclick="saveEditProduct('${jsString(String(p.id))}')">Save product</button></div>`);
+}
+function saveEditProduct(id){
+  const p=(db.products||[]).find(x=>String(x.id)===String(id)); if(!p) return;
+  const name=(document.getElementById('ep-name')?.value||'').trim();
+  const price=Number(document.getElementById('ep-price')?.value||0), cost=Number(document.getElementById('ep-cost')?.value||0);
+  const lowRaw=(document.getElementById('ep-lowat')?.value||'').trim();
+  if(!name){ showToast('Give the product a name.'); return; }
+  if(price<=0){ showToast('Set a selling price.'); return; }
+  if(cost<0 || Number(lowRaw)<0){ showToast('Numbers can\'t be negative.'); return; }
+  if((db.products||[]).some(x=>x!==p && String(x.name||'').toLowerCase()===name.toLowerCase())){ showToast('A product with that name already exists.'); return; }
+  p.name=name; p.category=cleanProductCategory(document.getElementById('ep-cat')?.value);
+  p.price=price; p.cost=cost; p.lowStockAt=lowRaw==='' ? 3 : Math.max(0, Number(lowRaw)||0);
+  save(); closeModal(); renderProducts();
+  if(typeof syncProductToSupabase==='function'){ try{ syncProductToSupabase(p); }catch(_){} }
+  showToast(name+' updated ✓');
 }
 
 function deleteProduct(id){
@@ -6279,8 +6350,20 @@ function renderProducts(){
   }
 
   const listEl=document.getElementById('products-tbody');
+  fillProductCategoryList();
+  const cats=productCategories();
+  if(window._prodCat && !cats.includes(window._prodCat)) window._prodCat='';
+  const chipsEl=document.getElementById('products-cat-chips');
+  if(chipsEl){
+    const n=c=>(db.products||[]).filter(p=>productCategoryOf(p)===c).length;
+    chipsEl.style.display=(db.products||[]).length ? '' : 'none';
+    chipsEl.innerHTML=`<button type="button" class="adm-chip${window._prodCat?'':' on'}" data-g="pc" onclick="pickProductCategory(this,'')">All · ${(db.products||[]).length}</button>`
+      + cats.map(c=>`<button type="button" class="adm-chip${window._prodCat===c?' on':''}" data-g="pc" onclick="pickProductCategory(this,'${jsString(c)}')">${escapeHtml(c)} · ${n(c)}</button>`).join('');
+  }
   if(listEl){
-    const products=db.products||[];
+    const products=(db.products||[]).filter(p=>!window._prodCat || productCategoryOf(p)===window._prodCat)
+      .slice().sort((a,b)=>{ const ca=productCategoryOf(a), cb=productCategoryOf(b);
+        return ca===cb ? String(a.name).localeCompare(String(b.name)) : (ca==='Other'?1:cb==='Other'?-1:ca.localeCompare(cb)); });
     listEl.innerHTML=products.length ? products.map(p=>{
       const soldThis=(db.sales||[]).filter(sa=>String(sa.productId)===String(p.id) && String(sa.month)===String(month));
       const unitsThis=soldThis.reduce((n,r)=>n+(Number(r.qty)||0), 0);
@@ -6293,7 +6376,7 @@ function renderProducts(){
       const lowAt=(p.lowStockAt==null || p.lowStockAt==='') ? 3 : (Number(p.lowStockAt)||0);
       const lowStock=(Number(p.qty)||0)<=lowAt;
       return `<tr>
-        <td><strong>${escapeHtml(p.name)}</strong></td>
+        <td><strong>${escapeHtml(p.name)}</strong> <span class="prod-cat">${escapeHtml(productCategoryOf(p))}</span></td>
         <td>${egp(p.cost||0)}</td>
         <td>${egp(p.price||0)}</td>
         <td style="color:${margin>0?'var(--success,#5cb85c)':'var(--danger,#e06c6c)'}">${egp(margin)}</td>
@@ -6304,6 +6387,7 @@ function renderProducts(){
           ${(db.sales||[]).some(x=>String(x.productId)===String(p.id) && x.studentId)
             ? `<button class="btn btn-sm" onclick="showProductBuyers('${escapeAttr(String(p.id))}')" title="Which students have this, and who doesn't">👥</button>` : ''}
           <button class="btn btn-sm" onclick="openRestockProduct('${escapeAttr(String(p.id))}')">Restock</button>
+          <button class="btn btn-sm" onclick="editProduct('${escapeAttr(String(p.id))}')">Edit</button>
           <button class="btn btn-sm btn-danger" onclick="deleteProduct('${escapeAttr(String(p.id))}')">Delete</button>
         </td>
       </tr>`;
@@ -14141,12 +14225,12 @@ async function runDataHealthCheck(){
     return;
   }
 
-  el.innerHTML=issues.map(issue=>`
+  el.innerHTML=issues.map(issue=>{ const fix=(typeof rtFixFor==='function') ? rtFixFor(issue.title) : ''; return `
     <div style="background:#1b3a5c;border:1px solid #2c5a8a;border-radius:6px;padding:12px;margin-bottom:10px">
-      <div style="font-weight:700;color:#e2c47a;margin-bottom:6px">⚠️ ${escapeHtml(issue.title)} (${issue.total!=null ? issue.total : issue.items.length})</div>
+      <div style="font-weight:700;color:#e2c47a;margin-bottom:6px;display:flex;gap:10px;align-items:flex-start;justify-content:space-between"><span>⚠️ ${escapeHtml(issue.title)} (${issue.total!=null ? issue.total : issue.items.length})</span>${fix?`<button type="button" class="btn btn-sm btn-gold rt-fixit" style="flex:none" onclick="rtGoToTool('${fix}')">Fix it →</button>`:''}</div>
       <div style="font-size:13px;color:#c8d8e8;line-height:1.6">${issue.items.map(i=>escapeHtml(i)).join('<br>')}</div>
     </div>
-  `).join('');
+  `; }).join('');
 }
 
 // Cleans up redundant logins from before students were switched to one
@@ -16496,8 +16580,12 @@ async function _autoLoadFromCloudImpl(){
      const {data:prodRows,error:eProd}=await client.from('products').select('*');
      if(eProd){ /* table may not exist yet — silent */ }
      else if(prodRows){
+       const prodBefore=new Map((db.products||[]).map(p=>[String(p.id), p]));
        db.products=prodRows.map(r=>({
-         id:r.id, name:r.name||'', cost:Number(r.cost)||0,
+         id:r.id, name:r.name||'',
+         // Column missing (SQL not run yet) → keep this device's category.
+         category: ('category' in r) ? (r.category||'') : ((prodBefore.get(String(r.id))||{}).category||''),
+         cost:Number(r.cost)||0,
          price:Number(r.price)||0, qty:Number(r.qty)||0,
          lowStockAt:(r.low_stock_at==null) ? 3 : Number(r.low_stock_at)||0,
          createdAt:r.created_at||''
@@ -18317,7 +18405,7 @@ function restoreLesson(id){
 async function syncProductToSupabase(product){
   try{
     if(!window.supabaseClientV1 || !product) return;
-    const {error}=await window.supabaseClientV1.from('products').upsert({
+    const row={
       id: String(product.id),
       name: product.name||'',
       cost: Number(product.cost)||0,
@@ -18325,7 +18413,14 @@ async function syncProductToSupabase(product){
       qty: Number(product.qty)||0,
       low_stock_at: (product.lowStockAt==null || product.lowStockAt==='') ? 3 : Number(product.lowStockAt)||0,
       created_at: product.createdAt||new Date().toISOString()
-    }, {onConflict:'id'});
+    };
+    // v375: category — skipped (and the save retried) until PRODUCT_CATEGORY.sql is run.
+    if(!window._noProductCategoryColumn) row.category=product.category||'';
+    let {error}=await window.supabaseClientV1.from('products').upsert(row, {onConflict:'id'});
+    if(error && 'category' in row && /category/.test(error.message||'')){
+      window._noProductCategoryColumn=true; delete row.category;
+      ({error}=await window.supabaseClientV1.from('products').upsert(row, {onConflict:'id'}));
+    }
     if(error) console.warn('Product sync failed:', error.message);
   }catch(err){ console.warn('Product sync failed:', err.message); }
 }
@@ -25575,10 +25670,10 @@ function renderCalendarPage(){
   const teachersWithLessonToday=new Set(
     (db.lessons||[]).filter(l=>l.date===targetDate && (l.status_record||'active')!=='archived').map(l=>l.teacher)
   );
-  const teachers=(db.teacherProfiles||[]).filter(p=>(p.status||'active')!=='archived' &&
+  const dayTeachers=(db.teacherProfiles||[]).filter(p=>(p.status||'active')!=='archived' &&
     (((p.timeSlots||{})[dayName]||[]).length>0 || teachersWithLessonToday.has(p.name))
   );
-  if(!teachers.length){
+  if(!dayTeachers.length){
     grid.innerHTML='<p style="color:var(--text-muted);padding:16px">No teachers have registered time slots on '+escapeHtml(dayName)+'.</p>';
     return;
   }
@@ -25586,10 +25681,14 @@ function renderCalendarPage(){
   const teacherDownloadSel=document.getElementById('cal-teacher-download');
   if(teacherDownloadSel){
     const currentVal=teacherDownloadSel.value;
-    teacherDownloadSel.innerHTML='<option value="">Select Teacher</option>'+
-      teachers.map(t=>`<option value="${escapeAttr(t.name)}">${escapeHtml(t.name)}</option>`).join('');
+    teacherDownloadSel.innerHTML='<option value="">All teachers</option>'+
+      dayTeachers.map(t=>`<option value="${escapeAttr(t.name)}">${escapeHtml(t.name)}</option>`).join('');
     if(currentVal) teacherDownloadSel.value=currentVal;
   }
+  // v374: picking a teacher shows only that teacher (the prototype's
+  // behaviour). Same picker the schedule photo uses.
+  const calPick=teacherDownloadSel ? teacherDownloadSel.value : '';
+  const teachers=calPick ? dayTeachers.filter(t=>t.name===calPick) : dayTeachers;
 
   // Simple, uniform 45-minute grid — same for every teacher, like before.
   // A Group session's real 60-minute length is instead handled per-cell
@@ -25597,7 +25696,21 @@ function renderCalendarPage(){
   // than trying to represent every teacher's independently-shifted
   // schedule as separate rows (which fragments the whole grid into a mess
   // of 15/30-minute rows the moment two teachers' schedules diverge).
-  const slots=baseSlots;
+  // v374: start at the first session of the day instead of rows of empty
+  // hatching — "Show earlier times" brings them back.
+  const calRowOf=tm=>{ const m=timeToMinutes(tm); let idx=0; baseSlots.forEach((s,i)=>{ if(timeToMinutes(s)<=m) idx=i; }); return idx; };
+  const calNames=new Set(teachers.map(t=>t.name));
+  const calStarts=[];
+  (db.lessons||[]).forEach(l=>{ if(l.date===targetDate && l.time && calNames.has(l.teacher) && (l.status_record||'active')!=='archived') calStarts.push(l.time); });
+  if(!calPick){
+    (db.practiceSessions||[]).forEach(p=>{ if(p.date===targetDate && p.time && (p.status_record||'active')!=='archived' && p.status!=='cancelled') calStarts.push(p.time); });
+    (db.eventSessions||[]).forEach(e=>{ if(e.date===targetDate && e.time && (typeof prepSessionLive!=='function' || prepSessionLive(e))) calStarts.push(e.time); });
+  }
+  let calFirst=calStarts.length ? Math.min(...calStarts.map(calRowOf))
+    : baseSlots.findIndex(s=>teachers.some(t=>((t.timeSlots||{})[dayName]||[]).includes(s)));
+  if(calFirst<0) calFirst=0;
+  const calHidden=window._calShowEarly ? 0 : calFirst;
+  const slots=baseSlots.slice(calHidden);
 
   // Build lookup: teacher → [lessons actually booked on targetDate] —
   // grouped by teacher only, not by exact time. A lesson's time doesn't
@@ -25713,6 +25826,8 @@ function renderCalendarPage(){
 
   // Blank top-left corner
   html+=`<div style="${headerCell};background:#1a1916;border-color:#333"></div>`;
+  const calEarlyBtn=calFirst>0
+    ? `<div class="cal-early" style="grid-column:1/-1;text-align:center;padding:6px"><button type="button" class="btn btn-sm" onclick="window._calShowEarly=${calHidden?'true':'false'};renderCalendarPage()">${calHidden ? '↑ Show earlier times ('+calHidden+')' : '↓ Hide the empty early times'}</button></div>` : '';
 
   // Teacher headers
   teachers.forEach(t=>{
@@ -25737,6 +25852,7 @@ function renderCalendarPage(){
       .map(k=>String(k.split('_')[0]))
   );
 
+  html+=calEarlyBtn;
   // Rows
   slots.forEach(slot=>{
     const slotEnd=addSlotMinutes(slot, SESSION_DURATION_MINUTES);
@@ -26034,9 +26150,9 @@ function renderCalendarPage(){
     // Practice column cell (practice sessions + concert prep sessions)
     if(practiceAtSlot.length || prepAtSlot.length){
       html+=`<div style="background:#4a2f6b;padding:6px;font-size:11px;font-weight:600;text-align:center;color:#e0d0ff;border:1px solid #6b4a99;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px">
-        ${practiceAtSlot.map(p=>escapeHtml(p.studentName)+' ('+escapeHtml(p.instrument)+')'
+        ${practiceAtSlot.map(p=>`<span class="cal-practice" role="button" tabindex="0" style="cursor:pointer" title="Edit this practice session" onclick="editPracticeSession('${jsString(String(p.id))}')">`+escapeHtml(p.studentName)+' ('+escapeHtml(p.instrument)+')'
             + (p.time!==slot ? ' <span style="opacity:0.75">'+escapeHtml(formatTime12h(p.time))+'</span>' : '')
-            + (p.paid ? '' : ' <span style="color:#e2c47a" title="Unpaid">•</span>')).concat(prepAtSlot.map(e=>{
+            + (p.paid ? '' : ' <span style="color:#e2c47a" title="Unpaid">•</span>')+'</span>').concat(prepAtSlot.map(e=>{
               const pev=(typeof findEvent==='function') ? findEvent(e.eventId) : null;
               return `<span style="cursor:pointer" onclick="openEventFromCalendar('${jsString(String(e.eventId))}')">🎤 ${escapeHtml(pev?prepSessionLabel(pev,e):'Prep')}${e.time!==slot?' <span style="opacity:0.75">'+escapeHtml(formatTime12h(e.time))+'</span>':''} · ${escapeHtml(e.teacher||'')}</span>`;
             })).join('<br>')}
@@ -28377,6 +28493,7 @@ function renderPracticeSessionsPage(){
         <button class="btn btn-sm" onclick="togglePracticeSessionPaid(${p.id})">${p.paid?'Mark Unpaid':'Mark paid'}</button>
         ${p.status!=='attended' ? `<button class="btn btn-sm btn-gold" onclick="markPracticeSessionAttended(${p.id})">Attended</button>` : ''}
         <button class="btn btn-sm" title="Same student and time, one week later" onclick="rebookPracticeNextWeek(${p.id})">↻ Next week</button>
+        <button class="btn btn-sm" onclick="editPracticeSession('${jsString(String(p.id))}')">Edit</button>
         <button class="btn btn-sm btn-danger" onclick="deletePracticeSession(${p.id})">Delete</button>
       </td>
     </tr>`).join('') || `<tr><td colspan="7">${rangeMode==='week' ? 'No practice sessions this week.' : 'No practice sessions match those filters.'}</td></tr>`;
@@ -28485,12 +28602,9 @@ function updatePracticeSlotOptions(){
     return;
   }
 
-  const todayKey=new Date().toISOString().slice(0,10);
-  if(date<todayKey){
-    timeSel.innerHTML='<option value="">Invalid date</option>';
-    if(noteEl) noteEl.textContent='Practice sessions can\'t be booked in the past.';
-    return;
-  }
+  // v374: past days and times are allowed — back-logging a session that
+  // already happened (Mario: "why can't i choose a slot before now?").
+  const isPastDay=date<getLocalTodayKey();
 
   const dayIdx=parseDateUTC(date)?.getUTCDay();
   const dayName=(dayIdx!==undefined && dayIdx!==null) ? WEEKDAY_NAMES[dayIdx] : '';
@@ -28526,7 +28640,7 @@ function updatePracticeSlotOptions(){
 
   if(noteEl){
     const blockedCount=slots.filter(t=>isRoomFullDuringRange(date,t,PRACTICE_SESSION_DURATION_MINUTES,null)).length;
-    noteEl.textContent=blockedCount ? blockedCount+' of '+slots.length+' slot(s) unavailable (room capacity).' : 'All slots available on '+dayName+' (45-minute sessions).';
+    noteEl.textContent=(isPastDay ? 'This day has passed — the session will be saved as attended. ' : '')+(blockedCount ? blockedCount+' of '+slots.length+' slot(s) unavailable (room capacity).' : 'All slots available on '+dayName+' (45-minute sessions).');
   }
   renderPracticeTimeChips();
 }
@@ -28559,22 +28673,19 @@ function pickOnlyPracticeStudent(){
 function renderPracticeDayChips(){
   const host=document.getElementById('ps-day-chips'); if(!host) return;
   const T=getLocalTodayKey(), cur=anyDateToIso(document.getElementById('ps-date')?.value||'');
-  host.innerHTML=[0,1,2,3,4,5,6].map(i=>{ const k=addDaysToDateString(T,i), d=parseDateUTC(k);
-    const label=i===0?'Today':i===1?'Tomorrow':WEEKDAY_NAMES[d.getUTCDay()].slice(0,3)+' '+d.getUTCDate();
+  host.innerHTML=[-1,0,1,2,3,4,5,6].map(i=>{ const k=addDaysToDateString(T,i), d=parseDateUTC(k);
+    const label=i===-1?'Yesterday':i===0?'Today':i===1?'Tomorrow':WEEKDAY_NAMES[d.getUTCDay()].slice(0,3)+' '+d.getUTCDate();
     return `<button type="button" class="ps-chip${cur===k?' on':''}" onclick="pickPracticeDay('${k}')">${label}</button>`; }).join('');
 }
 function pickPracticeDay(k){ const d=document.getElementById('ps-date'); if(d) d.value=isoToDmy(k); renderPracticeDayChips(); updatePracticeSlotOptions(); }
 function renderPracticeTimeChips(){
   const host=document.getElementById('ps-time-chips'), sel=document.getElementById('ps-time'); if(!host || !sel) return;
   let opts=[...sel.options].filter(o=>/^\d{1,2}:\d{2}$/.test(o.value));
-  // Today: times already gone are left out of the buttons (the list above still has them for back-logging).
-  if(anyDateToIso(document.getElementById('ps-date')?.value||'')===getLocalTodayKey()){
-    const n=new Date(), now=n.getHours()*60+n.getMinutes(), mins=v=>{ const [h,m]=v.split(':').map(Number); return h*60+m; };
-    const wasPast=opts.some(o=>o.value===sel.value && mins(o.value)<now);
-    opts=opts.filter(o=>mins(o.value)>=now);
-    if(wasPast){ const first=opts.find(o=>!o.disabled); if(first) sel.value=first.value; }
-  }
-  host.innerHTML=opts.length ? opts.map(o=>`<button type="button" class="ps-chip${o.disabled?' off':''}${sel.value===o.value&&!o.disabled?' on':''}" ${o.disabled?'disabled title="Rooms full"':''} onclick="pickPracticeTime('${o.value}')">${escapeHtml(formatTime12h(o.value))}</button>`).join('')
+  // v374: times already gone stay (dimmed) — they can be back-logged.
+  const dIso=anyDateToIso(document.getElementById('ps-date')?.value||''), T=getLocalTodayKey();
+  const n=new Date(), now=n.getHours()*60+n.getMinutes(), mins=v=>{ const [h,m]=v.split(':').map(Number); return h*60+m; };
+  const gone=v=>dIso<T || (dIso===T && mins(v)<now);
+  host.innerHTML=opts.length ? opts.map(o=>`<button type="button" class="ps-chip${o.disabled?' off':''}${gone(o.value)?' past':''}${sel.value===o.value&&!o.disabled?' on':''}" ${o.disabled?'disabled title="Rooms full"':''} onclick="pickPracticeTime('${o.value}')">${escapeHtml(formatTime12h(o.value))}</button>`).join('')
     : '<span style="font-size:13px;color:var(--text-muted,#9a948a)">No times left today — pick another day.</span>';
   updatePracticeBookLabel();
 }
@@ -28592,7 +28703,6 @@ function updatePracticeBookLabel(){
 function rebookPracticeNextWeek(id){
   const p=(db.practiceSessions||[]).find(x=>x.id===id); if(!p) return;
   const date=addDaysToDateString(p.date, 7);
-  if(date<getLocalTodayKey()){ showToast('That week is already past.'); return; }
   if(isRoomFullDuringRange(date,p.time,PRACTICE_SESSION_DURATION_MINUTES,null)){ showToast('The rooms are full then — book it from the form above.'); return; }
   if(isInstrumentBusyAtDateTime(date,p.time,p.instrument,null,null)){ showToast('That instrument is taken then — book it from the form above.'); return; }
   const n={id:Date.now(), studentId:p.studentId, studentName:p.studentName, instrument:p.instrument, date, time:p.time,
@@ -28602,6 +28712,10 @@ function rebookPracticeNextWeek(id){
   showToast('Booked again for '+formatLedgerDate(date)+' ✓');
 }
 
+function practiceStartHasPassed(date, time){
+  const T=getLocalTodayKey(); if(date<T) return true; if(date>T) return false;
+  const n=new Date(); return timeToMinutes(time) < n.getHours()*60+n.getMinutes();
+}
 function bookPracticeSession(){
   const studentId=document.getElementById('ps-student')?.value||'';
   const instrument=document.getElementById('ps-instrument')?.value||'';
@@ -28613,7 +28727,6 @@ function bookPracticeSession(){
   if(!instrument){ showToast('Pick the instrument.'); return; }
   if(!date){ showToast('Pick the day.'); return; }
   if(!time || time==='__custom__'){ showToast('Tap a free time.'); return; }
-  if(date<getLocalTodayKey()){ showToast('Practice sessions can\'t be booked in the past.'); return; }
 
   if(isRoomFullDuringRange(date,time,PRACTICE_SESSION_DURATION_MINUTES,null)){ showToast('The rooms are at the 3-room limit during part of that session — pick another slot.'); return; }
   if(isInstrumentBusyAtDateTime(date,time,instrument,null,null)){ showToast('That instrument is already in use at that time — pick another slot.'); return; }
@@ -28628,7 +28741,7 @@ function bookPracticeSession(){
     time,
     fee,
     paid:!!document.getElementById('ps-paid-now')?.checked,
-    status:'scheduled',
+    status:practiceStartHasPassed(date,time)?'attended':'scheduled',   // back-logged → it happened
     month:String(date).slice(0,7)
   };
   db.practiceSessions.push(session);
@@ -28660,6 +28773,74 @@ function markPracticeSessionAttended(id){
   showToast('Practice session marked attended');
 }
 
+// ── Edit a practice session (v374) — from the list or the calendar ──
+function practiceSessionById(id){ return (db.practiceSessions||[]).find(x=>String(x.id)===String(id)); }
+function editPracticeSession(id){
+  const p=practiceSessionById(id); if(!p){ showToast('That session is no longer there.'); return; }
+  const studs=(db.students||[]).filter(s=>(s.status||'active')!=='archived' || String(s.id)===String(p.studentId))
+    .sort((a,b)=>String(a.name).localeCompare(String(b.name)));
+  const day=(()=>{ const d=parseDateUTC(p.date); return d ? WEEKDAY_NAMES[d.getUTCDay()] : ''; })();
+  const times=[...new Set([...(generateSlotsForDay(day)||[]), p.time].filter(Boolean))].sort((a,b)=>timeToMinutes(a)-timeToMinutes(b));
+  const insts=[...new Set([...(db.instruments||[]).map(i=>i.name), p.instrument].filter(Boolean))];
+  const idArg=/^\d+$/.test(String(p.id)) ? p.id : `'${jsString(String(p.id))}'`;
+  openModal('Edit practice session', `
+    <div class="teacher-log-grid">
+      <div class="form-field wide"><label for="eps-student">Student</label><select id="eps-student">
+        ${studs.map(s=>`<option value="${escapeAttr(String(s.id))}" ${String(s.id)===String(p.studentId)?'selected':''}>${escapeHtml(s.name)}</option>`).join('')}
+        ${studs.some(s=>String(s.id)===String(p.studentId)) ? '' : `<option value="" selected>${escapeHtml(p.studentName||'—')}</option>`}
+      </select></div>
+      <div class="form-field"><label for="eps-instrument">Instrument</label><select id="eps-instrument">
+        ${insts.map(i=>`<option value="${escapeAttr(i)}" ${i===p.instrument?'selected':''}>${escapeHtml(i)}</option>`).join('')}</select></div>
+      <div class="form-field"><label for="eps-date">Day</label>${dateFieldHtml('eps-date', p.date)}</div>
+      <div class="form-field"><label for="eps-time">Time</label><select id="eps-time" data-custom-time>
+        ${times.map(x=>`<option value="${x}" ${x===p.time?'selected':''}>${formatTime12h(x)}</option>`).join('')}</select></div>
+      <div class="form-field"><label for="eps-fee">Fee (EGP)</label><input id="eps-fee" type="number" min="0" value="${escapeAttr(Number(p.fee)||PRACTICE_SESSION_FEE)}"></div>
+      <div class="form-field"><label for="eps-status">Status</label><select id="eps-status">
+        <option value="scheduled" ${p.status!=='attended'?'selected':''}>Scheduled</option>
+        <option value="attended" ${p.status==='attended'?'selected':''}>Attended</option></select></div>
+      <div class="form-field"><label for="eps-paid">Payment</label><select id="eps-paid">
+        <option value="0" ${p.paid?'':'selected'}>Unpaid</option><option value="1" ${p.paid?'selected':''}>Paid</option></select></div>
+    </div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px">
+      <button class="btn btn-danger" onclick="closeModal();deletePracticeSession(${idArg})">Delete</button>
+      <button class="btn btn-gold" onclick="saveEditPracticeSession(${idArg})">Save session</button>
+    </div>`);
+  if(typeof applyCustomTimeControls==='function') applyCustomTimeControls(document.getElementById('modal-body'));
+}
+function saveEditPracticeSession(id){
+  const p=practiceSessionById(id); if(!p) return;
+  const studentId=document.getElementById('eps-student')?.value||'';
+  const instrument=document.getElementById('eps-instrument')?.value||'';
+  const date=anyDateToIso(document.getElementById('eps-date')?.value||'');
+  const time=document.getElementById('eps-time')?.value||'';
+  const feeRaw=document.getElementById('eps-fee')?.value;
+  if(!instrument){ showToast('Pick the instrument.'); return; }
+  if(!date){ showToast('Type a date as dd/mm/yyyy.'); return; }
+  if(!/^\d{1,2}:\d{2}$/.test(time)){ showToast('Pick a time.'); return; }
+  if(Number(feeRaw)<0){ showToast('The fee can\'t be negative.'); return; }
+  // Check the new time without counting this session itself.
+  const keep=p.status; p.status='cancelled';
+  let full=false, busy=false;
+  try{
+    full=isRoomFullDuringRange(date,time,PRACTICE_SESSION_DURATION_MINUTES,null);
+    busy=isInstrumentBusyAtDateTime(date,time,instrument,null,p.id);
+  } finally { p.status=keep; }
+  const moved=date!==p.date || time!==p.time || instrument!==p.instrument;
+  if(moved && full){ showToast('The rooms are at the 3-room limit during part of that time — pick another.'); return; }
+  if(moved && busy){ showToast('That instrument is already in use then — pick another time.'); return; }
+  const st=(db.students||[]).find(s=>String(s.id)===String(studentId));
+  if(st){ p.studentId=st.id; p.studentName=st.name; }
+  p.instrument=instrument; p.date=date; p.time=time; p.month=date.slice(0,7);
+  p.fee=Number(feeRaw)||PRACTICE_SESSION_FEE;
+  p.status=document.getElementById('eps-status')?.value==='attended' ? 'attended' : 'scheduled';
+  p.paid=document.getElementById('eps-paid')?.value==='1';
+  save(); closeModal();
+  renderPracticeSessionsPage();
+  if(typeof renderCalendarPage==='function' && document.getElementById('page-calendar')?.classList.contains('active')) renderCalendarPage();
+  if(typeof syncPracticeSessionUpdateToSupabase==='function') syncPracticeSessionUpdateToSupabase(p);
+  showToast('Practice session updated ✓');
+}
+
 function deletePracticeSession(id){
   if(!confirm('Delete this practice session booking?')) return;
   { const gone=(db.practiceSessions||[]).find(x=>x.id===id);
@@ -28667,6 +28848,7 @@ function deletePracticeSession(id){
   db.practiceSessions=(db.practiceSessions||[]).filter(x=>x.id!==id);
   save();
   renderPracticeSessionsPage();
+  if(typeof renderCalendarPage==='function' && document.getElementById('page-calendar')?.classList.contains('active')) renderCalendarPage();
   if(window.supabaseClientV1){
     window.supabaseClientV1.from('practice_sessions').delete().eq('id', id)
       .then(({error})=>{ if(error) console.warn('Practice session delete sync failed:', error.message); });
@@ -28708,7 +28890,9 @@ async function syncPracticeSessionUpdateToSupabase(session){
   try{
     if(!window.supabaseClientV1) return;
     const {data,error}=await window.supabaseClientV1.from('practice_sessions')
-      .update({paid: session.paid, status: session.status})
+      // Everything the edit panel can change (v374) — same columns the insert uses.
+      .update({paid: session.paid, status: session.status, student_id: session.studentId, student_name: session.studentName,
+               instrument: session.instrument, session_date: session.date, time: session.time, fee: session.fee, month: session.month})
       .eq('id', session.id)
       .select();
     if(error){ console.warn('Practice session update failed:', error.message); return; }
@@ -31237,6 +31421,134 @@ function admSelectChips(id){
   sel.addEventListener('change', draw); draw();
   sel.parentNode.insertBefore(box, sel.nextSibling);
 }
+// ── Repair & cleanup tools: grouped, "Nothing to fix", "Fix it →" (v375) ──
+// Groups by what the tool fixes; first match wins (logs before lessons).
+const RT_GROUPS=[
+  ['logs','📝 Lesson logs',/Lesson Logs/],
+  ['makeups','🔁 Make-ups',/Make-ups/],
+  ['cloud','☁️ Cloud & backups',/Supabase|Backup/],
+  ['reset','🧹 After a database reset',/Post-Reset/],
+  ['lessons','📅 Lessons',/Lessons/],
+  ['students','🎓 Students & courses',/./]
+];
+const RT_ORDER=['students','lessons','logs','makeups','cloud','reset'];
+// Each tool's own finder (the same one its Preview uses) — read-only.
+const RT_COUNT={
+  previewOrphanLessonRepair:()=>findOrphanLessonMatches().orphans.length,
+  previewMissingStudentRebuild:()=>findMissingStudentRebuilds().length,
+  previewDuplicateCodeRepair:()=>{ const r=findDuplicateCodeRepairs(); return r.merges.length+r.recodes.length; },
+  previewLinkCourses:()=>findUnlinkedCourseGroups().length,
+  previewMergeDuplicateLogs:()=>analyseDuplicateLogs().duplicatedLessons||0,
+  previewOrphanLogRepair:()=>findOrphanLogMatches().orphans.length,
+  previewMissingLessonRebuild:()=>findMissingLessonRebuilds().length,
+  previewDuplicateLessonRepair:()=>{ const r=findDuplicateLessonGroups(); return r.autoMerge.length+r.conflicts.length; },
+  previewResolveMisassignedMakeups:()=>findMisassignedOwedMakeups().length,
+  previewFixCourseFields:()=>findCourseFieldMismatches().length,
+  previewLinkUnlinkedCourses:()=>findUnlinkedSameNameCourses().length,
+  previewRepairBrokenCourseLinks:()=>findBrokenCourseLinkGroups().length,
+  previewRestoreMistakenArchives:()=>findMistakenlyArchivedStudents().length,
+  previewBackdateJoinedDates:()=>findBackdatableStudents().length,
+  previewCleanOrphanedLogs:()=>findOrphanedLessonLogs().length,
+  previewCleanPaymentSnapshots:()=>findOrphanedPaymentSnapshots().length,
+  previewRelinkWaitingEntries:()=>findRelinkableWaitingEntries().length,
+  previewFixStaleLessonNames:()=>{ const r=findStaleLessonNames(); return r.safe.length+r.review.length; },
+  previewFixScheduleMismatches:()=>findScheduleMismatches().length,
+  previewFixFrozenWithLessons:()=>findFrozenWithLessons().length
+};
+// Tools that can't be checked silently — say why instead.
+const RT_NOTE={
+  previewCloudDuplicateCleanup:'Checks the cloud — tap Preview',
+  previewPurgeOldLogs:'You pick a date', previewArchiveOldLessons:'You pick a date', previewBulkResolveOldMakeups:'You pick a date',
+  cleanupRedundantLinkedLogins:'One-time fix', backupCompare:'Needs a backup file'
+};
+// Health Check problem → the tool that fixes it.
+const RT_FIX=[
+  [/Lessons dated before the linked student registered/, 'previewBackdateJoinedDates'],
+  [/recorded name doesn't match/, 'previewFixStaleLessonNames'],
+  [/^Lessons whose student no longer exists/, 'previewOrphanLessonRepair'],
+  [/^Lesson logs .*lesson no longer exists/, 'previewOrphanLogRepair'],
+  [/^Multi-course links pointing/, 'previewRepairBrokenCourseLinks'],
+  [/Duplicate public IDs|Duplicate student codes in your local records/, 'previewDuplicateCodeRepair'],
+  [/^Duplicate lessons/, 'previewDuplicateLessonRepair'],
+  [/^Frozen students who still have upcoming lessons/, 'previewFixFrozenWithLessons'],
+  [/^Waiting-list entries linked to a student/, 'previewRelinkWaitingEntries'],
+  [/^Payment amount snapshots/, 'previewCleanPaymentSnapshots'],
+  [/^Duplicate Supabase student rows/, 'previewCloudDuplicateCleanup']
+];
+function rtFixFor(title){ const m=RT_FIX.find(x=>x[0].test(String(title||''))); return m ? m[1] : ''; }
+function rtFnOf(btn){ const m=(btn.getAttribute('onclick')||'').match(/^\s*([A-Za-z_$][\w$]*)\(/); return m ? m[1] : ''; }
+function rtOrganize(){
+  const d=document.getElementById('cloud-repair-tools'); if(!d || d.dataset.rtDone) return; d.dataset.rtDone='1';
+  const sum=d.querySelector(':scope>summary'); const intro=sum && sum.nextElementSibling && sum.nextElementSibling.tagName==='SMALL' ? sum.nextElementSibling : null;
+  const segs=[]; let cur=null;
+  [...d.children].forEach(n=>{
+    if(n===sum || n===intro) return;
+    const sep=n.tagName==='DIV' && /border-top/.test(n.getAttribute('style')||'') && !n.children.length && !n.textContent.trim();
+    if(sep){ n.remove(); cur={nodes:[]}; segs.push(cur); return; }
+    if(!cur){ cur={nodes:[]}; segs.push(cur); }
+    cur.nodes.push(n);
+  });
+  const groups={};
+  RT_ORDER.forEach(k=>{
+    const g=document.createElement('details'); g.className='rt-group'; g.dataset.g=k;
+    g.innerHTML=`<summary><span class="rt-gname">${RT_GROUPS.find(x=>x[0]===k)[1]}</span><span class="rt-gsum"></span></summary><div class="rt-gbody"></div>`;
+    d.appendChild(g); groups[k]=g;
+  });
+  let last=null;
+  segs.forEach(sg=>{
+    const titleEl=sg.nodes.map(n=>n.matches('.card-title') ? n : n.querySelector && n.querySelector('.card-title')).find(Boolean);
+    if(!titleEl){ if(last) sg.nodes.forEach(n=>last.appendChild(n)); return; }   // stray bits join the tool above
+    const title=titleEl.textContent.trim();
+    const key=(RT_GROUPS.find(x=>x[2].test(title))||RT_GROUPS[RT_GROUPS.length-1])[0];
+    const w=document.createElement('div'); w.className='rt-tool'; w.dataset.tool=title;
+    sg.nodes.forEach(n=>w.appendChild(n));
+    groups[key].querySelector('.rt-gbody').appendChild(w); last=w;
+  });
+  Object.values(groups).forEach(g=>{ if(!g.querySelector('.rt-tool')) g.remove(); });
+  // One status per title, fed by the Preview buttons under it.
+  d.querySelectorAll('.rt-tool').forEach(w=>{
+    const titles=[...w.querySelectorAll('.card-title')];
+    const ctl=[...w.querySelectorAll('button[onclick]')].map(b=>[b, rtFnOf(b)]).filter(x=>RT_COUNT[x[1]]||RT_NOTE[x[1]]);
+    if(w.querySelector('#backup-compare-file')) ctl.push([w.querySelector('#backup-compare-file'),'backupCompare']);
+    ctl.forEach(([el,fn])=>{
+      const t=titles.filter(x=>x.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING).pop() || titles[0]; if(!t) return;
+      let s=t.querySelector(':scope>.rt-status'); if(!s){ s=document.createElement('span'); s.className='rt-status'; t.appendChild(s); }
+      s.dataset.fns=((s.dataset.fns?s.dataset.fns+',':'')+fn);
+    });
+  });
+}
+function rtRefresh(){
+  const d=document.getElementById('cloud-repair-tools'); if(!d) return;
+  d.querySelectorAll('.rt-status').forEach(s=>{
+    let n=0, counted=false, note='';
+    s.dataset.fns.split(',').forEach(fn=>{
+      if(RT_COUNT[fn]){ try{ const v=Number(RT_COUNT[fn]()); if(Number.isFinite(v)){ n+=v; counted=true; } }catch(_){} }
+      else if(RT_NOTE[fn] && !note) note=RT_NOTE[fn];
+    });
+    s.dataset.n=counted ? String(n) : '';
+    s.className='rt-status '+(counted ? (n ? 'todo' : 'ok') : 'note');
+    s.textContent=counted ? (n ? n+' to fix' : 'Nothing to fix') : (note || 'Tap Preview to check');
+  });
+  d.querySelectorAll('.rt-group').forEach(g=>{
+    const total=[...g.querySelectorAll('.rt-status')].reduce((a,s)=>a+(Number(s.dataset.n)||0),0);
+    const gs=g.querySelector('.rt-gsum'); gs.className='rt-gsum '+(total?'todo':'ok'); gs.textContent=total ? total+' to fix' : 'Nothing to fix';
+  });
+}
+function rtGoToTool(fn){
+  const d=document.getElementById('cloud-repair-tools'); if(!d) return;
+  d.open=true; rtOrganize(); rtRefresh();
+  const btn=d.querySelector(`button[onclick^="${fn}("]`); if(!btn){ showToast('That tool isn\'t here.'); return; }
+  const g=btn.closest('details.rt-group'); if(g) g.open=true;
+  const w=btn.closest('.rt-tool'); if(w){ w.classList.add('rt-flash'); setTimeout(()=>w.classList.remove('rt-flash'), 2500); }
+  try{ btn.scrollIntoView({block:'center', behavior:'smooth'}); }catch(_){}
+  if(typeof window[fn]==='function'){ try{ window[fn](); }catch(e){ console.warn(e); } }   // previews change nothing
+}
+(function(){
+  const go=()=>{ const d=document.getElementById('cloud-repair-tools'); if(!d || d.dataset.rtWired) return; d.dataset.rtWired='1';
+    d.addEventListener('toggle', ()=>{ if(d.open){ rtOrganize(); rtRefresh(); } }); };
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', go); else go();
+})();
+
 // ── Reports: topic headers. First match wins, so order matters. ──
 const ADM_REPORT_TABS=[
   ['✅ To do',    /Makeup Dashboard|Exceptions|Lapsed Trials|Retention/],
