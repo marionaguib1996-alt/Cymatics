@@ -778,7 +778,27 @@ table.adm-list.adm-av td[colspan]::before{display:none}
 table.adm-list.adm-av:has(#lesson-logger)>tbody>tr{padding-left:12px}
 #lesson-logger td[data-label="Date"] input{width:108px;min-height:34px;height:34px;font-size:13px}
 #lesson-logger td[data-label="Date"] .btn,#lesson-logger .adm-q .btn{min-height:34px;height:34px;padding:0 10px}
-@media(max-width:700px){#lesson-logger>tr{flex-wrap:wrap}#lesson-logger td[data-label="Date"]{display:none}}
+@media(max-width:700px){#lesson-logger>tr{flex-wrap:nowrap}#lesson-logger td[data-label="Date"]{display:none}}
+/* v372: search on top, slim day chips on one line, a short scrolling list */
+.adm-logsearch{margin-bottom:8px !important}
+.adm-logsearch #lesson-logger-search{max-width:none !important;width:100%;min-height:42px;font-size:15px}
+#adm-att-days{display:flex !important;gap:6px;overflow-x:auto;margin:0 0 10px !important;padding-bottom:2px;scrollbar-width:none}
+#adm-att-days::-webkit-scrollbar{display:none}
+#adm-att-days .adm-day{flex:none;display:inline-flex;align-items:baseline;gap:4px;padding:5px 11px;border-radius:999px;line-height:1.2}
+#adm-att-days .adm-day small,#adm-att-days .adm-day b,#adm-att-days .adm-day em{display:inline;font-size:12px}
+#adm-att-days .adm-day b{font-weight:600}
+#adm-att-days .adm-day em::before{content:'· '}
+#adm-att-days .adm-day em i{display:none}
+#page-lessons .table-wrap:has(#lesson-logger){max-height:min(320px,46vh) !important;border:none !important}
+#lesson-logger>tr{padding:5px 10px !important;margin-bottom:4px !important;align-items:center}
+#lesson-logger td.c-title{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#lesson-logger td.c-meta{white-space:nowrap}
+#lesson-logger td[data-label="Date"] input{min-height:30px;height:30px}
+#lesson-logger td[data-label="Date"] .btn,#lesson-logger .adm-q .btn{min-height:30px;height:30px;padding:0 9px;font-size:12px}
+#lesson-logger td.c-side{margin-left:auto}
+#lesson-logger td.c-side:has(input){margin-left:auto}
+#lesson-logger td.c-side:has(input)~td.c-side{margin-left:0}
+@media(max-width:700px){#lesson-logger td[data-label="Teacher"]{display:none}#lesson-logger td.c-title{flex:1 1 auto}}
 .adm-logger-more{display:block;width:100%;margin-top:4px}
 /* v371: Reports — every card folds to one line; tap the title to open */
 .adm-fold-head{cursor:pointer;user-select:none;margin:0 !important}
@@ -853,7 +873,7 @@ table.adm-list.adm-av:has(#lesson-logger)>tbody>tr{padding-left:12px}
       <div class="logo-text">Cymatics</div>
       <div class="logo-sub">Music Academy</div>
     </div>
-    <span id="build-version" title="Build version — check this against what your developer tells you when reporting an issue, to confirm you're on the file they mean" style="font-size:10px;color:var(--text-muted);opacity:0.5;margin-left:8px;align-self:flex-end;padding-bottom:2px">v2026.07.13-371</span>
+    <span id="build-version" title="Build version — check this against what your developer tells you when reporting an issue, to confirm you're on the file they mean" style="font-size:10px;color:var(--text-muted);opacity:0.5;margin-left:8px;align-self:flex-end;padding-bottom:2px">v2026.07.13-372</span>
   </div>
   <div style="display:flex;align-items:center;gap:0">
     <div id="sync-health-badge" onclick="syncHealthClick()" title="Click to sync now" style="cursor:pointer;border-radius:6px;padding:6px 12px;font-size:13px;font-weight:600;margin-right:12px;display:inline-flex;align-items:center;gap:6px;background:var(--surface2,#242220);border:1px solid var(--border)">
@@ -9756,9 +9776,9 @@ function renderLessons(){
    const dayFilter=(document.getElementById('lesson-day-filter')||{}).value||'';
    const loggerSearch=(document.getElementById('lesson-logger-search')||{}).value?.toLowerCase()||'';
 const lessonStudents=db.students.filter(s=>(s.status||'active')!=='archived')
-  .filter(s=>!dayFilter || s.lesson_day===dayFilter)
+  .filter(s=>loggerSearch || !dayFilter || s.lesson_day===dayFilter)   // a search looks through everyone, whatever day is picked
   .filter(s=>!loggerSearch || (s.name||'').toLowerCase().includes(loggerSearch));
-logger.innerHTML=lessonStudents.map(s=>`
+logger.innerHTML=(!lessonStudents.length ? `<tr class="adm-empty-row"><td colspan="6" style="color:var(--text-muted);font-size:13px">${loggerSearch?'No student matches “'+escapeHtml(loggerSearch)+'”.':'No students on this day — search for a name or pick another day.'}</td></tr>` : '')+lessonStudents.map(s=>`
    <tr>
     <td>${s.name}</td>
     <td>${s.instrument||'—'}</td>
@@ -16126,7 +16146,8 @@ async function _autoLoadFromCloudImpl(){
        lessonNotes: row.notes||'',
        nextLessonFocus: row.next_lesson_goal||'',
        homeworkDueDate: row.homework_due_date||'',
-       homeworkAssignedDate: row.homework_assigned_date||''
+       homeworkAssignedDate: row.homework_assigned_date||'',
+       writtenAt: row.written_at||''
      }));
      const localLogs=db.lessonLogs||[];
      // A cloud log's lesson_id is frozen at the moment it was uploaded,
@@ -16194,6 +16215,7 @@ async function _autoLoadFromCloudImpl(){
        }
        // Both. Cloud is canonical when it has writing (another device may
        // have edited it); local wins only when the cloud copy is blank.
+       if(cloud.writtenAt && (!local.writtenAt || String(cloud.writtenAt)>String(local.writtenAt))) local.writtenAt=cloud.writtenAt;
        if(hasContent(cloud)){
          CONTENT_KEYS.forEach(ck=>{ if(ck in cloud) local[ck]=cloud[ck]; });
        } else if(hasContent(local)){
@@ -20786,6 +20808,9 @@ function saveTeacherLessonLogNow(logId, lessonIdHint, studentNameHint){
   log.performanceRating=Number(document.getElementById('tw-rating')?.value||0)||null;
   log.topicCovered=document.getElementById('tw-topic')?.value||'';
   log._localModifiedAt=Date.now();   // "changed here" — see the stale-device rule
+  // When the teacher actually wrote it (not the lesson's date). Only a real
+  // save sets this — restores, merges and re-uploads never touch it.
+  log.writtenAt=new Date().toISOString();
   log.teacherNotes=document.getElementById('tw-notes')?.value||'';
   log.lessonNotes=log.teacherNotes;
   log.nextLessonGoal=document.getElementById('tw-goal')?.value||'';
@@ -20888,6 +20913,10 @@ async function syncLessonLogToSupabase(log){
       homework_due_date: log.homeworkDueDate||null,
       homework_assigned_date: log.homeworkAssignedDate||null
     };
+    // Sent only when known, so a device re-uploading an old log never
+    // blanks the time another device recorded. Skipped if the column
+    // hasn't been added in Supabase yet (WRITTEN_AT.sql).
+    if(log.writtenAt && !window._noWrittenAtColumn) payload.written_at=log.writtenAt;
     // NEVER upload a log with nothing written in it.
     //
     // The upsert conflicts on lesson_id, so an empty placeholder — the one
@@ -20911,8 +20940,13 @@ async function syncLessonLogToSupabase(log){
       return;   // nothing to save, and sending it would destroy what is there
     }
 
-    const {error}=await window.supabaseClientV1.from('lesson_updates')
+    let {error}=await window.supabaseClientV1.from('lesson_updates')
       .upsert(payload, {onConflict:'lesson_id'});
+    if(error && 'written_at' in payload && /written_at/.test(error.message||'')){
+      // Column not there yet — save the log without it rather than lose it.
+      window._noWrittenAtColumn=true; delete payload.written_at;
+      ({error}=await window.supabaseClientV1.from('lesson_updates').upsert(payload, {onConflict:'lesson_id'}));
+    }
     if(error){
       window.__lastLogSyncError=error.message;
       console.warn('Lesson log sync failed:', error.message);
@@ -21442,11 +21476,11 @@ window.lessonLogCoverage=function(monthKey){
     if(!lg){ r.missing.push(l); return; }
     if(hasContent(lg)){
       r.logged++;
-      // The date of the LESSON written about, not the log's createdAt.
-      // createdAt records when the log record was made, and every log
-      // restored or merged today was stamped today — so the column read
-      // "today" for nearly everyone regardless of when anything was written.
-      const when=l.date;
+      // When the teacher WROTE it (writtenAt, set only by a real save —
+      // v372). Not createdAt: every log restored or merged today was stamped
+      // today. Logs written before v372 have no writtenAt, so they fall
+      // back to the lesson's date.
+      const when=lg.writtenAt || l.date;
       if(when && (!r.lastLogged || String(when)>String(r.lastLogged))) r.lastLogged=when;
     } else {
       r.blank++;
@@ -21471,13 +21505,19 @@ window.renderLogCoverage=function(){
   }
   const ago=iso=>{
     if(!iso) return 'never';
+    if(String(iso).length>10){   // a real time (writtenAt), not just a date
+      const m=Math.floor((Date.now()-new Date(iso).getTime())/60000);
+      if(m<1) return 'just now';
+      if(m<60) return m+' min ago';
+      if(m<24*60) return Math.floor(m/60)+' h ago';
+    }
     const d=Math.floor((Date.now()-new Date(iso).getTime())/86400000);
     if(d<=0) return 'today';
     if(d===1) return 'yesterday';
     return d+' days ago';
   };
   el.innerHTML=`<table><thead><tr>
-      <th>Teacher</th><th>Attended</th><th>Logged</th><th>Blank</th><th>Coverage</th><th>Latest lesson logged</th><th></th>
+      <th>Teacher</th><th>Attended</th><th>Logged</th><th>Blank</th><th>Coverage</th><th>Last log written</th><th></th>
     </tr></thead><tbody>`
     + rows.map(r=>{
         const colour = r.coverage>=90 ? 'var(--success,#4caf50)' : (r.coverage>=60 ? 'var(--gold)' : '#e06c6c');
@@ -31293,6 +31333,13 @@ function admLayoutV3(){
   if(lg && !document.getElementById('adm-att-days')){
     const d=document.createElement('div'); d.className='adm-days'; d.id='adm-att-days'; d.style.margin='0 0 12px';
     const t=lg.querySelector(':scope>.card-title'); lg.insertBefore(d, t ? t.nextSibling : lg.firstChild);
+  }
+  // Search first: the box goes on top and looks through every student.
+  const ls=document.getElementById('lesson-logger-search');
+  if(lg && ls && !ls.dataset.admTop){
+    ls.dataset.admTop='1'; ls.placeholder='🔍  Search any student…'; ls.setAttribute('type','search');
+    const row=ls.parentNode; row.classList.add('adm-logsearch');
+    const days=document.getElementById('adm-att-days'); if(days) lg.insertBefore(row, days);
   }
   // Renewals: day chips; weekly beside trial follow-up
   admSelectChips('renewals-day-filter');
