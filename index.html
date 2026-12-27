@@ -703,6 +703,8 @@ body:not(.tv2-on) #app-modal>div>div:first-child .btn{border:0;background:none;f
 .rt-tool{padding:14px 0;border-top:1px solid var(--border)}
 .rt-gbody>.rt-tool:first-child{border-top:none;padding-top:4px}
 .rt-tool.rt-flash{outline:2px solid var(--gold);outline-offset:4px;border-radius:6px}
+textarea.tw-grow{resize:none;overflow:hidden;min-height:42px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
+textarea.tw-grow:not(.tw-oneline){min-height:72px}
 .prod-cat{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;border:1px solid var(--border);font-size:11px;font-weight:500;color:var(--text-muted);vertical-align:middle}
 @media(max-width:700px){.adm-chips{flex-wrap:nowrap}}
 #student-summary{margin-bottom:12px}
@@ -891,7 +893,7 @@ table.adm-list.adm-av:has(#lesson-logger)>tbody>tr{padding-left:12px}
       <div class="logo-text">Cymatics</div>
       <div class="logo-sub">Music Academy</div>
     </div>
-    <span id="build-version" title="Build version — check this against what your developer tells you when reporting an issue, to confirm you're on the file they mean" style="font-size:10px;color:var(--text-muted);opacity:0.5;margin-left:8px;align-self:flex-end;padding-bottom:2px">v2026.07.13-375</span>
+    <span id="build-version" title="Build version — check this against what your developer tells you when reporting an issue, to confirm you're on the file they mean" style="font-size:10px;color:var(--text-muted);opacity:0.5;margin-left:8px;align-self:flex-end;padding-bottom:2px">v2026.07.13-378</span>
   </div>
   <div style="display:flex;align-items:center;gap:0">
     <div id="sync-health-badge" onclick="syncHealthClick()" title="Click to sync now" style="cursor:pointer;border-radius:6px;padding:6px 12px;font-size:13px;font-weight:600;margin-right:12px;display:inline-flex;align-items:center;gap:6px;background:var(--surface2,#242220);border:1px solid var(--border)">
@@ -1173,6 +1175,22 @@ table.adm-list.adm-av:has(#lesson-logger)>tbody>tr{padding-left:12px}
       <span>Total Pending Payroll</span>
       <span id="teacher-total"></span>
     </div>
+  </div>
+  <div class="card" id="staff-card">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+      <div class="card-title" style="margin:0">Staff</div>
+      <button class="btn btn-gold btn-sm" onclick="openAddStaff()">+ Add staff</button>
+    </div>
+    <div class="teacher-row-meta" style="margin:6px 0 12px">Everyone paid a monthly salary — reception, cleaning, admin. Add a bonus or a deduction for the month, then mark paid.</div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Staff</th><th>Role</th><th>Salary</th><th>Bonus / deductions</th><th>Amount Due</th><th>Status</th><th>Actions</th></tr></thead>
+      <tbody id="staff-tbody"></tbody>
+    </table></div>
+    <div style="margin-top:1rem;padding-top:1rem;border-top:1px solid var(--border);display:flex;justify-content:space-between">
+      <span>Staff still to pay</span>
+      <span id="staff-total"></span>
+    </div>
+    <div id="staff-archived" style="margin-top:10px"></div>
   </div>
 </div>
 <!-- EXPENSES -->
@@ -3221,32 +3239,21 @@ function sendTrialConversionMessage(studentId){
     // parent, not the student — so greet them generically rather than
     // addressing the parent by the child's first name.
     const usingParentNumber=reminderGoesToParent(student);
-    const firstName=usingParentNumber
-      ? 'Dear'
-      : (student.first_name||(student.name||'').split(' ')[0]||student.name);
-
-    // Emojis from code points so the source stays pure ASCII (immune to any
-    // file-encoding/hosting corruption).
-    const eSmile=String.fromCodePoint(0x1F60A), eNotes=String.fromCodePoint(0x1F3B6);
-    const eGuitar=String.fromCodePoint(0x1F3B8), eSparkles=String.fromCodePoint(0x2728);
-    const eMusicNote=String.fromCodePoint(0x1F3B5), eRaisedHands=String.fromCodePoint(0x1F64C);
-    const eFire=String.fromCodePoint(0x1F525), eMultiNotes=String.fromCodePoint(0x1F3B6);
-
+    const child=reminderFirstName(student);
     const dateList=pricing.remainingDays.map(ordinalDay).join(', ');
-    const lessonPhrase = pricing.lessonCount
-      ? (pricing.lessonCount===1 ? ' (for 1 lesson on the '+dateList+')' : ' (for '+pricing.lessonCount+' lessons on the '+dateList+')')
-      : '';
-
-    // Exact spacing per the agreed format: the greeting pair sits together,
-    // then a blank line before each following paragraph.
-    const message='Hey '+firstName+'! '+eSmile+eMultiNotes+'\n'+
-      'We hope you had an awesome first session at Cymatics and enjoyed the vibes! '+eGuitar+eSparkles+'\n'+
+    const when=reminderWhen(student);
+    // v377 format (Mario, 27 Dec): "Hello dear!" to a parent — never "Hey Dear!".
+    const sessionsBit=pricing.lessonCount ? ' \u00B7 '+reminderSessionsLine(pricing.lessonCount, dateList) : '';
+    const message='Hello '+(usingParentNumber?'dear':child)+'! '+REMINDER_E(0x1F60A)+'\n'+
+      (usingParentNumber ? 'We hope '+child+' enjoyed the first session at Cymatics! ' : 'We hope you enjoyed your first session at Cymatics! ')+reminderEmoji(student.instrument)+REMINDER_E(0x2728)+'\n'+
       '\n'+
-      'If you\'d like to keep the music going at your agreed time, just send over the payment of '+Math.round(price)+' EGP'+lessonPhrase+' by tonight to lock in your spot '+eMusicNote+'\n'+
+      'To keep '+(usingParentNumber?child+'\'s':'your')+' spot'+(when?', '+when+',':'')+' please send the payment by tonight:\n'+
+      reminderEmoji(student.instrument)+' '+(student.instrument||'Lessons')+sessionsBit+'\n'+
+      'Total: '+reminderEGP(price)+'\n'+
       '\n'+
-      'You can use InstaPay on 01277336092 (Mario Naguib), and don\'t forget to send us a quick screenshot to confirm '+eRaisedHands+'\n'+
+      reminderInstaPay()+'\n'+
       '\n'+
-      'Can\'t wait to have you back for the next session! '+eMultiNotes+eFire;
+      'Can\'t wait to see '+(usingParentNumber?child:'you')+(student.lesson_day?' next '+student.lesson_day:' at the next session')+'! '+REMINDER_E(0x1F3B6);
 
     // See whatsAppSendUrl: web.whatsapp.com avoids both the "open the app"
     // interstitial and the wa.me redirect that mangles some emoji.
@@ -3804,6 +3811,9 @@ const TRIAL_AUTO_ARCHIVE_DAYS = 7;
 // is clear, and meanwhile their slot looks spoken for. Six days is one
 // missed lesson plus a few days' grace.
 const MONTHLY_AUTO_ARCHIVE_DAYS = 6;
+// v377 (Mario, 27 Dec 2026): a weekly student who hasn't renewed for a whole
+// month — 30 days since their last session, nothing booked — is archived.
+const WEEKLY_AUTO_ARCHIVE_DAYS = 30;
 
 // How long an unrenewed student's regular slot stays reserved. Shorter
 // than the archive window on purpose: the slot is the scarce thing, so it
@@ -3831,13 +3841,18 @@ function autoArchiveStaleTrials(){
     // monthly half simply hadn't been built. isMonthlyPlan() is the same
     // "everything that isn't weekly or trial" definition used everywhere
     // else in this app, for consistency.
-    const isMonthly=!isTrial && (typeof isMonthlyPlan==='function') && isMonthlyPlan(s.plan);
-    if(!isTrial && !isMonthly) return;
-    const days=isTrial ? TRIAL_AUTO_ARCHIVE_DAYS : MONTHLY_AUTO_ARCHIVE_DAYS;
+    const isWeekly=!isTrial && (typeof isWeeklyPlan==='function') && isWeeklyPlan(s.plan);
+    const isMonthly=!isTrial && !isWeekly && (typeof isMonthlyPlan==='function') && isMonthlyPlan(s.plan);
+    if(!isTrial && !isMonthly && !isWeekly) return;
+    const days=isTrial ? TRIAL_AUTO_ARCHIVE_DAYS : isWeekly ? WEEKLY_AUTO_ARCHIVE_DAYS : MONTHLY_AUTO_ARCHIVE_DAYS;
     const own=(db.lessons||[]).filter(l=>
       lessonBelongsToStudent(l, s) && (l.status_record||'active')!=='archived'
     );
-    if(own.some(l=>l.status==='scheduled')) return; // something is still booked
+    // Something still booked → the relationship is live. For trials and weekly
+    // students only a FUTURE booking counts (v377): a trial session in the past
+    // whose attendance was never marked used to keep the trial forever.
+    const futureOnly=isTrial || isWeekly;
+    if(own.some(l=>l.status==='scheduled' && (!futureOnly || String(l.date||'')>=todayKey))) return;
     // "Absent & Paid" counts as activity too. The session was paid for and
     // consumed — the student simply didn't turn up — so it dates their last
     // contact exactly as an attended lesson does.
@@ -3851,7 +3866,9 @@ function autoArchiveStaleTrials(){
     // make-up, so the student is still mid-cycle rather than finished.
     const attended=own.filter(l=>(l.status==='attended' || l.status==='absent_paid') && l.date)
       .map(l=>l.date).sort();
-    if(!attended.length) return;
+    // A trial is archived a week after its session whatever happened in it
+    // (attended, no-show or never marked) — Mario, 27 Dec 2026.
+    if(!attended.length && !(isTrial && own.some(l=>l.date && l.date<todayKey))) return;
     // If lessons carrying this student's NAME exist but aren't linked to
     // them (an orphaned link), the picture above is incomplete — their most
     // recent session may simply be invisible here. Archiving on that basis
@@ -3870,12 +3887,18 @@ function autoArchiveStaleTrials(){
     // days ago was measured from the session before and archived early.
     // (These only ever move the date LATER; they never archive on their own
     // — a booked make-up still blocks the archive above, as "scheduled".)
-    const lastLessons=own.filter(l=>['attended','absent_paid','absent_excused','teacher_absent'].includes(l.status) && l.date)
+    const lastLessons=own.filter(l=>(['attended','absent_paid','absent_excused','teacher_absent'].includes(l.status)
+        || (futureOnly && l.status==='scheduled' && String(l.date||'')<todayKey)) && l.date)
       .map(l=>l.date).sort();
     const last=lastLessons[lastLessons.length-1];
+    if(!last) return;
     // (Mario, 4 Oct 2026) Paid for this month or later → never auto-archived.
+    // Monthly plans only (v377): a trial or weekly student is marked paid for
+    // the month the moment they're booked, so this kept every trial from the
+    // current month on the roster until the month ended — the "trials still
+    // showing a week after their session" report.
     const monthNow=todayKey.slice(0,7), prefix=String(s.id)+'_';
-    if(Object.keys(db.payments||{}).some(k=>db.payments[k] && k.startsWith(prefix) && k.slice(prefix.length)>=monthNow)) return;
+    if(isMonthly && Object.keys(db.payments||{}).some(k=>db.payments[k] && k.startsWith(prefix) && k.slice(prefix.length)>=monthNow)) return;
     // Restored (un-archived) → the clock restarts from the restore day; it
     // used to count from the old last lesson, so the next cloud load
     // archived a just-restored student again.
@@ -3885,7 +3908,7 @@ function autoArchiveStaleTrials(){
     // Teacher absent on the student's NEXT lesson day (the first one after
     // their last lesson) → one more week before archiving.
     let allowed=days;
-    if(!isTrial && s.lesson_day && typeof nextWeekdayStrictlyAfter==='function' && typeof isTeacherAbsentOnDate==='function'){
+    if(isMonthly && s.lesson_day && typeof nextWeekdayStrictlyAfter==='function' && typeof isTeacherAbsentOnDate==='function'){
       const nextDay=nextWeekdayStrictlyAfter(last, s.lesson_day);
       if(nextDay && isTeacherAbsentOnDate(s.teacher, nextDay, s.lessonTime)) allowed+=7;
     }
@@ -3894,6 +3917,7 @@ function autoArchiveStaleTrials(){
     s.status='archived';
     s._localModifiedAt=Date.now();
     if(isTrial) s.autoArchivedAsStaleTrial=true;
+    else if(isWeekly) s.autoArchivedAsStaleWeekly=true;
     else s.autoArchivedAsStaleMonthly=true;
     // Only FUTURE sessions are withdrawn; lessons already taught stay put
     // (consistent with manual archiving).
@@ -3905,16 +3929,20 @@ function autoArchiveStaleTrials(){
       }
     });
     if(typeof syncStudentUpdateToSupabase==='function') syncStudentUpdateToSupabase(s);
-    archived.push(s.name||'student');
+    archived.push({name:s.name||'student', kind:isTrial?'trial':isWeekly?'weekly':'monthly'});
   });
   if(archived.length){
     save();
-    console.log('Auto-archived '+archived.length+' stale student(s): '+archived.join(', '));
+    console.log('Auto-archived '+archived.length+' stale student(s): '+archived.map(a=>a.name+' ('+a.kind+')').join(', '));
     // Surfaced rather than silent — an automatic change to the roster
     // should never be something you only discover later.
     setTimeout(()=>{
       if(typeof showToast==='function'){
-        showToast(archived.length+' trial student'+(archived.length===1?'':'s')+' auto-archived (no conversion after '+TRIAL_AUTO_ARCHIVE_DAYS+' days): '+archived.slice(0,3).join(', ')+(archived.length>3?'…':''));
+        const n=k=>archived.filter(a=>a.kind===k).length;
+        const parts=[n('trial')?n('trial')+' trial'+(n('trial')===1?'':'s')+' (a week after the trial)':'',
+          n('weekly')?n('weekly')+' weekly (no session for a month)':'',
+          n('monthly')?n('monthly')+' monthly (not renewed)':''].filter(Boolean).join(' · ');
+        showToast('Auto-archived '+parts+': '+archived.slice(0,3).map(a=>a.name).join(', ')+(archived.length>3?'…':''));
       }
       if(typeof renderStudents==='function') renderStudents();
       if(typeof renderTrialFollowUp==='function') renderTrialFollowUp();
@@ -5673,6 +5701,7 @@ function rateChangedInMonth(profile, month){
 }
 
 function renderTeachers(){
+ try{ renderStaffPayroll(); }catch(e){ console.warn('Staff payroll render failed:', e); }
  const tb=document.getElementById('teachers-tbody');
  // v361: an archived teacher still shows in a month they have pay in.
  const profiles=(db.teacherProfiles||[]).filter(p=>teacherInPayrollMonth(p, currentMonth()));
@@ -8418,6 +8447,10 @@ function overviewFigures(month){
     },0);
   const monthExp=db.expenses.filter(e=>e.month===month && (e.status_record||'active')!=='archived');
   const totalExp=monthExp.reduce((a,e)=>a+e.amount,0);
+  // v376: staff salaries (+ bonuses − deductions) — an outgoing like teacher pay.
+  const staffMonth=(typeof staffInMonth==='function') ? staffList().filter(s=>staffInMonth(s, month)) : [];
+  const totalStaff=staffMonth.reduce((a,s)=>a+staffPaySummary(s, month).due,0);
+  const pendingStaff=staffMonth.filter(s=>!staffPaidRecord(s.id, month)).reduce((a,s)=>a+staffPaySummary(s, month).due,0);
   const totalRefunds=(db.refunds||[]).filter(r=>r.month===month).reduce((a,r)=>a+Number(r.amount||0),0);
   const totalOtherRevenue=(db.otherRevenue||[]).filter(r=>r.month===month && (r.status_record||'active')!=='archived').reduce((a,r)=>a+Number(r.amount||0),0);
   // Product sales are revenue, taken from each SALE's own recorded price.
@@ -8434,14 +8467,14 @@ function overviewFigures(month){
   // plan figures, so a total always says what it is made of.
   const extras=(typeof monthExtraCharges==='function') ? monthExtraCharges(month) : {paid:0, unpaid:0, total:0, count:0};
   const eventFees=(typeof eventFeesForMonth==='function') ? eventFeesForMonth(month) : {total:0, count:0};
-  const netProfit=collected+totalOtherRevenue+totalProductRevenue+extras.paid+eventFees.total-totalTeacher-totalExp-totalRefunds;   // stock purchases are in totalExp
-  const totalLiabilities=pendingTeacher+totalExp+outstanding;
-  return {monthStudents,collected,outstanding,unpaid,teacherMonth,totalTeacherTaught,totalTeacher,teacherStillScheduled,pendingTeacher,monthExp,totalExp,totalRefunds,totalOtherRevenue,productStats,totalProductRevenue,totalProductCost,extras,eventFees,netProfit,totalLiabilities};
+  const netProfit=collected+totalOtherRevenue+totalProductRevenue+extras.paid+eventFees.total-totalTeacher-totalStaff-totalExp-totalRefunds;   // stock purchases are in totalExp
+  const totalLiabilities=pendingTeacher+pendingStaff+totalExp+outstanding;
+  return {totalStaff,pendingStaff,monthStudents,collected,outstanding,unpaid,teacherMonth,totalTeacherTaught,totalTeacher,teacherStillScheduled,pendingTeacher,monthExp,totalExp,totalRefunds,totalOtherRevenue,productStats,totalProductRevenue,totalProductCost,extras,eventFees,netProfit,totalLiabilities};
 }
 function renderOverview(){
   try{ renderPolicyCard(); }catch(_){}
   const month=currentMonth();
-  const {monthStudents,collected,outstanding,unpaid,teacherMonth,totalTeacherTaught,totalTeacher,teacherStillScheduled,pendingTeacher,monthExp,totalExp,totalRefunds,totalOtherRevenue,productStats,totalProductRevenue,totalProductCost,extras,eventFees,netProfit,totalLiabilities}=overviewFigures(month);
+  const {totalStaff,pendingStaff,monthStudents,collected,outstanding,unpaid,teacherMonth,totalTeacherTaught,totalTeacher,teacherStillScheduled,pendingTeacher,monthExp,totalExp,totalRefunds,totalOtherRevenue,productStats,totalProductRevenue,totalProductCost,extras,eventFees,netProfit,totalLiabilities}=overviewFigures(month);
 
   // Profit banner
   const banner=document.getElementById('profit-banner');
@@ -8453,7 +8486,7 @@ function renderOverview(){
   document.getElementById('metrics').innerHTML=`
     <div class="metric green"><div class="metric-label">Revenue collected</div><div class="metric-value green">${egp(collected)}</div></div>
     <div class="metric amber"><div class="metric-label">Outstanding fees</div><div class="metric-value amber">${egp(outstanding)}</div></div>
-    <div class="metric red"><div class="metric-label">Total outgoings</div><div class="metric-value red">${egp(totalTeacher+totalExp)}</div></div>
+    <div class="metric red"><div class="metric-label">Total outgoings</div><div class="metric-value red">${egp(totalTeacher+totalStaff+totalExp)}</div></div>
     <div class="metric"><div class="metric-label">Active students</div><div class="metric-value">${monthStudents.length}</div></div>
   `;
 
@@ -8473,8 +8506,10 @@ function renderOverview(){
   document.getElementById('expense-summary').innerHTML=`
     <div class="summary-row" title="The whole month's teacher payroll: lessons taught so far plus lessons still scheduled this month. Changes by itself as lessons move, are cancelled or are added."><span class="s-label">Teacher payroll — full month (expected)</span><span class="s-val red">${egp(totalTeacher)}</span></div>
     <div class="summary-row" style="opacity:.8"><span class="s-label">&nbsp;&nbsp;taught so far · still scheduled</span><span class="s-val">${egp(totalTeacherTaught)} · ${egp(teacherStillScheduled)}</span></div>
+    ${totalStaff?`<div class="summary-row" title="Staff salaries this month, with bonuses and deductions"><span class="s-label">Staff salaries</span><span class="s-val">${egp(totalStaff)}</span></div>`:''}
     ${catRows}
     <div class="summary-row"><span class="s-label">Pending teacher payout</span><span class="s-val amber">${egp(pendingTeacher)}</span></div>
+    ${pendingStaff?`<div class="summary-row"><span class="s-label">Pending staff salaries</span><span class="s-val amber">${egp(pendingStaff)}</span></div>`:''}
     <div class="summary-row total"><span class="s-label">Total pending liabilities</span><span class="s-val red">${egp(totalLiabilities)}</span></div>
   `;
 
@@ -8798,18 +8833,17 @@ function sendFamilyRenewalReminder(memberIdsCsv){
     const sameSchedule=perStudent.length>1 &&
       perStudent.every(p=>scheduleOf(p)===scheduleOf(perStudent[0]));
 
-    const bareClause=p=>p.details.map(d=>
-      '('+d.lessonCount+(d.lessonCount===1?' lesson':' lessons')+' on the '+d.dateList+')'
-    ).join(' & ');
-
+    // v377: one line per course with the child's name, instrument, day and
+    // time; then its sessions and amount. Siblings on identical dates still
+    // share ONE dates line ("5 sessions each · …") instead of repeating it.
     let clauseBlock;
     if(sameSchedule){
-      clauseBlock=bareClause(perStudent[0]);
+      clauseBlock=perStudent.map(p=>p.courses.map(c=>reminderScheduleLine(c, p.firstName)).join('\n')).join('\n')
+        +'\n'+reminderSessionsLine(perStudent[0].details[0].lessonCount, perStudent[0].details[0].dateList, null, true);
     } else {
-      const clauseTexts=perStudent.map(p=>p.firstName+': '+bareClause(p));
-      clauseBlock = clauseTexts.length>1
-        ? clauseTexts.slice(0,-1).join('\n')+'\n& '+clauseTexts[clauseTexts.length-1]
-        : clauseTexts[0];
+      clauseBlock=perStudent.map(p=>p.details.map((d,i)=>
+        reminderScheduleLine(p.courses[i], p.firstName)+'\n'+reminderSessionsLine(d.lessonCount, d.dateList, d.amount)
+      ).join('\n\n')).join('\n\n');
     }
 
     const absenceNotes=perStudent.map(p=>p.details.map(d=>d.absenceNote).join('')).join('');
@@ -8828,20 +8862,19 @@ function sendFamilyRenewalReminder(memberIdsCsv){
 
     // A parent number covering several children shouldn't be greeted by
     // one child's name.
-    const ePiano=String.fromCodePoint(0x1F3B9), eMic=String.fromCodePoint(0x1F3A4), eSparkle=String.fromCodePoint(0x1F4AB);
-    const message=finalizeReminderNotes('Hello dear!\n'+
-      'Hope you\'re having a blast at Cymatics!\n'+
+    const names=perStudent.map(p=>p.firstName);
+    const nameList=names.length>1 ? names.slice(0,-1).join(', ')+' & '+names[names.length-1] : names[0];
+    const message='Hello dear! '+REMINDER_E(0x1F60A)+'\n'+
+      'Hope '+nameList+(names.length>1?' are enjoying their':' is enjoying the')+' sessions at Cymatics '+REMINDER_E(0x1F3B6)+'\n'+
       '\n'+
-      'Just a little reminder that the payment for '+monthName+' sessions:\n'+
-      clauseBlock+'\nis due Today '+ePiano+eMic+'\n'+
-      'It\'s '+Math.round(totalAmount)+' EGP in total — keeping things up to date means they won\'t miss a single beat of the fun!\n'+
+      'Just a reminder that the payment for '+monthName+' is due today:\n'+
+      (sameSchedule?'':'\n')+clauseBlock+'\n'+
+      (sameSchedule?'':'\n')+'Total: '+reminderEGP(totalAmount)+
+      reminderNotesBlock([absenceNotes, deductionNotes, perStudent.map(p=>makeupsLeftNote(p.courses, p.firstName)).join('')])+'\n'+
       '\n'+
-      'Instapay: 01277336092 -Mario Naguib\n'+
+      reminderInstaPay()+'\n'+
       '\n'+
-      'Can\'t wait to see them at the next session! '+eSparkle+
-      absenceNotes+
-      deductionNotes+
-      perStudent.map(p=>makeupsLeftNote(p.courses, p.firstName)).join(''));
+      'Can\'t wait to see '+(names.length>1?'them':names[0])+'! '+REMINDER_E(0x2728);
 
     const win=window.open(whatsAppSendUrl(phone, message), '_blank');
     if(!win){
@@ -9261,6 +9294,62 @@ function excusedMakeupsLeft(student){
     lessonBelongsToStudent(l, student)
   ).length;
 }
+// ── Reminder message format (v377, Mario 27 Dec 2026) ─────────────────────
+// One layout for every payment reminder: greeting · one friendly line ·
+// what's due · each course on its own line WITH its day and time · the
+// total · any notes (right under the total, not after the goodbye) ·
+// InstaPay + "send a screenshot" · a goodbye that names the lesson day.
+// To a parent's number: "Hello dear!" and the child's name ("Laila's
+// payment"), never "your". Emojis from code points (see whatsAppSendUrl).
+const REMINDER_E=cp=>String.fromCodePoint(cp);
+function reminderInstaPay(){ return 'InstaPay: 01277336092 (Mario Naguib)\nPlease send us a screenshot once it\'s done '+REMINDER_E(0x1F64F); }
+function reminderEGP(n){ return Math.round(Number(n)||0).toLocaleString('en-US')+' EGP'; }
+// "2nd, 9th, 16th" → "2nd, 9th & 16th"
+function reminderAnd(list){ const a=String(list||'').split(/\s*,\s*/).filter(Boolean); return a.length>1 ? a.slice(0,-1).join(', ')+' & '+a[a.length-1] : a.join(''); }
+// ── Lesson-log fields grow with the text (v377, teacher report: "when the
+// title is long, the text keeps going but the shown text doesn't") ──
+// Topic / next goal were one-line inputs that scrolled sideways out of view
+// on a phone; now they wrap and the box grows. Enter in a one-line field
+// doesn't add a new line (it stays one paragraph).
+function twGrow(el){ if(!el || el.tagName!=='TEXTAREA') return; el.style.height='auto'; el.style.height=Math.max(el.scrollHeight, 0)+'px'; }
+if(typeof document!=='undefined'){
+  document.addEventListener('input', e=>{ if(e.target && e.target.classList && e.target.classList.contains('tw-grow')) twGrow(e.target); });
+  document.addEventListener('keydown', e=>{ if(e.key==='Enter' && e.target && e.target.classList && e.target.classList.contains('tw-oneline')) e.preventDefault(); });
+}
+function reminderEmoji(inst){   // regex-based so "E-Guitar", "Bass Guitar" etc. match; distinct from the calendar's instrumentEmoji()
+  const s=String(inst||'').toLowerCase();
+  const cp=/guitar|bass|ukulele|oud/.test(s)?0x1F3B8 : /piano|keyboard|keys/.test(s)?0x1F3B9 : /vocal|voice|sing/.test(s)?0x1F3A4
+    : /drum|tabla|percussion/.test(s)?0x1F941 : /violin|viola|cello/.test(s)?0x1F3BB : /production|dj/.test(s)?0x1F3A7 : 0x1F3B5;
+  return REMINDER_E(cp);
+}
+// "Saturdays at 4:00 PM" (plural: it's every week)
+function reminderWhen(s){
+  const day=s && s.lesson_day ? s.lesson_day+'s' : '';
+  const tm=s && s.lessonTime && typeof formatTime12h==='function' ? formatTime12h(s.lessonTime) : '';
+  return day ? (tm ? day+' at '+tm : day) : '';
+}
+// "🎸 E-Guitar · Saturdays at 4:00 PM" — with the child's name first in a family message
+function reminderScheduleLine(s, who){
+  const when=reminderWhen(s);
+  return reminderEmoji(s.instrument)+' '+(who?who+' \u00B7 ':'')+(s.instrument||'Lessons')+(when?' \u00B7 '+when:'');
+}
+// "5 sessions · 2nd, 9th & 16th" (+ " · 2,500 EGP" when there are several courses)
+function reminderSessionsLine(count, dateList, amount, each){
+  const n=Number(count)||0;
+  return n+' session'+(n===1?'':'s')+(each?' each':'')+(dateList?' \u00B7 '+reminderAnd(dateList):'')+(amount!=null?' \u00B7 '+reminderEGP(amount):'');
+}
+// Notes ("Kindly note…" paragraphs) joined as before, placed under the total.
+function reminderNotesBlock(parts){
+  const raw=(parts||[]).filter(Boolean).join('');
+  if(!raw.trim()) return '';
+  return '\n\n'+finalizeReminderNotes(raw.replace(/^\n+/,''));
+}
+function reminderSeeYou(courses){
+  const days=[...new Set((courses||[]).map(s=>s && s.lesson_day).filter(Boolean))];
+  return (days.length===1 ? 'See you on '+days[0]+'!' : 'See you soon!')+' '+REMINDER_E(0x2728);
+}
+function reminderFirstName(s){ return (s && (s.first_name||String(s.name||'').split(' ')[0]||s.name)) || ''; }
+
 function makeupsLeftNote(students, forName){
   const n=(students||[]).reduce((sum,st)=>sum+excusedMakeupsLeft(st),0);
   if(!n) return '';
@@ -9328,11 +9417,13 @@ function sendRenewalReminder(studentId){
     if(typeof isBundlePlan==='function' && isBundlePlan(student.plan)){
       const def=bundleDefFor(student);
       const amount=(typeof getStudentPlanAmount==='function') ? getStudentPlanAmount(student) : def.price;
-      const eMusicNote=String.fromCodePoint(0x1F3B6);
-      let msg='Hi! Hope you enjoyed your '+def.label+' plan '+eMusicNote+'\n\n'
-        +'Ready for another round? The '+def.label+' plan is '+Math.round(amount)+' EGP for '+def.sessions+' lessons — just send the payment to lock in your next batch.'
-        +makeupsLeftNote([student]);
-      msg=finalizeReminderNotes(msg);
+      const forParent=reminderGoesToParent(student), child=reminderFirstName(student), when=reminderWhen(student);
+      const msg='Hello '+(forParent?'dear':child)+'! '+REMINDER_E(0x1F60A)+'\n'
+        +(forParent?'Hope '+child+' enjoyed the ':'Hope you enjoyed your ')+def.label+' plan '+REMINDER_E(0x1F3B6)+'\n\n'
+        +'Ready for another round? It\'s '+def.sessions+' sessions'+(when?', '+when:'')+'\n'
+        +'Total: '+reminderEGP(amount)
+        +reminderNotesBlock([makeupsLeftNote([student])])+'\n\n'
+        +reminderInstaPay();
       const url=(typeof whatsAppSendUrl==='function') ? whatsAppSendUrl(phone, msg) : ('https://wa.me/'+phone+'?text='+encodeURIComponent(msg));
       window.open(url, '_blank');
       db.remindersSent=db.remindersSent||{};
@@ -9366,28 +9457,22 @@ function sendRenewalReminder(studentId){
     // When only a PARENT number is on file the message is going to the
     // parent, not the student — so greet them generically rather than
     // addressing the parent by the child's first name.
+    // v377 format (Mario, 27 Dec 2026). To a parent's number: "Hello dear!"
+    // and the child's name, never "your".
     const usingParentNumber=reminderGoesToParent(student);
-    const firstName=usingParentNumber
-      ? 'Dear'
-      : (student.first_name||(student.name||'').split(' ')[0]||student.name);
-
-    // Emojis built at runtime from code points so the source stays pure
-    // ASCII (immune to any file-encoding/hosting corruption). These render
-    // correctly because the link goes straight to web.whatsapp.com rather
-    // than through a redirector that corrupts multi-byte characters.
-    const ePiano=String.fromCodePoint(0x1F3B9), eMic=String.fromCodePoint(0x1F3A4), eSparkle=String.fromCodePoint(0x1F4AB);
-    const message=finalizeReminderNotes('Hello '+firstName+'!\n'+
-      'Hope you\'re having a blast at Cymatics!\n'+
+    const child=reminderFirstName(student);
+    const message='Hello '+(usingParentNumber?'dear':child)+'! '+REMINDER_E(0x1F60A)+'\n'+
+      (usingParentNumber?'Hope '+child+' is enjoying the sessions at Cymatics ':'Hope you\'re enjoying your sessions at Cymatics ')+REMINDER_E(0x1F3B6)+'\n'+
       '\n'+
-      'Just a little reminder that your payment for '+monthName+' sessions ('+lessonCount+' lessons on the '+dateList+') is due Today '+ePiano+eMic+'\n'+
-      'It\'s '+Math.round(amount)+' EGP for the month — keeping things up to date means you won\'t miss a single beat of the fun!\n'+
+      'Just a reminder that '+(usingParentNumber?child+'\'s':'your')+' payment for '+monthName+' is due today:\n'+
+      reminderScheduleLine(student)+'\n'+
+      reminderSessionsLine(lessonCount, dateList)+'\n'+
+      'Total: '+reminderEGP(amount)+
+      reminderNotesBlock([absenceNote, deductionNoteBlock, makeupsLeftNote([student])])+'\n'+
       '\n'+
-      'Instapay: 01277336092 -Mario Naguib\n'+
+      reminderInstaPay()+'\n'+
       '\n'+
-      'Can\'t wait to see you at the next session! '+eSparkle+
-      absenceNote+
-      deductionNoteBlock+
-      makeupsLeftNote([student]));
+      reminderSeeYou([student]);
 
     // See whatsAppSendUrl: web.whatsapp.com avoids both the "open the app"
     // interstitial and the wa.me redirect that mangles some emoji.
@@ -9429,37 +9514,26 @@ function sendConsolidatedRenewalReminder(primary, linkedPending, phone){
 
     const monthName=courseDetails[0].monthName;
     const totalAmount=courseDetails.reduce((sum,c)=>sum+c.amount, 0);
-    const clauseTexts=courseDetails.map(c=>
-      '('+c.lessonCount+' '+c.label+' lesson'+(c.lessonCount===1?'':'s')+' on the '+c.dateList+')'
-    );
-    // All clauses but the last sit on their own line; the last one is
-    // prefixed with "&" and carries "is due Today" straight after it.
-    const clauseBlock = clauseTexts.length>1
-      ? clauseTexts.slice(0,-1).join('\n')+'\n& '+clauseTexts[clauseTexts.length-1]
-      : clauseTexts[0];
+    // v377: each course on its own line with its day and time, then its
+    // sessions and amount.
+    const clauseBlock=courseDetails.map(c=>reminderScheduleLine(c.student)+'\n'+reminderSessionsLine(c.lessonCount, c.dateList, c.amount)).join('\n\n');
     const absenceNotes=courseDetails.map(c=>c.absenceNote).join('');
     const deductionNotes=buildDeductionNotes(primary, courseDetails.reduce((a,c)=>a.concat(c.deductions||[]),[]))
       .map(n=>'\n\n'+n).join('');
 
     const usingParentNumber=reminderGoesToParent(primary);
-    const firstName=usingParentNumber
-      ? 'Dear'
-      : (primary.first_name||(primary.name||'').split(' ')[0]||primary.name);
-
-    const ePiano=String.fromCodePoint(0x1F3B9), eMic=String.fromCodePoint(0x1F3A4), eSparkle=String.fromCodePoint(0x1F4AB);
-    const message=finalizeReminderNotes('Hello '+firstName+'!\n'+
-      'Hope you\'re having a blast at Cymatics!\n'+
+    const child=reminderFirstName(primary);
+    const message='Hello '+(usingParentNumber?'dear':child)+'! '+REMINDER_E(0x1F60A)+'\n'+
+      (usingParentNumber?'Hope '+child+' is enjoying the sessions at Cymatics ':'Hope you\'re enjoying your sessions at Cymatics ')+REMINDER_E(0x1F3B6)+'\n'+
       '\n'+
-      'Just a little reminder that your payment for '+monthName+' sessions:\n'+
-      clauseBlock+' is due Today '+ePiano+eMic+'\n'+
-      'It\'s '+Math.round(totalAmount)+' EGP for the month — keeping things up to date means you won\'t miss a single beat of the fun!\n'+
+      'Just a reminder that '+(usingParentNumber?child+'\'s':'your')+' payment for '+monthName+' is due today:\n'+
+      '\n'+clauseBlock+'\n'+
+      '\n'+'Total: '+reminderEGP(totalAmount)+
+      reminderNotesBlock([absenceNotes, deductionNotes, makeupsLeftNote(allCourses)])+'\n'+
       '\n'+
-      'Instapay: 01277336092 -Mario Naguib\n'+
+      reminderInstaPay()+'\n'+
       '\n'+
-      'Can\'t wait to see you at the next session! '+eSparkle+
-      absenceNotes+
-      deductionNotes+
-      makeupsLeftNote(allCourses));
+      reminderSeeYou(allCourses);
 
     const win=window.open(whatsAppSendUrl(phone, message), '_blank');
     if(!win){
@@ -10700,7 +10774,7 @@ function restoreStudent(id){
   s.status='active';
   s._localModifiedAt=Date.now(); // guards against a stale download re-archiving it
   s.unarchivedAt=(typeof getLocalTodayKey==='function') ? getLocalTodayKey() : new Date().toISOString().slice(0,10);   // the archive clock restarts today
-  delete s.autoArchivedAsStaleMonthly; delete s.autoArchivedAsStaleTrial;
+  delete s.autoArchivedAsStaleMonthly; delete s.autoArchivedAsStaleTrial; delete s.autoArchivedAsStaleWeekly;
   let lessonsRestored=0;
   const restoredLessonIds=[];
   (db.lessons||[]).forEach(l=>{
@@ -11724,7 +11798,7 @@ function applyRestoreMistakenArchives(){
   rows.forEach(({s, archivedWith})=>{
     s.status='active';
     s.unarchivedAt=(typeof getLocalTodayKey==='function') ? getLocalTodayKey() : new Date().toISOString().slice(0,10);
-    delete s.autoArchivedAsStaleMonthly; delete s.autoArchivedAsStaleTrial;
+    delete s.autoArchivedAsStaleMonthly; delete s.autoArchivedAsStaleTrial; delete s.autoArchivedAsStaleWeekly;
     s._localModifiedAt=Date.now();
     if(typeof syncStudentUpdateToSupabase==='function'){ try{ syncStudentUpdateToSupabase(s); }catch(_){} }
     archivedWith.forEach(l=>{
@@ -11886,7 +11960,9 @@ const DELETABLE_RECORD_TYPES={
   eventParticipant: {nested:'participants',         label:'Event payment entry', describe:r=>((r.item||{}).name||'?')+(r.item&&r.item.paid?' (paid '+(Number(r.item.amount)||0)+')':'')+' — '+(r.eventName||'event')},
   instrument:       {collection:'instruments',      label:'Instrument',       describe:r=>(r.name||'?')+' · '+(Number(r.quantity)||1)+' available'},
   eventAct:         {nested:'acts',                 label:'Event act',        describe:r=>((r.item||{}).number||'?')+' '+(((r.item||{}).songs||[])[0]||'')+' — '+(r.eventName||'event')},
-  exception:        {collection:'exceptions',       label:'Exception',        describe:r=>(r.studentName||'?')+' — '+(r.date||'?')}
+  exception:        {collection:'exceptions',       label:'Exception',        describe:r=>(r.studentName||'?')+' — '+(r.date||'?')},
+  staffMember:      {collection:'staff',            label:'Staff member',     describe:r=>(r.name||'?')+(r.role?' — '+r.role:'')+' · '+(Number(r.salary)||0)+' EGP'},
+  staffAdjustment:  {collection:'staffAdjustments', label:'Staff bonus / deduction', describe:r=>(r.staffName||'?')+' — '+(r.month||'')+' · '+(r.kind==='bonus'?'+ ':'− ')+(Number(r.amount)||0)+(r.reason?' · '+r.reason:'')}
 };
 
 // Generic counterpart to logStudentDeletion, for every OTHER record type.
@@ -14472,7 +14548,7 @@ async function pushAllDataToCloud(alreadyConfirmed){
       linked_person_id:s.linkedPersonId?String(s.linkedPersonId):null,
       custom_pay:(s.customPay!=null && s.customPay!=='')?Number(s.customPay):null,
       package_lessons:(s.packageLessons!=null && s.packageLessons!=='')?Number(s.packageLessons):null, package_price:(s.packagePrice!=null && s.packagePrice!=='')?Number(s.packagePrice):null,
-      auto_archived: s.autoArchivedAsStaleTrial ? 'trial' : (s.autoArchivedAsStaleMonthly ? 'monthly' : null),
+      auto_archived: s.autoArchivedAsStaleTrial ? 'trial' : (s.autoArchivedAsStaleMonthly ? 'monthly' : (s.autoArchivedAsStaleWeekly ? 'weekly' : null)),
       unarchived_at: s.unarchivedAt||null,
       policy_sent_at: s.policySentAt||null,
       amounts_due: s.amountsDue||{},
@@ -14646,6 +14722,10 @@ async function pushAllDataToCloud(alreadyConfirmed){
     id:String(d.id), teacher_name:d.teacher||'', teacher_id:null, month:d.month||'', amount:Number(d.amount)||0,
     reason:d.reason||'', created_by:d.createdBy||'', created_at:d.createdAt||new Date().toISOString()
   }));
+
+  await pushList('staff', db.staff||[], 'staff', 'id', s=>staffRowPayload(s));
+  await pushList('staffAdjustments', db.staffAdjustments||[], 'staff_adjustments', 'id', a=>staffAdjustmentPayload(a));
+  await pushList('staffPaid', staffPaidRows(), 'staff_paid', 'id', x=>x);
 
   await pushList('exceptions', db.exceptions||[], 'exceptions', 'id', e=>({
     id:String(e.id), exception_date:e.date||null, student_id:e.studentId!=null?String(e.studentId):null,
@@ -15895,6 +15975,7 @@ async function _autoLoadFromCloudImpl(){
        bundleDeadline: s.bundle_deadline || undefined,
        autoArchivedAsStaleTrial: s.auto_archived==='trial' || undefined,
        autoArchivedAsStaleMonthly: s.auto_archived==='monthly' || undefined,
+       autoArchivedAsStaleWeekly: s.auto_archived==='weekly' || undefined,
        unarchivedAt: s.unarchived_at || undefined,
        policySentAt: s.policy_sent_at || undefined,
        amountsDue: (s.amounts_due && typeof s.amounts_due==='object') ? s.amounts_due : {},
@@ -16637,6 +16718,24 @@ async function _autoLoadFromCloudImpl(){
        save();
      }
    }catch(pdErr){ /* silent — non-critical */ }
+
+   // Staff payroll (v376) — kept on this device if the tables are missing.
+   try{
+     const [sfR, saR, spR]=await Promise.all([client.from('staff').select('*'), client.from('staff_adjustments').select('*'), client.from('staff_paid').select('*')]);
+     if(!sfR.error && sfR.data){
+       db.staff=sfR.data.map(r=>({id:r.id, name:r.name||'', role:r.role||'', salary:Number(r.salary)||0, status:r.status||'active',
+         startMonth:r.start_month||'', archivedMonth:r.archived_month||'', createdAt:r.created_at||''}));
+     }
+     if(!saR.error && saR.data){
+       db.staffAdjustments=saR.data.map(r=>({id:r.id, staffId:r.staff_id||'', staffName:r.staff_name||'', month:r.month||'', kind:r.kind==='bonus'?'bonus':'deduction',
+         amount:Number(r.amount)||0, reason:r.reason||'', createdBy:r.created_by||'', createdAt:r.created_at||''}));
+     }
+     if(!spR.error && spR.data){
+       const m={}; spR.data.forEach(r=>{ if(r.paid) m[r.staff_id+'_'+r.month]={paid:true, amount:Number(r.amount)||0, paidAt:r.paid_at||''}; });
+       db.staffPaid=m;
+     }
+     if((!sfR.error && sfR.data) || (!saR.error && saR.data) || (!spR.error && spR.data)) save();
+   }catch(sfErr){ /* silent — non-critical */ }
 
    // Manual exceptions (v350) — same pattern; kept if the table is missing.
    try{
@@ -17388,7 +17487,7 @@ async function _addStudentToSupabaseImpl(student){
       linked_person_id: student.linkedPersonId ? String(student.linkedPersonId) : null,
       custom_pay: (student.customPay!=null && student.customPay!=='') ? Number(student.customPay) : null,
       package_lessons: (student.packageLessons!=null && student.packageLessons!=='') ? Number(student.packageLessons) : null, package_price: (student.packagePrice!=null && student.packagePrice!=='') ? Number(student.packagePrice) : null,
-      auto_archived: student.autoArchivedAsStaleTrial ? 'trial' : (student.autoArchivedAsStaleMonthly ? 'monthly' : null),
+      auto_archived: student.autoArchivedAsStaleTrial ? 'trial' : (student.autoArchivedAsStaleMonthly ? 'monthly' : (student.autoArchivedAsStaleWeekly ? 'weekly' : null)),
       unarchived_at: student.unarchivedAt||null,
       policy_sent_at: student.policySentAt||null,
       amounts_due: student.amountsDue||{},
@@ -17633,7 +17732,7 @@ async function syncStudentUpdateToSupabase(student){
       linked_person_id: student.linkedPersonId ? String(student.linkedPersonId) : null,
       custom_pay: (student.customPay!=null && student.customPay!=='') ? Number(student.customPay) : null,
       package_lessons: (student.packageLessons!=null && student.packageLessons!=='') ? Number(student.packageLessons) : null, package_price: (student.packagePrice!=null && student.packagePrice!=='') ? Number(student.packagePrice) : null,
-      auto_archived: student.autoArchivedAsStaleTrial ? 'trial' : (student.autoArchivedAsStaleMonthly ? 'monthly' : null),
+      auto_archived: student.autoArchivedAsStaleTrial ? 'trial' : (student.autoArchivedAsStaleMonthly ? 'monthly' : (student.autoArchivedAsStaleWeekly ? 'weekly' : null)),
       unarchived_at: student.unarchivedAt||null,
       policy_sent_at: student.policySentAt||null,
       amounts_due: student.amountsDue||{},
@@ -20693,7 +20792,7 @@ function openTeacherLessonLogEditor(logId){
   const lastLog=(typeof tvLastLog==='function') ? tvLastLog(log.studentName, log.lessonDate||lessonDateKey(lesson&&lesson.date)) : null;
   const prevStatus=prevHw ? (['Completed','Partly done','Not done'].includes(prevHw.homeworkStatus) ? prevHw.homeworkStatus : (prevHw.homeworkCompleted?'Completed':'')) : '';
   const seg=(id, items, cur, cls)=>`<div class="tv-seg ${cls||''}" data-seg="${id}">${items.map(([v,l])=>`<button type="button" class="${String(cur)===String(v)?'on':''}" onclick="twPick('${id}','${v}',this)">${l}</button>`).join('')}</div>`;
-  const fill=(id, v, label)=>v?`<button type="button" class="tv-fill" onclick="document.getElementById('${id}').value=this.dataset.v" data-v="${escapeAttr(v)}">${escapeHtml(label)}: ${escapeHtml(v.length>60?v.slice(0,57)+'…':v)}</button>`:'';
+  const fill=(id, v, label)=>v?`<button type="button" class="tv-fill" onclick="document.getElementById('${id}').value=this.dataset.v;twGrow(document.getElementById('${id}'))" data-v="${escapeAttr(v)}">${escapeHtml(label)}: ${escapeHtml(v.length>60?v.slice(0,57)+'…':v)}</button>`:'';
   openModal('Log · '+(log.studentName||'Student'),`
     <div class="teacher-log-editor">
       <p class="tv-sub">${escapeHtml(formatTeacherLessonDate(log.lessonDate||lessonDateKey(lesson&&lesson.date)))}${lesson&&lesson.time?' · '+escapeHtml(formatTime12h(lesson.time)):''}</p>
@@ -20706,13 +20805,14 @@ function openTeacherLessonLogEditor(logId){
       ${seg('tw-rating', TV_RATES.map((r,i)=>[i+1, r]), log.performanceRating||'', 'five')}
       <input id="tw-rating" type="hidden" value="${escapeAttr(log.performanceRating||'')}">
       <div class="teacher-log-grid">
-        <div class="form-field wide"><label for="tw-topic">Topic covered</label><input id="tw-topic" value="${escapeAttr(log.topicCovered)}" placeholder="e.g. Barre chords">${lastLog?fill('tw-topic', lastLog.nextLessonGoal, 'Use last goal'):''}</div>
-        <div class="form-field wide"><label for="tw-notes">Notes</label><textarea id="tw-notes" placeholder="What went well, what to work on">${escapeHtml(log.teacherNotes)}</textarea></div>
-        <div class="form-field wide"><label for="tw-goal">Next lesson goal</label><input id="tw-goal" value="${escapeAttr(log.nextLessonGoal)}" placeholder="e.g. Clean F barre chord"></div>
-        <div class="form-field wide"><label for="tw-homework">Homework</label><textarea id="tw-homework" placeholder="e.g. C major scale, 10 min daily">${escapeHtml(log.homework)}</textarea>${prevHw?fill('tw-homework', prevHwText, 'Same as last time'):''}</div>
+        <div class="form-field wide"><label for="tw-topic">Topic covered</label><textarea id="tw-topic" class="tw-grow tw-oneline" rows="1" placeholder="e.g. Barre chords">${escapeHtml(log.topicCovered)}</textarea>${lastLog?fill('tw-topic', lastLog.nextLessonGoal, 'Use last goal'):''}</div>
+        <div class="form-field wide"><label for="tw-notes">Notes</label><textarea id="tw-notes" class="tw-grow" placeholder="What went well, what to work on">${escapeHtml(log.teacherNotes)}</textarea></div>
+        <div class="form-field wide"><label for="tw-goal">Next lesson goal</label><textarea id="tw-goal" class="tw-grow tw-oneline" rows="1" placeholder="e.g. Clean F barre chord">${escapeHtml(log.nextLessonGoal)}</textarea></div>
+        <div class="form-field wide"><label for="tw-homework">Homework</label><textarea id="tw-homework" class="tw-grow" placeholder="e.g. C major scale, 10 min daily">${escapeHtml(log.homework)}</textarea>${prevHw?fill('tw-homework', prevHwText, 'Same as last time'):''}</div>
       </div>
       <div style="text-align:right;margin-top:14px"><button class="btn btn-gold" onclick="saveTeacherLessonLog('${jsString(log.id)}','${jsString(String(log.lessonId??''))}','${jsString(log.studentName||'')}')">Save log</button></div>
     </div>`);
+  document.querySelectorAll('#app-modal .tw-grow').forEach(twGrow);   // long saved text shows in full
 }
 // Tap-button choice in the log form → the hidden field the save reads.
 function twPick(id, value, btn){
@@ -24950,12 +25050,13 @@ function sendSlotOffer(entryId){
   // One slot reads as a sentence. Several are listed day-then-time on their
   // own lines — a long comma-separated sentence is hard to scan on a phone,
   // and these are options someone has to compare against their week.
+  // v377 (Mario, 27 Dec): "Hello", and each slot on ONE line (day + time).
+  const hello='Hello'+(firstName?' '+firstName:'')+'! '+String.fromCodePoint(0x1F60A)+'\n';
+  const about='About your inquiry for '+(e.instrument?e.instrument+' ':'')+'lessons, ';
   const msg=one
-    ? 'Hi '+firstName+'! About your inquiry for '+(e.instrument||'')+' slots\n'+
-      'There is an available slot on '+chosen[0].day+' at '+formatTime12h(chosen[0].time)+', is it suitable?'
-    : 'Hi '+firstName+'! About your inquiry for '+(e.instrument||'')+' slots\n'+
-      'There are new available slots:\n'+
-      chosen.map(m=>m.day+'\n'+formatTime12h(m.time)).join('\n')+
+    ? hello+about+'we have a slot available on '+chosen[0].day+' at '+formatTime12h(chosen[0].time)+'. Would it suit you?'
+    : hello+about+'these slots are now available:\n'+
+      chosen.map(m=>'\u2022 '+m.day+' at '+formatTime12h(m.time)).join('\n')+
       '\n\nWould any of them suit you?';
   const win=window.open(whatsAppSendUrl(e.phone||'', msg), '_blank');
   if(!win){ showToast('Your browser blocked the WhatsApp popup — allow popups, then try again.'); return; }
@@ -29803,6 +29904,190 @@ function removePayrollDeduction(id, teacherName){
   openPayrollAdjust(teacherName);
 }
 
+// ── Staff payroll (v376) ───────────────────────────────────────────────────
+// Mario (27 Dec 2026): "a staff card where I could add staff with salary and
+// add a bonus (with or w/o a reason) or deduct, and also mark paid as teachers".
+// A staff member is paid their monthly salary + bonuses − deductions for the
+// payroll month (the month picker). Marking paid records the amount paid, so a
+// later salary change never restates a month already paid.
+function staffList(){ if(!Array.isArray(db.staff)) db.staff=[]; return db.staff; }
+function staffAdjustmentsList(){ if(!Array.isArray(db.staffAdjustments)) db.staffAdjustments=[]; return db.staffAdjustments; }
+function staffPaidMap(){ if(!db.staffPaid || typeof db.staffPaid!=='object' || Array.isArray(db.staffPaid)) db.staffPaid={}; return db.staffPaid; }
+function staffPaidRecord(id, month){ const r=staffPaidMap()[String(id)+'_'+month]; return r && r.paid ? r : null; }
+function staffById(id){ return staffList().find(s=>String(s.id)===String(id)); }
+function staffAdjustmentsFor(id, month){ return staffAdjustmentsList().filter(a=>String(a.staffId)===String(id) && a.month===month); }
+// On the payroll from the month they were added until the month archived —
+// and in any month that has a bonus, a deduction or a payment for them.
+function staffInMonth(s, month){
+  if(!s) return false;
+  if(staffPaidRecord(s.id, month) || staffAdjustmentsFor(s.id, month).length) return true;
+  if(s.startMonth && month<s.startMonth) return false;
+  if((s.status||'active')==='archived' && (!s.archivedMonth || month>s.archivedMonth)) return false;
+  return true;
+}
+function staffPaySummary(s, month){
+  const inRange=!(s.startMonth && month<s.startMonth) && !((s.status||'active')==='archived' && (!s.archivedMonth || month>s.archivedMonth));
+  const salary=inRange ? (Number(s.salary)||0) : 0;
+  const adj=staffAdjustmentsFor(s.id, month);
+  const bonus=adj.filter(a=>a.kind==='bonus').reduce((n,a)=>n+(Number(a.amount)||0),0);
+  const deduction=adj.filter(a=>a.kind!=='bonus').reduce((n,a)=>n+(Number(a.amount)||0),0);
+  const paid=staffPaidRecord(s.id, month);
+  const computed=Math.max(0, salary+bonus-deduction);
+  return {salary, bonus, deduction, adj, computed, paid, due: paid ? (Number(paid.amount)||0) : computed};
+}
+function staffRowPayload(s){ return {id:String(s.id), name:s.name||'', role:s.role||'', salary:Number(s.salary)||0, status:s.status||'active',
+  start_month:s.startMonth||null, archived_month:s.archivedMonth||null, created_at:s.createdAt||new Date().toISOString()}; }
+function staffAdjustmentPayload(a){ return {id:String(a.id), staff_id:String(a.staffId), staff_name:a.staffName||'', month:a.month||'', kind:a.kind==='bonus'?'bonus':'deduction',
+  amount:Number(a.amount)||0, reason:a.reason||'', created_by:a.createdBy||'', created_at:a.createdAt||new Date().toISOString()}; }
+function staffPaidRows(){ return Object.entries(staffPaidMap()).filter(([,v])=>v && v.paid).map(([k,v])=>{ const i=k.lastIndexOf('_');
+  return {id:k, staff_id:k.slice(0,i), month:k.slice(i+1), paid:true, amount:Number(v.amount)||0, paid_at:v.paidAt||null}; }); }
+async function staffCloud(table, op, payload, id){
+  try{
+    if(!window.supabaseClientV1) return;
+    if(typeof window.__noteOwnWrite==='function') window.__noteOwnWrite();
+    const q=window.supabaseClientV1.from(table);
+    const {error}= op==='delete' ? await q.delete().eq('id', String(id)) : await q.upsert(payload, {onConflict:'id'});
+    if(error){ console.warn('Staff sync failed ('+table+'):', error.message); if(typeof noteNotSaved==='function') noteNotSaved(table, error.message); }
+  }catch(err){ console.warn('Staff sync failed ('+table+'):', err.message); }
+}
+function refreshStaffViews(){ renderStaffPayroll(); if(typeof renderOverview==='function'){ try{ renderOverview(); }catch(_){} } }
+function renderStaffPayroll(){
+  const tb=document.getElementById('staff-tbody'); if(!tb) return;
+  const month=currentMonth();
+  const rows=staffList().filter(s=>staffInMonth(s, month)).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
+  let pending=0;
+  tb.innerHTML=rows.length ? rows.map(s=>{
+    const sm=staffPaySummary(s, month), id=jsString(String(s.id));
+    if(!sm.paid) pending+=sm.due;
+    const adjTxt=[sm.bonus?`<span style="color:var(--green-text)">+ ${egp(sm.bonus)}</span>`:'', sm.deduction?`<span style="color:var(--red-text)">− ${egp(sm.deduction)}</span>`:''].filter(Boolean).join(' · ')||'<span style="color:var(--text-muted)">—</span>';
+    return `<tr>
+      <td><strong>${escapeHtml(s.name)}</strong>${(s.status||'active')==='archived'?' <span class="badge badge-gray" style="font-size:10px">archived</span>':''}</td>
+      <td>${escapeHtml(s.role||'—')}</td>
+      <td>${egp(Number(s.salary)||0)}</td>
+      <td>${adjTxt}</td>
+      <td><b>${egp(sm.due)}</b>${sm.paid && sm.paid.amount!==sm.computed?`<div style="font-size:11px;color:var(--text-muted)">paid amount</div>`:''}</td>
+      <td><span class="badge ${sm.paid?'badge-green':'badge-amber'}">${sm.paid?'Paid':'Pending'}</span></td>
+      <td><button class="btn btn-sm" onclick="toggleStaffPaid('${id}')">${sm.paid?'Undo':'Mark paid'}</button> <button class="btn btn-sm" onclick="openStaffAdjust('${id}')">± Bonus / deduct</button> <button class="btn btn-sm" onclick="openEditStaff('${id}')">Edit</button>
+        ${(s.status||'active')==='archived'?`<button class="btn btn-sm" onclick="unarchiveStaff('${id}')">Unarchive</button>`:`<button class="btn btn-sm" onclick="archiveStaff('${id}')">🗄 Archive</button>`}</td>
+    </tr>`; }).join('')
+    : `<tr><td colspan="7" style="color:var(--text-muted)">No staff on this month's payroll yet — tap “+ Add staff”.</td></tr>`;
+  const tot=document.getElementById('staff-total'); if(tot) tot.textContent=egp(pending);
+  const arch=staffList().filter(s=>(s.status||'active')==='archived' && !staffInMonth(s, month));
+  const ah=document.getElementById('staff-archived');
+  if(ah) ah.innerHTML=arch.length ? `<details><summary style="cursor:pointer;color:var(--text-muted);font-size:13px">Archived staff (${arch.length})</summary>${arch.map(s=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--border)"><span>${escapeHtml(s.name)}${s.role?' · '+escapeHtml(s.role):''} <span style="color:var(--text-muted);font-size:12px">until ${escapeHtml(s.archivedMonth?formatMonthName(s.archivedMonth):'—')}</span></span><span><button class="btn btn-sm" onclick="unarchiveStaff('${jsString(String(s.id))}')">Unarchive</button> <button class="btn btn-sm btn-danger" onclick="deleteStaff('${jsString(String(s.id))}')">Delete</button></span></div>`).join('')}</details>` : '';
+}
+function staffFormHtml(s){
+  s=s||{};
+  return `<div class="form-grid">
+    <div class="form-field"><label for="sf-name">Name</label><input id="sf-name" value="${escapeAttr(s.name||'')}" placeholder="e.g. Hoda"></div>
+    <div class="form-field"><label for="sf-role">Role</label><input id="sf-role" list="sf-role-list" value="${escapeAttr(s.role||'')}" placeholder="e.g. Reception"><datalist id="sf-role-list">${['Reception','Admin','Cleaning','Social media','Security'].map(x=>`<option value="${x}"></option>`).join('')}</datalist></div>
+    <div class="form-field"><label for="sf-salary">Monthly salary (EGP)</label><input id="sf-salary" type="number" min="0" value="${s.salary!=null?escapeAttr(s.salary):''}" placeholder="0"></div>
+  </div>`;
+}
+function readStaffForm(){
+  const name=(document.getElementById('sf-name')?.value||'').trim().replace(/\s+/g,' ');
+  const role=(document.getElementById('sf-role')?.value||'').trim();
+  const salary=Number(document.getElementById('sf-salary')?.value||0);
+  if(!name){ showToast('Write the staff member\'s name.'); return null; }
+  if(!(salary>0)){ showToast('Enter the monthly salary.'); return null; }
+  return {name, role, salary};
+}
+function openAddStaff(){
+  openModal('Add staff', staffFormHtml()+`<small style="display:block;margin-top:8px;color:var(--text-muted)">They join the payroll from ${escapeHtml(formatMonthName(currentMonth()))}.</small>
+    <div style="text-align:right;margin-top:12px"><button class="btn btn-gold" onclick="saveNewStaff()">+ Add staff</button></div>`);
+}
+function saveNewStaff(){
+  const f=readStaffForm(); if(!f) return;
+  if(staffList().some(s=>(s.status||'active')!=='archived' && s.name.toLowerCase()===f.name.toLowerCase())){ showToast(f.name+' is already on the staff list.'); return; }
+  const s=Object.assign({id:'sf_'+uniqueIdPart(), status:'active', startMonth:currentMonth(), archivedMonth:'', createdAt:new Date().toISOString()}, f);
+  staffList().push(s); staffCloud('staff','upsert', staffRowPayload(s));
+  closeModal(); save(); refreshStaffViews(); showToast(f.name+' added to staff ✓');
+}
+function openEditStaff(id){
+  const s=staffById(id); if(!s) return;
+  openModal('Edit staff — '+escapeHtml(s.name), staffFormHtml(s)+`<small style="display:block;margin-top:8px;color:var(--text-muted)">A new salary applies to every month not yet marked paid. Months already paid keep what was paid.</small>
+    <div style="text-align:right;margin-top:12px"><button class="btn btn-gold" onclick="saveEditStaff('${jsString(String(s.id))}')">Save</button></div>`);
+}
+function saveEditStaff(id){
+  const s=staffById(id); if(!s) return; const f=readStaffForm(); if(!f) return;
+  const oldName=s.name; Object.assign(s, f);
+  if(oldName!==s.name) staffAdjustmentsList().filter(a=>String(a.staffId)===String(s.id)).forEach(a=>{ a.staffName=s.name; staffCloud('staff_adjustments','upsert', staffAdjustmentPayload(a)); });
+  staffCloud('staff','upsert', staffRowPayload(s));
+  closeModal(); save(); refreshStaffViews(); showToast(s.name+' updated ✓');
+}
+function openStaffAdjust(id){
+  const s=staffById(id); if(!s) return;
+  const month=currentMonth(), sm=staffPaySummary(s, month), sid=jsString(String(s.id));
+  const list=sm.adj.map(a=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--border)">
+      <span><b style="color:${a.kind==='bonus'?'var(--green-text)':'var(--red-text)'}">${a.kind==='bonus'?'+':'−'} ${egp(Number(a.amount)||0)}</b>${a.reason?' · '+escapeHtml(a.reason):''}</span>
+      <button class="btn btn-sm" title="Remove" onclick="removeStaffAdjustment('${jsString(String(a.id))}')">✕</button></div>`).join('');
+  openModal('Bonus / deduct — '+escapeHtml(s.name)+' · '+escapeHtml(formatMonthName(month)), `
+    <div style="font-size:13px;line-height:1.7;margin-bottom:10px">Salary: <b>${egp(sm.salary)}</b>${sm.bonus?` · Bonus: <b style="color:var(--green-text)">+ ${egp(sm.bonus)}</b>`:''}${sm.deduction?` · Deductions: <b style="color:var(--red-text)">− ${egp(sm.deduction)}</b>`:''} · To pay: <b style="color:var(--gold)">${egp(sm.computed)}</b>
+      ${sm.paid?`<div style="color:var(--amber-text)">Already marked paid (${egp(Number(sm.paid.amount)||0)}) — tap Undo first to change the amount paid.</div>`:''}</div>
+    ${list?`<div style="margin-bottom:12px">${list}</div>`:''}
+    <div class="form-grid">
+      <div class="form-field"><label for="sa-kind">Type</label><select id="sa-kind"><option value="bonus">+ Bonus</option><option value="deduction">− Deduction</option></select></div>
+      <div class="form-field"><label for="sa-amount">Amount (EGP)</label><input id="sa-amount" type="number" min="1" placeholder="e.g. 500"></div>
+      <div class="form-field" style="grid-column:1/-1"><label for="sa-reason">Reason (optional)</label><input id="sa-reason" placeholder="e.g. Eid bonus · stayed late for the concert"></div>
+    </div>
+    <div style="text-align:right;margin-top:10px"><button class="btn btn-gold" onclick="addStaffAdjustment('${sid}')">Add</button></div>`);
+}
+function addStaffAdjustment(id){
+  const s=staffById(id); if(!s) return;
+  const kind=document.getElementById('sa-kind')?.value==='deduction' ? 'deduction' : 'bonus';
+  const amount=Number(document.getElementById('sa-amount')?.value||0);
+  const reason=String(document.getElementById('sa-reason')?.value||'').trim();
+  if(!(amount>0)){ showToast('Enter the amount.'); return; }
+  const a={id:'sa_'+uniqueIdPart(), staffId:String(s.id), staffName:s.name, month:currentMonth(), kind, amount, reason,
+    createdBy:(typeof eventEditorName==='function'?eventEditorName():''), createdAt:new Date().toISOString()};
+  staffAdjustmentsList().push(a); staffCloud('staff_adjustments','upsert', staffAdjustmentPayload(a));
+  save(); refreshStaffViews(); openStaffAdjust(id);
+  showToast((kind==='bonus'?'Bonus of ':'Deducted ')+egp(amount)+(kind==='bonus'?' added for ':' from ')+s.name+'.');
+}
+function removeStaffAdjustment(adjId){
+  const a=staffAdjustmentsList().find(x=>String(x.id)===String(adjId)); if(!a) return;
+  if(!confirm('Remove the '+(a.kind==='bonus'?'bonus':'deduction')+' of '+egp(Number(a.amount)||0)+(a.reason?' ('+a.reason+')':'')+'?')) return;
+  if(typeof logRecordDeletion==='function') logRecordDeletion('staffAdjustment', a, 'Removed in Payroll');
+  db.staffAdjustments=staffAdjustmentsList().filter(x=>String(x.id)!==String(adjId));
+  staffCloud('staff_adjustments','delete', null, adjId);
+  save(); refreshStaffViews(); openStaffAdjust(a.staffId);
+}
+function toggleStaffPaid(id){
+  const s=staffById(id); if(!s) return;
+  const month=currentMonth(), key=String(s.id)+'_'+month, m=staffPaidMap();
+  if(m[key] && m[key].paid){
+    delete m[key];
+    staffCloud('staff_paid','delete', null, key);
+    showToast(s.name+' set back to pending.');
+  } else {
+    const sm=staffPaySummary(s, month);
+    m[key]={paid:true, amount:sm.computed, paidAt:new Date().toISOString()};
+    staffCloud('staff_paid','upsert', {id:key, staff_id:String(s.id), month, paid:true, amount:sm.computed, paid_at:m[key].paidAt});
+    showToast(s.name+' marked paid · '+egp(sm.computed)+' ✓');
+  }
+  save(); refreshStaffViews();
+}
+function archiveStaff(id){
+  const s=staffById(id); if(!s) return;
+  if(!confirm('Archive '+s.name+'?\n\nThey stay on the payroll for '+formatMonthName(currentMonth())+' (so this month can still be paid) and leave it from next month. Past months stay as they are.')) return;
+  s.status='archived'; s.archivedMonth=currentMonth();
+  staffCloud('staff','upsert', staffRowPayload(s)); save(); refreshStaffViews(); showToast(s.name+' archived.');
+}
+function unarchiveStaff(id){
+  const s=staffById(id); if(!s) return;
+  s.status='active'; s.archivedMonth='';
+  staffCloud('staff','upsert', staffRowPayload(s)); save(); refreshStaffViews(); showToast(s.name+' is active again.');
+}
+function deleteStaff(id){
+  const s=staffById(id); if(!s) return;
+  if((s.status||'active')!=='archived'){ showToast('Archive them first.'); return; }
+  if(!confirm('Delete '+s.name+' for good?\n\nTheir paid months stay in the Deletion Log snapshot; the payroll history for them is removed.')) return;
+  if(typeof logRecordDeletion==='function') logRecordDeletion('staffMember', s, 'Deleted in Payroll');
+  db.staff=staffList().filter(x=>String(x.id)!==String(id));
+  staffCloud('staff','delete', null, id);
+  save(); refreshStaffViews(); showToast(s.name+' deleted.');
+}
+
 // ── Teachers: archive instead of delete (v361) ───────────────────────────
 function archiveTeacherProfile(idx){
   const p=(db.teacherProfiles||[])[idx]; if(!p) return;
@@ -31346,6 +31631,7 @@ function admDecorateLogger(){
 const ADM_CARDS={
   'students-tbody':{title:'Name',side:['Status','Actions'],hide:['History'],grid2:1,av:1},
   'teachers-tbody':{title:'Teacher',side:['Amount Due','Status'],hide:['Actions'],labels:1,grid2:1,av:1},
+  'staff-tbody':{title:'Staff',side:['Amount Due','Status'],hide:['Actions'],labels:1,grid2:1,av:1},
   'profiles-body':{title:'Name',side:['Actions'],grid2:1,av:1},
   'lesson-logger':{title:'Student',side:['Date','Log'],hide:['Status'],av:1},
   'lesson-ledger':{title:'Student',side:['Status','Actions']},
@@ -31698,7 +31984,7 @@ if(typeof document!=='undefined'){
     const id=(b.getAttribute('onclick').match(/toggleStudentMoreMenu\(event,\s*([^)]+)\)/)||[])[1]; if(id) openStudentActions(id.trim().replace(/^'|'$/g,''));
   });
   document.addEventListener('click', e=>{
-    const tr=e.target.closest && e.target.closest('#teachers-tbody tr'); if(!tr || e.target.closest('button,a,input,select')) return;
+    const tr=e.target.closest && e.target.closest('#teachers-tbody tr,#staff-tbody tr'); if(!tr || e.target.closest('button,a,input,select')) return;
     if(tr.querySelector('td[colspan]')) return; admRowPanel(tr);
   });
   document.addEventListener('keydown', e=>{ if(e.key==='Escape' && document.querySelector('.card.adm-sheet.open')){ const m=document.getElementById('app-modal'); if(!(m && m.style.display==='flex')) admCloseSheet(); } });
