@@ -893,7 +893,7 @@ table.adm-list.adm-av:has(#lesson-logger)>tbody>tr{padding-left:12px}
       <div class="logo-text">Cymatics</div>
       <div class="logo-sub">Music Academy</div>
     </div>
-    <span id="build-version" title="Build version — check this against what your developer tells you when reporting an issue, to confirm you're on the file they mean" style="font-size:10px;color:var(--text-muted);opacity:0.5;margin-left:8px;align-self:flex-end;padding-bottom:2px">v2026.07.13-379</span>
+    <span id="build-version" title="Build version — check this against what your developer tells you when reporting an issue, to confirm you're on the file they mean" style="font-size:10px;color:var(--text-muted);opacity:0.5;margin-left:8px;align-self:flex-end;padding-bottom:2px">v2026.07.13-380</span>
   </div>
   <div style="display:flex;align-items:center;gap:0">
     <div id="sync-health-badge" onclick="syncHealthClick()" title="Click to sync now" style="cursor:pointer;border-radius:6px;padding:6px 12px;font-size:13px;font-weight:600;margin-right:12px;display:inline-flex;align-items:center;gap:6px;background:var(--surface2,#242220);border:1px solid var(--border)">
@@ -1851,6 +1851,11 @@ table.adm-list.adm-av:has(#lesson-logger)>tbody>tr{padding-left:12px}
     <button class="btn" onclick="previewPurgeOldLogs()">🔍 Preview (changes nothing)</button>
     <small style="display:block;margin-top:8px;color:var(--text-muted)">Removes the <b>empty</b> lesson logs of the teachers you tick — logs with nothing written in them (no topic, notes, goal, homework or rating) — dated before the day you pick, from this device and from the cloud. <b>Every log a teacher wrote is kept</b>, lessons are not touched, and teachers can still log those dates. (Logs before 18 Sep 2026 were cleared for everyone.)</small>
     <div id="purgelogs-results" style="margin-top:14px"></div>
+    <div style="margin-top:14px;padding-top:12px;border-top:1px dashed var(--border)">
+      <div style="font-size:13px;font-weight:600;margin-bottom:4px">Stop asking for logs before this date</div>
+      <small style="display:block;color:var(--text-muted);margin-bottom:8px">Uses the same date and teachers. Lessons before the date stop showing as <b>“to log”</b> in the teacher view, in Log coverage and in logged-only pay. Nothing is deleted — written logs stay.</small>
+      <button class="btn" onclick="applyLoggingClosure()">Close logging before this date</button>
+    </div>
     <div id="purge-rules" style="margin-top:12px"></div>
 
     <div style="border-top:1px solid var(--border);margin:20px 0 16px;"></div>
@@ -3385,14 +3390,24 @@ const LOG_PURGE_BEFORE='2026-09-18';
 // those dates for those teachers. The 18 Sep rule above still applies to
 // everyone.
 function logPurgeRules(){ return Array.isArray(db.logPurgeRules) ? db.logPurgeRules : []; }
-function logCutoffFor(teacherName){
+// v379: two kinds of rule. A "clear" rule (old tool) deleted the logs and
+// still hides/drops any copy. A "close" rule ({keepLogs:true}, Mario 28 Dec)
+// only stops asking for logs before its date — lessons before it are no
+// longer "to log", and written logs stay exactly as they are.
+function logCutoffFrom(teacherName, includeClose){
   let c=LOG_PURGE_BEFORE;
   const t=String(teacherName||'').trim().toLowerCase();
   if(t) logPurgeRules().forEach(r=>{
-    if(r && /^\d{4}-\d{2}-\d{2}$/.test(String(r.before||'')) && (r.teachers||[]).map(x=>String(x).trim().toLowerCase()).includes(t) && r.before>c) c=r.before;
+    if(!r || (r.keepLogs && !includeClose)) return;
+    if(/^\d{4}-\d{2}-\d{2}$/.test(String(r.before||'')) && (r.teachers||[]).map(x=>String(x).trim().toLowerCase()).includes(t) && r.before>c) c=r.before;
   });
   return c;
 }
+// Logging is open from this date (both kinds of rule) — what the teacher
+// view, coverage, payroll and the log editor use.
+function logCutoffFor(teacherName){ return logCutoffFrom(teacherName, true); }
+// Logs before this date are hidden and dropped (clear rules only).
+function logPurgeCutoffFor(teacherName){ return logCutoffFrom(teacherName, false); }
 function logTeacherOf(log){
   if(!log) return '';
   if(log.teacherName) return log.teacherName;
@@ -3459,7 +3474,7 @@ function logEffectiveDate(log){
 // would be guessing.
 function logIsBeforeCutoff(log){
   const d=logEffectiveDate(log);
-  return !!d && d<logCutoffFor(logTeacherOf(log));
+  return !!d && d<logPurgeCutoffFor(logTeacherOf(log));
 }
 
 // Drops logs dated before the cut-off from THIS device — the logs
@@ -3479,7 +3494,7 @@ function purgeOldLessonLogsLocally(){
       try{
         const body=JSON.parse(item.body||'null');
         const rows=Array.isArray(body)?body:[body];
-        const old=rows.some(r=>r && r.lesson_date && String(r.lesson_date)<logCutoffFor(r.teacher_id));
+        const old=rows.some(r=>r && r.lesson_date && String(r.lesson_date)<logPurgeCutoffFor(r.teacher_id));
         if(old){ dequeued++; return false; }
       }catch(_){}
       return true;
@@ -3595,32 +3610,49 @@ async function applyPurgeOldLogs(){
   previewPurgeOldLogs();
 }
 
-// Rules saved by the old "Clear Lesson Logs" (before v379). Each one still
-// hides and blocks that teacher's logs before its date on every device.
+async function syncLogPurgeRulesToSupabase(){
+  if(!window.supabaseClientV1) return '';
+  try{
+    const {error}=await window.supabaseClientV1.from('app_meta').upsert([
+      {key:'log_purge_rules', value:'', value_string:JSON.stringify(db.logPurgeRules), updated_at:new Date().toISOString()}], {onConflict:'key'});
+    return error ? error.message : '';
+  }catch(e){ return e.message; }
+}
+async function applyLoggingClosure(){
+  const sel=purgeSelection();
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(sel.before) || !sel.teachers.length){ showToast('Pick a date and at least one teacher.'); return; }
+  if(!confirm('Stop asking '+sel.teachers.join(', ')+' for logs before '+formatDateDMY(sel.before)+'?\n\n'+
+              'Those lessons stop showing as "to log" and count as logged for pay. Nothing is deleted. You can remove the rule later.')) return;
+  db.logPurgeRules=logPurgeRules().concat([{before:sel.before, teachers:sel.teachers, keepLogs:true, at:new Date().toISOString()}]);
+  save();
+  const err=await syncLogPurgeRulesToSupabase();
+  ['renderTeacherWorkspace','renderReports','renderTeachers']
+    .forEach(fn=>{ if(typeof window[fn]==='function'){ try{ window[fn](); }catch(_){} } });
+  renderPurgeRulesList();
+  showToast(err ? '⚠ Saved on this device only — the cloud refused: '+err : 'Logging closed before '+formatDateDMY(sel.before)+' for '+sel.teachers.join(', ')+' ✓');
+}
+
+// Saved rules: old "clear" rules (logs deleted; copies still hidden) and
+// "close" rules (logs kept). Each is shared via app_meta to every device.
 function renderPurgeRulesList(){
   const host=document.getElementById('purge-rules'); if(!host) return;
   const rules=logPurgeRules();
   host.innerHTML=rules.length ? `<div style="font-size:13px;font-weight:600;margin-bottom:4px">Saved clear rules</div>
-    <div style="font-size:12px;color:var(--text-muted);margin-bottom:6px">From earlier clears. Each hides those teachers' logs before its date and stops them logging those dates.</div>`
+    <div style="font-size:12px;color:var(--text-muted);margin-bottom:6px">Each stops those teachers logging before its date. “Logs cleared” rules also deleted the logs written before it.</div>`
     + rules.map((r,i)=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--border);font-size:13px">
-        <span>Before <b>${escapeHtml(formatDateDMY(r.before||''))}</b> · ${escapeHtml((r.teachers||[]).join(', '))}${r.at?' <span style="color:var(--text-muted)">· set '+escapeHtml(formatDateDMY(String(r.at).slice(0,10)))+'</span>':''}</span>
+        <span>${r.keepLogs?'<span class="badge badge-gray" style="font-size:10px">Logging closed</span>':'<span class="badge badge-red" style="font-size:10px">Logs cleared</span>'} Before <b>${escapeHtml(formatDateDMY(r.before||''))}</b> · ${escapeHtml((r.teachers||[]).join(', '))}${r.at?' <span style="color:var(--text-muted)">· set '+escapeHtml(formatDateDMY(String(r.at).slice(0,10)))+'</span>':''}</span>
         <button class="btn btn-sm" onclick="removeLogPurgeRule(${i})">Remove rule</button></div>`).join('') : '';
 }
 async function removeLogPurgeRule(i){
   const rules=logPurgeRules(); const r=rules[i]; if(!r) return;
   if(!confirm('Remove the rule "before '+formatDateDMY(r.before)+'" for '+(r.teachers||[]).join(', ')+'?\n\n'+
-              'Those teachers can log those dates again. Logs that rule already cleared stay gone.')) return;
+              'Those teachers can log those dates again'+(r.keepLogs?'.':'. Logs that rule already cleared stay gone.'))) return;
   db.logPurgeRules=rules.filter((_,k)=>k!==i);
   save();
-  let msg='Rule removed.';
-  try{
-    if(window.supabaseClientV1){
-      const {error}=await window.supabaseClientV1.from('app_meta').upsert([
-        {key:'log_purge_rules', value:'', value_string:JSON.stringify(db.logPurgeRules), updated_at:new Date().toISOString()}], {onConflict:'key'});
-      if(error) msg='⚠ Rule removed here only — the cloud refused: '+error.message;
-    }
-  }catch(e){ msg='⚠ Rule removed here only — '+e.message; }
-  renderPurgeRulesList(); showToast(msg);
+  const err=await syncLogPurgeRulesToSupabase();
+  ['renderTeacherWorkspace','renderReports','renderTeachers']
+    .forEach(fn=>{ if(typeof window[fn]==='function'){ try{ window[fn](); }catch(_){} } });
+  renderPurgeRulesList(); showToast(err ? '⚠ Rule removed here only — the cloud refused: '+err : 'Rule removed.');
 }
 
 function normalizeLessonLog(log,lesson){
@@ -17135,7 +17167,7 @@ try{
      try{
        const body=JSON.parse(it.body||'null');
        const rows=Array.isArray(body)?body:[body];
-       return rows.some(r=>r && r.lesson_date && String(r.lesson_date)<logCutoffFor(r.teacher_id));
+       return rows.some(r=>r && r.lesson_date && String(r.lesson_date)<logPurgeCutoffFor(r.teacher_id));
      }catch(_){ return false; }
    };
    const dropped=items.filter(beforeCut);
@@ -29871,7 +29903,11 @@ function teacherPaySummary(profile, month){
   const eligible=(db.lessons||[]).filter(l=>isLessonInPayrollPeriod(l, month) &&
     (l.teacher||'').toLowerCase()===name.toLowerCase() && isPayrollEligibleLesson(l));
   const logIdx=(typeof buildLessonLogIndex==='function') ? buildLessonLogIndex() : new Map();
-  const isLogged=l=>{ const lg=(typeof logForLesson==='function') ? logForLesson(logIdx, l) : null;
+  const isLogged=l=>{
+    // Before logging opened for this teacher (a close/clear rule) a lesson
+    // can't be logged, so it isn't held against their pay (v379).
+    if(typeof logCutoffFor==='function' && String(l.date||'')<logCutoffFor(l.teacher)) return true;
+    const lg=(typeof logForLesson==='function') ? logForLesson(logIdx, l) : null;
     return !!lg && (typeof lessonLogHasWriting!=='function' || lessonLogHasWriting(lg)); };
   const attended=eligible.filter(l=>l.status==='attended');
   const logged=attended.filter(isLogged);
