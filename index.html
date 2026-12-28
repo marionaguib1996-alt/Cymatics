@@ -893,7 +893,7 @@ table.adm-list.adm-av:has(#lesson-logger)>tbody>tr{padding-left:12px}
       <div class="logo-text">Cymatics</div>
       <div class="logo-sub">Music Academy</div>
     </div>
-    <span id="build-version" title="Build version — check this against what your developer tells you when reporting an issue, to confirm you're on the file they mean" style="font-size:10px;color:var(--text-muted);opacity:0.5;margin-left:8px;align-self:flex-end;padding-bottom:2px">v2026.07.13-381</span>
+    <span id="build-version" title="Build version — check this against what your developer tells you when reporting an issue, to confirm you're on the file they mean" style="font-size:10px;color:var(--text-muted);opacity:0.5;margin-left:8px;align-self:flex-end;padding-bottom:2px">v2026.07.13-382</span>
   </div>
   <div style="display:flex;align-items:center;gap:0">
     <div id="sync-health-badge" onclick="syncHealthClick()" title="Click to sync now" style="cursor:pointer;border-radius:6px;padding:6px 12px;font-size:13px;font-weight:600;margin-right:12px;display:inline-flex;align-items:center;gap:6px;background:var(--surface2,#242220);border:1px solid var(--border)">
@@ -31152,13 +31152,25 @@ function tvOpenStudent(id){
   const recent=(db.lessonLogs||[]).filter(g=>String(g.studentName||'').trim().toLowerCase()===n && (typeof lessonLogHasWriting!=='function'||lessonLogHasWriting(g)))
     .sort((a,b)=>String(b.lessonDate||'').localeCompare(String(a.lessonDate||''))).slice(0,5);
   const last=recent[0], lvl=normalizeLevel(s.level);
+  // v382 (Mario, 28 Dec): "Recent lessons" lists the student's last attended
+  // lessons with this teacher, logged or not — not only the logged ones.
+  const idx=buildLessonLogIndex();
+  const recentLessons=(db.lessons||[]).filter(l=>tvMine(l) && String(l.status||'')==='attended' && (l.status_record||'active')!=='archived'
+      && (typeof lessonBelongsToStudent==='function' ? lessonBelongsToStudent(l, s) : String(l.studentId)===String(s.id))
+      && String(l.date||'')>=((typeof logPurgeCutoffFor==='function')?logPurgeCutoffFor(l.teacher):''))
+    .sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))).slice(0,6);
+  const recentRow=l=>{
+    const g=tvLogOf(l, idx), done=tvLogged(l, idx), lid=jsString(String(l.id));
+    if(done) return `<div class="tv-row flat"><div class="tv-who"><b>${tvEsc(g.topicCovered||'(no topic)')}</b><span>${tvEsc(tvDayLabel(lessonDateKey(l.date)))}${g.performanceRating?' · '+TV_RATES[g.performanceRating-1]:''}${hwWord[g.homeworkStatus]?' · '+hwWord[g.homeworkStatus]:''}</span></div><button type="button" class="tv-act" onclick="openTeacherLessonLogForLesson('${lid}')">Edit</button></div>`;
+    return `<div class="tv-row flat"><div class="tv-who"><b style="color:var(--text-muted);font-weight:500">Not logged yet</b><span>${tvEsc(tvDayLabel(lessonDateKey(l.date)))}</span></div>${tvClosed(l)?'<span class="tv-tag" title="Logging is closed for this date">Not logged</span>':`<button type="button" class="tv-act gold" onclick="openTeacherLessonLogForLesson('${lid}')">Log</button>`}</div>`;
+  };
   const hwWord={'Completed':'homework done','Partly done':'homework partly done','Not done':'homework not done'};
   openModal(s.name, `<p class="tv-sub">${tvEsc(s.instrument||'')}${lvl?' · '+tvEsc(lvl):''}</p>
     <label class="tv-l">Level <span>— you set this after teaching them</span></label>
     <div class="tv-seg" id="tv-level">${TEACHER_LEVELS.map(v=>`<button type="button" class="${lvl===v?'on':''}" onclick="teacherSetStudentLevel('${jsString(String(s.id))}','${v}')">${v}</button>`).join('')}</div>
     <dl class="tv-kv"><dt>Lesson</dt><dd>${s.lesson_day?tvEsc(s.lesson_day)+'s at '+tvEsc(t)+' '+ap:'—'}</dd><dt>Next</dt><dd>${next?tvEsc(tvDayLabel(lessonDateKey(next.date))):'—'}</dd>
       <dt>Homework</dt><dd>${last&&last.homework?tvEsc(last.homework):'—'}</dd><dt>Homework done</dt><dd>${tvEsc(tvHomeworkRecord(s.name))}</dd></dl>
-    <label class="tv-l">Recent lessons</label>${recent.map(g=>`<div class="tv-row flat"><div class="tv-who"><b>${tvEsc(g.topicCovered||'(no topic)')}</b><span>${tvEsc(tvDayLabel(g.lessonDate))}${g.performanceRating?' · '+TV_RATES[g.performanceRating-1]:''}${hwWord[g.homeworkStatus]?' · '+hwWord[g.homeworkStatus]:''}</span></div><button type="button" class="tv-act" onclick="openTeacherLessonLogEditor('${jsString(String(g.id))}')">Edit</button></div>`).join('')||'<div class="tv-empty">No logs yet.</div>'}`);
+    <label class="tv-l">Recent lessons</label>${recentLessons.map(recentRow).join('')||'<div class="tv-empty">No lessons yet.</div>'}`);
 }
 // The teacher sets the level (the admin's is a first guess). Teachers can't
 // write the students table, so it goes through a checked cloud function
