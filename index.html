@@ -893,7 +893,7 @@ table.adm-list.adm-av:has(#lesson-logger)>tbody>tr{padding-left:12px}
       <div class="logo-text">Cymatics</div>
       <div class="logo-sub">Music Academy</div>
     </div>
-    <span id="build-version" title="Build version — check this against what your developer tells you when reporting an issue, to confirm you're on the file they mean" style="font-size:10px;color:var(--text-muted);opacity:0.5;margin-left:8px;align-self:flex-end;padding-bottom:2px">v2026.07.13-382</span>
+    <span id="build-version" title="Build version — check this against what your developer tells you when reporting an issue, to confirm you're on the file they mean" style="font-size:10px;color:var(--text-muted);opacity:0.5;margin-left:8px;align-self:flex-end;padding-bottom:2px">v2026.07.13-383</span>
   </div>
   <div style="display:flex;align-items:center;gap:0">
     <div id="sync-health-badge" onclick="syncHealthClick()" title="Click to sync now" style="cursor:pointer;border-radius:6px;padding:6px 12px;font-size:13px;font-weight:600;margin-right:12px;display:inline-flex;align-items:center;gap:6px;background:var(--surface2,#242220);border:1px solid var(--border)">
@@ -1379,6 +1379,7 @@ table.adm-list.adm-av:has(#lesson-logger)>tbody>tr{padding-left:12px}
     <button class="btn btn-gold" onclick="downloadTeacherSchedulePhoto()">📷 Download schedule photo</button>
     <button class="btn" onclick="downloadAllTeacherSchedulePhotos()">📷 All teachers</button>
     <button class="btn btn-danger" onclick="openTeacherAbsenceModal()">🚫 Mark teacher absent</button>
+    <button class="btn" onclick="document.getElementById('closed-days-card').scrollIntoView({behavior:'smooth'})">🎉 Closed days</button>
     <span class="adm-goto">Go to <span style="display:inline-flex;gap:4px"><input id="cal-goto" type="text" placeholder="dd/mm/yyyy" maxlength="10" oninput="maskDateInput(this)" onchange="calGoToDate()" aria-label="Go to date"><button type="button" class="btn btn-sm" onclick="openDatePicker('cal-goto')" title="Pick a date">📅</button></span></span>
     <small id="cal-room-status" style="color:var(--text-muted)"></small>
   </div>
@@ -1386,6 +1387,15 @@ table.adm-list.adm-av:has(#lesson-logger)>tbody>tr{padding-left:12px}
 </div>
 <div class="card" style="overflow-x:auto">
   <div id="calendar-grid"></div>
+</div>
+
+<div class="card" id="closed-days-card">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+    <div class="card-title" style="margin:0">Academy closed days</div>
+    <button class="btn btn-gold btn-sm" onclick="openAddClosure()">+ Add closed day</button>
+  </div>
+  <div class="teacher-row-meta" style="margin:6px 0 12px">Holidays and days off. On a closed day nothing can be booked, renewals skip it (one session less, billed for what's left), reminders say so, and payslips show it. Send students and teachers a notice from each day below.</div>
+  <div id="closed-days-list"></div>
 </div>
 
 <div class="card">
@@ -8727,8 +8737,16 @@ function buildDeductionNotes(student, deductions, opts){
   const todayKey=new Date().toISOString().slice(0,10);
   const forWho=o.forName ? ' for '+o.forName : '';
   const sessions=n=>n+' session'+(n===1?'':'s');
-  const list=deductions||[];
+  const all=deductions||[];
   const notes=[];
+  // v383: a booked lesson that fell on an academy closed day is credited
+  // like a teacher absence, but the note says why.
+  const closedOnes=all.filter(l=>l.academyClosed);
+  if(closedOnes.length){
+    notes.push('Kindly note that a payment of '+sessions(closedOnes.length)+' is deducted'+forWho+' as the academy '
+      +(closedOnes.every(l=>(l.date||'')<todayKey)?'was':'is')+' closed on '+joinDatesByMonth(closedOnes.map(l=>l.date))+' '+eSmile);
+  }
+  const list=all.filter(l=>!l.academyClosed);
   const past=list.filter(l=>(l.date||'')<todayKey);
   if(past.length){
     notes.push('Kindly note that a payment of '+sessions(past.length)+' is deducted'+forWho+' as the session'+(past.length===1?'':'s')
@@ -9329,6 +9347,10 @@ function computeRenewalCourseDetails(student, opts){
   }
   const lessonCount=dayNumbers.length;
   const dateList=dayNumbers.map(ordinalDay).join(', ');
+  // v383: days the whole academy is closed are told apart from the teacher
+  // being away — they get their own note (and the closure's own line).
+  const closedDays=excludedDays.filter(day=>typeof academyClosureOn==='function' && academyClosureOn(month+'-'+String(day).padStart(2,'0')));
+  excludedDays.splice(0, excludedDays.length, ...excludedDays.filter(d=>!closedDays.includes(d)));
 
   const deductions=(typeof teacherAbsenceDeductions==='function') ? teacherAbsenceDeductions(student) : [];
   const billableCount=Math.max(0, lessonCount-deductions.length);
@@ -9363,6 +9385,9 @@ function computeRenewalCourseDetails(student, opts){
       : '\n\nKindly note that there are no '+course+'sessions'+forWho+' on '+excludedDateList+' as '+teacherTitle+' '+teacherFirstName+' won\'t be available to give the sessions at the time '+eSmile;
   }
 
+  if(closedDays.length && typeof academyClosureRenewalNote==='function'){
+    absenceNote+='\n\n'+academyClosureRenewalNote(closedDays.map(d=>month+'-'+String(d).padStart(2,'0')), o);
+  }
   const deductionNotes=(typeof buildDeductionNotes==='function') ? buildDeductionNotes(student, deductions, {forName:o.forName}) : [];
   const deductionNoteBlock=deductionNotes.map(n=>'\n\n'+n).join('');
 
@@ -12049,6 +12074,7 @@ const DELETABLE_RECORD_TYPES={
   instrument:       {collection:'instruments',      label:'Instrument',       describe:r=>(r.name||'?')+' · '+(Number(r.quantity)||1)+' available'},
   eventAct:         {nested:'acts',                 label:'Event act',        describe:r=>((r.item||{}).number||'?')+' '+(((r.item||{}).songs||[])[0]||'')+' — '+(r.eventName||'event')},
   exception:        {collection:'exceptions',       label:'Exception',        describe:r=>(r.studentName||'?')+' — '+(r.date||'?')},
+  academyClosure:   {collection:'academyClosures',  label:'Academy closed day', describe:r=>(r.date||'?')+(r.name?' — '+r.name:'')},
   staffMember:      {collection:'staff',            label:'Staff member',     describe:r=>(r.name||'?')+(r.role?' — '+r.role:'')+' · '+(Number(r.salary)||0)+' EGP'},
   staffAdjustment:  {collection:'staffAdjustments', label:'Staff bonus / deduction', describe:r=>(r.staffName||'?')+' — '+(r.month||'')+' · '+(r.kind==='bonus'?'+ ':'− ')+(Number(r.amount)||0)+(r.reason?' · '+r.reason:'')}
 };
@@ -16936,12 +16962,13 @@ async function _autoLoadFromCloudImpl(){
      (lessons?.length||0)+' lessons · '+
      (payments?.length||0)+' payments';
    try{
-     const {data:meta}=await client.from('app_meta').select('key,value_string').in('key',['policy_message','policy_link','policy_version','log_purge_rules']);
+     const {data:meta}=await client.from('app_meta').select('key,value_string').in('key',['policy_message','policy_link','policy_version','log_purge_rules','academy_closures']);
      if(Array.isArray(meta)){
        const m={}; meta.forEach(r=>{ m[r.key]=r.value_string||''; });
        let version=null;
        try{ version=m.policy_version ? JSON.parse(m.policy_version) : null; }catch(_){ version=null; }
        try{ const pr=m.log_purge_rules ? JSON.parse(m.log_purge_rules) : null; if(Array.isArray(pr)) db.logPurgeRules=pr; }catch(_){}
+       try{ const ac=m.academy_closures ? JSON.parse(m.academy_closures) : null; if(Array.isArray(ac)) db.academyClosures=ac; }catch(_){}   // v383
        db.policySettings={message:m.policy_message||'', link:m.policy_link||'', version};
      }
    }catch(_){}
@@ -25620,6 +25647,7 @@ function calShiftWeek(delta){
 // guessing "one-off" when a move was meant leaves them drifting back next
 // week. The person clicking knows which; the app doesn't.
 function openBookFreeSlot(teacherName, date, time, dayName){
+  if(typeof academyClosedBlock==='function' && academyClosedBlock(date)) return;
   window._bookSlot={teacherName, date, time, dayName};
   openModal('Book ' + escapeHtml(formatTime12h(time)) + ' — ' + escapeHtml(teacherName), `
     <div style="margin-bottom:12px;color:var(--text-muted)">${escapeHtml(formatLedgerDate(date))} at ${escapeHtml(formatTime12h(time))}</div>
@@ -26573,6 +26601,9 @@ function isMakeupOwed(lesson){
   // emergency) owes a makeup. A no-notice no-show forfeits the session (no makeup).
   // Teacher-side absences always owe a makeup.
   const owingStatuses=['teacher_absent','absent_excused'];
+  // v383: a lesson on an academy closed day is taken off the bill (credit),
+  // not made up — Mario's choice ("skip it, bill what's left").
+  if(lesson.academyClosed) return false;
   // Not Counted (Exception): the teacher is paid AND the student is owed
   // a make-up (the academy's call).
   if(lesson.status==='absent_paid' && lesson.excuseType==='exception') return true;
@@ -28866,7 +28897,7 @@ function pickOnlyPracticeStudent(){
 function renderPracticeDayChips(){
   const host=document.getElementById('ps-day-chips'); if(!host) return;
   const T=getLocalTodayKey(), cur=anyDateToIso(document.getElementById('ps-date')?.value||'');
-  host.innerHTML=[-1,0,1,2,3,4,5,6].map(i=>{ const k=addDaysToDateString(T,i), d=parseDateUTC(k);
+  host.innerHTML=[-1,0,1,2,3,4,5,6].filter(i=>!(typeof academyClosureOn==='function' && academyClosureOn(addDaysToDateString(T,i)))).map(i=>{ const k=addDaysToDateString(T,i), d=parseDateUTC(k);
     const label=i===-1?'Yesterday':i===0?'Today':i===1?'Tomorrow':WEEKDAY_NAMES[d.getUTCDay()].slice(0,3)+' '+d.getUTCDate();
     return `<button type="button" class="ps-chip${cur===k?' on':''}" onclick="pickPracticeDay('${k}')">${label}</button>`; }).join('');
 }
@@ -28910,6 +28941,7 @@ function practiceStartHasPassed(date, time){
   const n=new Date(); return timeToMinutes(time) < n.getHours()*60+n.getMinutes();
 }
 function bookPracticeSession(){
+  if(typeof academyClosedBlock==='function' && academyClosedBlock(anyDateToIso(document.getElementById('ps-date')?.value||''))) return;
   const studentId=document.getElementById('ps-student')?.value||'';
   const instrument=document.getElementById('ps-instrument')?.value||'';
   const date=dmyToIso(document.getElementById('ps-date')?.value||'');
@@ -29001,6 +29033,7 @@ function editPracticeSession(id){
   if(typeof applyCustomTimeControls==='function') applyCustomTimeControls(document.getElementById('modal-body'));
 }
 function saveEditPracticeSession(id){
+  if(typeof academyClosedBlock==='function' && academyClosedBlock(anyDateToIso(document.getElementById('eps-date')?.value||''))) return;
   const p=practiceSessionById(id); if(!p) return;
   const studentId=document.getElementById('eps-student')?.value||'';
   const instrument=document.getElementById('eps-instrument')?.value||'';
@@ -29329,6 +29362,9 @@ function onTeacherAbsenceScopeChange(){
 // even though no lesson booking exists yet for that date (the student
 // hasn't renewed), which is exactly the gap this record fills.
 function isTeacherAbsentOnDate(teacherName, dateKey, timeStr){
+  // v383: an academy closed day counts as "nobody teaches" everywhere this is
+  // asked — renewal counts, scheduling, next-free-date searches.
+  if(dateKey && typeof academyClosureOn==='function' && academyClosureOn(dateKey)) return true;
   if(!teacherName || !dateKey) return false;
   return (db.teacherAbsences||[]).some(a=>{
     if(a.teacher!==teacherName || a.date!==dateKey) return false;
@@ -30292,7 +30328,8 @@ function payslipModel(teacherName, month){
     });
     const newWeek=!!prevKey && (dayName==='Saturday' || Math.round((new Date(dateKey+'T00:00:00Z')-new Date(prevKey+'T00:00:00Z'))/864e5)>=7);
     prevKey=dateKey;
-    return {dateKey, label:dayName.slice(0,3)+' '+d+' '+mo, sessions:n, attended:att.length, logged:lg,
+    const closure=(typeof academyClosureOn==='function') ? academyClosureOn(dateKey) : null;
+    return {dateKey, closedName: closure ? (closure.name||'Academy closed') : '', label:dayName.slice(0,3)+' '+d+' '+mo, sessions:n, attended:att.length, logged:lg,
       notes:[counted.length?counted.length+' counted':'', grp?grp+' group':'', custom?custom+' custom pay':''].filter(Boolean).join(' · '),
       rateNote, newWeek};
   });
@@ -30337,7 +30374,10 @@ function drawPayslipCanvas(M){
     }
     if(i%2===0){ x.fillStyle='#fafafa'; x.fillRect(pad,yy+3,W-2*pad,rowH-2); }
     const base=yy+rowH-10;
-    if(!r.sessions){
+    if(!r.sessions && r.closedName){
+      text(r.label, cDay, base, F('',14), '#8a6100'); text('—', cSes, base, F('',14), '#aeaeb2');
+      text('Academy closed', cLog, base, F('bold',13), '#8a6100'); if(r.closedName!=='Academy closed') text(r.closedName, cNote, base, F('',12), '#8a6100');
+    } else if(!r.sessions){
       text(r.label, cDay, base, F('',14), '#aeaeb2'); text('—', cSes, base, F('',14), '#aeaeb2'); text('no lessons', cLog, base, F('',14), '#aeaeb2');
     } else {
       text(r.label, cDay, base, F('',14), '#1d1d1f');
@@ -31946,6 +31986,250 @@ function rtGoToTool(fn){
   const go=()=>{ const d=document.getElementById('cloud-repair-tools'); if(!d || d.dataset.rtWired) return; d.dataset.rtWired='1';
     d.addEventListener('toggle', ()=>{ if(d.open){ rtOrganize(); rtRefresh(); } }); };
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', go); else go();
+})();
+
+// ── Academy closed days (v383, Mario 28 Dec 2026) ────────────────────────
+// "The academy will be off on 1/1 … warn teachers and students, push the
+// renewals due, and a place where I can add holidays so everything is
+// generated from it." A closed day: nothing can be booked; renewals skip it
+// (billed for the sessions left — Mario: "skip it, bill 4"); booked lessons
+// on it can be taken off the bill (credited next renewal); reminders and
+// payslips say so; each day has WhatsApp notices for the students and the
+// teachers affected, with an optional extra line ("Happy New Year! 🎉").
+// Stored in app_meta (key academy_closures) — no SQL.
+function academyClosures(){ return Array.isArray(db.academyClosures) ? db.academyClosures : []; }
+function academyClosureOn(dateKey){ const k=String(dateKey||'').slice(0,10); return k ? academyClosures().find(c=>c && c.date===k) || null : null; }
+function closureDayLabel(k){ const d=parseDateUTC(k); if(!d) return k; return WEEKDAY_NAMES[d.getUTCDay()]+' '+d.getUTCDate()+' '+['January','February','March','April','May','June','July','August','September','October','November','December'][d.getUTCMonth()]; }
+function academyClosedBlock(dateKey){
+  const c=academyClosureOn(dateKey); if(!c) return false;
+  showToast('The academy is closed on '+closureDayLabel(c.date)+(c.name?' ('+c.name+')':'')+' — pick another day.');
+  return true;
+}
+// "Kindly note that there is no session on 1st as the academy will be closed for New Year's Day ☺"
+function academyClosureRenewalNote(dateKeys, o){
+  o=o||{};
+  const cs=dateKeys.map(academyClosureOn).filter(Boolean);
+  const names=[...new Set(cs.map(c=>c.name).filter(Boolean))];
+  const course=o.courseLabel ? o.courseLabel+' ' : '', forWho=o.forName ? ' for '+o.forName : '';
+  const days=dateKeys.map(k=>ordinalDay(Number(String(k).slice(8,10))));
+  const list=days.length>1 ? days.slice(0,-1).join(', ')+' & '+days[days.length-1] : days[0];
+  return 'Kindly note that there '+(days.length===1?'is no '+course+'session':'are no '+course+'sessions')+forWho+' on '+list
+    +' as the academy will be closed'+(names.length?' for '+names.join(' & '):'')+' '+String.fromCodePoint(0x263A);
+}
+async function syncAcademyClosuresToSupabase(){
+  if(!window.supabaseClientV1) return '';
+  try{
+    const {error}=await window.supabaseClientV1.from('app_meta').upsert([
+      {key:'academy_closures', value:'', value_string:JSON.stringify(academyClosures()), updated_at:new Date().toISOString()}], {onConflict:'key'});
+    return error ? error.message : '';
+  }catch(e){ return e.message; }
+}
+function closureNextLessonDate(s, closedKey){
+  if(!s || !s.lesson_day) return '';
+  let k=nextWeekdayStrictlyAfter(closedKey, s.lesson_day), guard=0;
+  while(k && academyClosureOn(k) && guard++<8) k=nextWeekdayStrictlyAfter(k, s.lesson_day);
+  return k||'';
+}
+// Students with a lesson that day: anyone booked on it, plus active
+// students whose regular day it is (in case their January isn't booked yet).
+function closureAffectedStudents(c){
+  const day=WEEKDAY_NAMES[parseDateUTC(c.date).getUTCDay()];
+  const map=new Map();
+  (db.lessons||[]).forEach(l=>{
+    if(l.date!==c.date || (l.status_record||'active')==='archived') return;
+    const s=resolveLessonStudent(l); if(s && (s.status||'active')!=='archived') map.set(String(s.id), {s, lesson:l});
+  });
+  (db.students||[]).forEach(s=>{
+    if((s.status||'active')==='archived' || s.frozen || s.lesson_day!==day || map.has(String(s.id))) return;
+    if(s.joined_date && String(s.joined_date)>c.date) return;
+    map.set(String(s.id), {s, lesson:null});
+  });
+  return [...map.values()].sort((a,b)=>String(a.s.teacher||'').localeCompare(String(b.s.teacher||''))||String(a.s.name).localeCompare(String(b.s.name)));
+}
+function closureAffectedTeachers(c){
+  const by={};
+  closureAffectedStudents(c).forEach(({s,lesson})=>{ const t=(lesson&&lesson.teacher)||s.teacher; if(!t) return; (by[t]=by[t]||[]).push(s); });
+  return Object.keys(by).sort().map(name=>({name, students:by[name], profile:(db.teacherProfiles||[]).find(p=>p.name===name)||null}));
+}
+function closureWhenPhrase(c){ return closureDayLabel(c.date)+(c.name?' for '+c.name:''); }
+function closureStudentMessage(c, s){
+  const forParent=reminderGoesToParent(s), child=reminderFirstName(s), next=closureNextLessonDate(s, c.date);
+  return 'Hello '+(forParent?'dear':child)+'! '+String.fromCodePoint(0x1F60A)+'\n'
+    +'Kindly note that the academy will be closed on '+closureWhenPhrase(c)+', so there\'s no session'+(forParent?' for '+child:'')+' that day.'
+    +(next?'\n'+(forParent?'We\'ll see '+child:'See you')+' on '+closureDayLabel(next)+'! '+String.fromCodePoint(0x2728):'')
+    +(c.note?'\n\n'+c.note:'');
+}
+function closureTeacherMessage(c, t){
+  const title=(t.profile&&t.profile.title)||'Mr', first=String(t.name).trim().split(' ')[0]||t.name;
+  const names=t.students.map(s=>s.name);
+  return 'Hello '+title+'. '+first+'! '+String.fromCodePoint(0x1F60A)+'\n'
+    +'Kindly note that the academy will be closed on '+closureWhenPhrase(c)+', so there are no sessions that day.\n'
+    +'Your students that day ('+names.length+'): '+names.join(', ')
+    +(c.note?'\n\n'+c.note:'');
+}
+function sendClosureNotice(closureId, kind, who){
+  const c=academyClosures().find(x=>String(x.id)===String(closureId)); if(!c) return;
+  let phone='', msg='', key='';
+  if(kind==='s'){
+    const s=(db.students||[]).find(x=>String(x.id)===String(who)); if(!s) return;
+    phone=reminderPhoneOf(s); msg=closureStudentMessage(c, s); key='closure_'+c.id+'_s_'+s.id;
+  } else {
+    const t=closureAffectedTeachers(c).find(x=>x.name===who); if(!t) return;
+    phone=(t.profile&&t.profile.mobile)||''; msg=closureTeacherMessage(c, t); key='closure_'+c.id+'_t_'+t.name;
+  }
+  if(!phone){ showToast('No phone number saved for '+(kind==='s'?'this student':who)+'.'); return; }
+  window.open(whatsAppSendUrl(phone, msg), '_blank');
+  const at=new Date().toISOString();
+  db.remindersSent=db.remindersSent||{}; db.remindersSent[key]=at;
+  save(); if(typeof syncReminderSentToSupabase==='function'){ try{ syncReminderSentToSupabase(key, at); }catch(_){} }
+  openClosureNotices(c.id, kind==='s'?'students':'teachers');
+}
+function openClosureNotices(closureId, tab){
+  const c=academyClosures().find(x=>String(x.id)===String(closureId)); if(!c) return;
+  const sent=k=>(db.remindersSent||{})[k];
+  const cid=jsString(String(c.id));
+  const studs=closureAffectedStudents(c), teachers=closureAffectedTeachers(c);
+  const row=(title, sub, k, onclick)=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--border)">
+      <span><b>${escapeHtml(title)}</b><br><small style="color:var(--text-muted)">${sub}</small></span>
+      <button class="btn btn-sm${sent(k)?'':' btn-gold'}" onclick="${onclick}">${sent(k)?'✓ Sent · again':'Send'}</button></div>`;
+  const body=tab==='teachers'
+    ? (teachers.length ? teachers.map(t=>row(t.name, t.students.length+' student'+(t.students.length===1?'':'s')+' that day', 'closure_'+c.id+'_t_'+t.name, `sendClosureNotice('${cid}','t','${jsString(t.name)}')`)).join('') : '<div class="teacher-row-meta">No teacher has lessons that day.</div>')
+    : (studs.length ? studs.map(({s,lesson})=>row(s.name, escapeHtml((s.instrument||'')+' · '+((lesson&&lesson.teacher)||s.teacher||''))+(reminderGoesToParent(s)?' · to parent':''), 'closure_'+c.id+'_s_'+s.id, `sendClosureNotice('${cid}','s','${jsString(String(s.id))}')`)).join('') : '<div class="teacher-row-meta">No student has a lesson that day.</div>');
+  const sample=tab==='teachers' ? (teachers[0]?closureTeacherMessage(c, teachers[0]):'') : (studs[0]?closureStudentMessage(c, studs[0].s):'');
+  openModal('Notices · '+escapeHtml(closureDayLabel(c.date)), `
+    <div style="display:flex;gap:6px;margin-bottom:10px">
+      <button class="btn btn-sm${tab!=='teachers'?' btn-gold':''}" onclick="openClosureNotices('${cid}','students')">Students (${studs.length})</button>
+      <button class="btn btn-sm${tab==='teachers'?' btn-gold':''}" onclick="openClosureNotices('${cid}','teachers')">Teachers (${teachers.length})</button>
+    </div>
+    ${sample?`<div style="white-space:pre-wrap;font-size:13px;line-height:1.5;background:var(--surface-2,#1f1d19);border:1px solid var(--border);border-radius:8px;padding:10px;margin-bottom:8px">${escapeHtml(sample)}</div><small style="color:var(--text-muted)">Each message uses that person's name${tab==='teachers'?' and their students':' and their next lesson'}.</small>`:''}
+    <div style="margin-top:8px">${body}</div>`);
+}
+function closureBookedLessons(c){
+  return (db.lessons||[]).filter(l=>l.date===c.date && (l.status_record||'active')!=='archived' && l.status==='scheduled');
+}
+function previewClosureLessons(closureId){
+  const c=academyClosures().find(x=>String(x.id)===String(closureId)); if(!c) return;
+  const ls=closureBookedLessons(c);
+  openModal('Booked lessons · '+escapeHtml(closureDayLabel(c.date)), ls.length ? `
+    <div style="margin-bottom:10px;color:var(--text-muted)">These ${ls.length} lesson(s) are still booked that day. Taking them off marks each as not given because the academy is closed: it isn't paid to the teacher, no make-up is owed, and the session comes off the student's next renewal.</div>
+    ${ls.map(l=>`<div style="padding:6px 0;border-top:1px solid var(--border);font-size:13px">${escapeHtml(formatTime12h(l.time))} · <b>${escapeHtml(l.student||'')}</b> · ${escapeHtml(l.teacher||'')}</div>`).join('')}
+    <div style="text-align:right;margin-top:12px"><button class="btn btn-danger" onclick="applyClosureToLessons('${jsString(String(c.id))}')">Take these ${ls.length} off</button></div>`
+    : '<div class="teacher-row-meta">No lessons are booked that day.</div>');
+}
+function applyClosureToLessons(closureId){
+  const c=academyClosures().find(x=>String(x.id)===String(closureId)); if(!c) return;
+  const ls=closureBookedLessons(c); if(!ls.length){ closeModal(); return; }
+  if(!confirm('Take '+ls.length+' lesson(s) on '+closureDayLabel(c.date)+' off?\n\nEach comes off the student\'s next renewal. You can change any of them back from the lesson itself.')) return;
+  ls.forEach(l=>{
+    l.status='teacher_absent'; l.academyClosed=c.name||'Academy closed'; l._localModifiedAt=Date.now();
+    if(typeof syncLessonUpdateToSupabase==='function'){ try{ syncLessonUpdateToSupabase(l); }catch(_){} }
+  });
+  save(); closeModal(); renderClosedDays();
+  ['renderCalendarPage','renderLessons','renderRenewalsDue','renderTeachers','renderOverview'].forEach(fn=>{ if(typeof window[fn]==='function'){ try{ window[fn](); }catch(_){} } });
+  showToast(ls.length+' lesson(s) taken off for '+closureDayLabel(c.date)+' ✓');
+}
+function renderClosedDays(){
+  const host=document.getElementById('closed-days-list'); if(!host) return;
+  const today=getLocalTodayKey();
+  const list=academyClosures().slice().sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+  const up=list.filter(c=>c.date>=today), past=list.filter(c=>c.date<today);
+  const card=c=>{
+    const cid=jsString(String(c.id)), studs=closureAffectedStudents(c), booked=closureBookedLessons(c).length;
+    const sentS=studs.filter(({s})=>(db.remindersSent||{})['closure_'+c.id+'_s_'+s.id]).length;
+    return `<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:10px 0;border-top:1px solid var(--border);flex-wrap:wrap">
+      <div><b>${escapeHtml(closureDayLabel(c.date))}</b>${c.name?' · '+escapeHtml(c.name):''}
+        <div class="teacher-row-meta">${studs.length} student(s) affected · ${sentS} notified${booked?` · <span style="color:var(--amber-text)">${booked} lesson(s) still booked</span>`:''}${c.note?' · note: '+escapeHtml(c.note):''}</div></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <button class="btn btn-sm btn-gold" onclick="openClosureNotices('${cid}','students')">Send notices</button>
+        ${booked?`<button class="btn btn-sm" onclick="previewClosureLessons('${cid}')">Booked lessons (${booked})</button>`:''}
+        <button class="btn btn-sm" onclick="openEditClosure('${cid}')">Edit</button>
+        <button class="btn btn-sm btn-danger" onclick="deleteClosure('${cid}')">Delete</button>
+      </div></div>`;
+  };
+  host.innerHTML=(up.length?up.map(card).join(''):'<div class="teacher-row-meta">No closed days coming up — tap “+ Add closed day”.</div>')
+    +(past.length?`<details style="margin-top:8px"><summary style="cursor:pointer;color:var(--text-muted);font-size:13px">Past closed days (${past.length})</summary>${past.map(card).join('')}</details>`:'');
+}
+function closureFormHtml(c){
+  c=c||{};
+  return `<div class="form-grid">
+    <div class="form-field"><label for="cl-date">Day</label>${dateFieldHtml('cl-date', c.date||'')}</div>
+    <div class="form-field"><label for="cl-name">Name (optional)</label><input id="cl-name" list="cl-name-list" value="${escapeAttr(c.name||'')}" placeholder="e.g. New Year's Day"><datalist id="cl-name-list">${["New Year's Day",'Coptic Christmas','Revolution Day (25 Jan)','Sham El-Nessim','Eid al-Fitr','Eid al-Adha','Sinai Liberation Day','Labour Day','30 June Revolution','Revolution Day (23 July)','Islamic New Year','Armed Forces Day',"Prophet's Birthday"].map(x=>`<option value="${escapeAttr(x)}"></option>`).join('')}</datalist></div>
+    <div class="form-field" style="grid-column:1/-1"><label for="cl-note">Extra line for the notices (optional)</label><input id="cl-note" value="${escapeAttr(c.note||'')}" placeholder="e.g. Happy New Year! 🎉"></div>
+  </div>`;
+}
+function openAddClosure(){
+  openModal('Add closed day', closureFormHtml()+`<div style="text-align:right;margin-top:12px"><button class="btn btn-gold" onclick="saveClosure('')">+ Add closed day</button></div>`);
+}
+function openEditClosure(id){
+  const c=academyClosures().find(x=>String(x.id)===String(id)); if(!c) return;
+  openModal('Edit closed day', closureFormHtml(c)+`<div style="text-align:right;margin-top:12px"><button class="btn btn-gold" onclick="saveClosure('${jsString(String(c.id))}')">Save</button></div>`);
+}
+async function saveClosure(id){
+  const date=anyDateToIso(document.getElementById('cl-date')?.value||'');
+  const name=String(document.getElementById('cl-name')?.value||'').trim();
+  const note=String(document.getElementById('cl-note')?.value||'').trim();
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){ showToast('Type the day as dd/mm/yyyy.'); return; }
+  const other=academyClosures().find(x=>x.date===date && String(x.id)!==String(id));
+  if(other){ showToast(closureDayLabel(date)+' is already a closed day.'); return; }
+  if(id){
+    const c=academyClosures().find(x=>String(x.id)===String(id)); if(!c) return;
+    Object.assign(c, {date, name, note});
+  } else {
+    db.academyClosures=academyClosures().concat([{id:'cl_'+uniqueIdPart(), date, name, note, createdAt:new Date().toISOString()}]);
+  }
+  save();
+  const err=await syncAcademyClosuresToSupabase();
+  closeModal(); renderClosedDays();
+  ['renderCalendarPage','renderRenewalsDue'].forEach(fn=>{ if(typeof window[fn]==='function'){ try{ window[fn](); }catch(_){} } });
+  const booked=closureBookedLessons(academyClosureOn(date)).length;
+  showToast((err?'⚠ Saved on this device only — the cloud refused: '+err:closureDayLabel(date)+' is a closed day ✓')+(booked?' · '+booked+' lesson(s) still booked — see "Booked lessons".':''));
+}
+async function deleteClosure(id){
+  const c=academyClosures().find(x=>String(x.id)===String(id)); if(!c) return;
+  if(!confirm('Delete the closed day '+closureDayLabel(c.date)+(c.name?' ('+c.name+')':'')+'?\n\nThe day opens for booking again. Lessons already taken off stay as they are.')) return;
+  if(typeof logRecordDeletion==='function') logRecordDeletion('academyClosure', c, 'Deleted in Calendar');
+  db.academyClosures=academyClosures().filter(x=>String(x.id)!==String(id));
+  save();
+  const err=await syncAcademyClosuresToSupabase();
+  renderClosedDays();
+  ['renderCalendarPage','renderRenewalsDue'].forEach(fn=>{ if(typeof window[fn]==='function'){ try{ window[fn](); }catch(_){} } });
+  showToast(err?'⚠ Deleted on this device only — the cloud refused: '+err:'Closed day deleted.');
+}
+// Calendar: a closed day shows a banner on top of the grid.
+(function(){
+  const wrap=()=>{
+    if(typeof window.renderCalendarPage!=='function' || window.renderCalendarPage._closures) return;
+    const orig=window.renderCalendarPage;
+    window.renderCalendarPage=function(){
+      const out=orig.apply(this, arguments);
+      try{
+        renderClosedDays();
+        const grid=document.getElementById('calendar-grid'), c=academyClosureOn(window._calCurrentDate);
+        if(grid && c){
+          const booked=closureBookedLessons(c).length;
+          grid.insertAdjacentHTML('afterbegin', `<div class="cal-closed-banner" style="padding:12px 14px;margin-bottom:10px;border-radius:10px;border:1px solid #6b4a14;background:#2b1d08;color:#f3d58a">
+            🎉 <b>Academy closed</b>${c.name?' · '+escapeHtml(c.name):''} — nothing can be booked this day.
+            ${booked?` <button class="btn btn-sm" style="margin-left:6px" onclick="previewClosureLessons('${jsString(String(c.id))}')">${booked} lesson(s) still booked</button>`:''}</div>`);
+        }
+      }catch(_){}
+      return out;
+    };
+    window.renderCalendarPage._closures=true;
+  };
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', wrap); else wrap();
+})();
+// Make-up bookings and moving a lesson can't land on a closed day either.
+(function(){
+  [['confirmSeparateDayMakeup','ms-date'],['confirmCustomDoubleSession','msd-date'],['saveEditLesson','el-date']].forEach(([fn,field])=>{
+    const orig=window[fn]; if(typeof orig!=='function' || orig._closures) return;
+    window[fn]=function(){
+      const v=document.getElementById(field)?.value||'';
+      const iso=(typeof dmyToIso==='function' && dmyToIso(v)) || (typeof anyDateToIso==='function' && anyDateToIso(v)) || '';
+      if(iso && academyClosedBlock(iso)) return;
+      return orig.apply(this, arguments);
+    };
+    window[fn]._closures=true;
+  });
 })();
 
 // ── Reports: topic headers. First match wins, so order matters. ──
