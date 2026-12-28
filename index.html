@@ -893,7 +893,7 @@ table.adm-list.adm-av:has(#lesson-logger)>tbody>tr{padding-left:12px}
       <div class="logo-text">Cymatics</div>
       <div class="logo-sub">Music Academy</div>
     </div>
-    <span id="build-version" title="Build version — check this against what your developer tells you when reporting an issue, to confirm you're on the file they mean" style="font-size:10px;color:var(--text-muted);opacity:0.5;margin-left:8px;align-self:flex-end;padding-bottom:2px">v2026.07.13-380</span>
+    <span id="build-version" title="Build version — check this against what your developer tells you when reporting an issue, to confirm you're on the file they mean" style="font-size:10px;color:var(--text-muted);opacity:0.5;margin-left:8px;align-self:flex-end;padding-bottom:2px">v2026.07.13-381</span>
   </div>
   <div style="display:flex;align-items:center;gap:0">
     <div id="sync-health-badge" onclick="syncHealthClick()" title="Click to sync now" style="cursor:pointer;border-radius:6px;padding:6px 12px;font-size:13px;font-weight:600;margin-right:12px;display:inline-flex;align-items:center;gap:6px;background:var(--surface2,#242220);border:1px solid var(--border)">
@@ -20676,7 +20676,7 @@ function renderTeacherWorkspace(){
       // are billed by calendar month, so borrowing the payroll window here
       // put late-August sessions under September and made the counts look
       // wrong against every other screen.
-      if(d<logCutoffFor(l.teacher)) return false;
+      if(d<logPurgeCutoffFor(l.teacher)) return false;   // v380: closed-but-kept lessons stay listed
       return d.slice(0,7)===logsMonthKey;
     });
     const logByLessonId={};
@@ -20805,7 +20805,11 @@ function openTeacherLessonLogForLesson(lessonId){
   // Logs before the cut-off are cleared and refused on upload. Without this
   // a teacher could type a whole log for an old lesson and watch it vanish
   // on the next sync — so say so up front instead.
-  if(String(lesson.date||'')<logCutoffFor(lesson.teacher)){
+  const closedHasLog=String(lesson.date||'')>=logPurgeCutoffFor(lesson.teacher) && (db.lessonLogs||[]).some(lg=>String(lg.lessonId)===String(lesson.id)
+    && lessonLogHasWriting(lg) && (typeof logMatchesLessonStudent!=='function' || logMatchesLessonStudent(lg, lesson)));
+  // v380: a lesson closed for logging (logs kept) with a written log opens as
+  // normal so the teacher can read it; only writing a NEW log is refused.
+  if(String(lesson.date||'')<logCutoffFor(lesson.teacher) && !closedHasLog){
     openModal('Lesson Log', `<div class="teacher-empty" style="text-align:left">
       Logging is open for lessons from <b>${escapeHtml(formatLedgerDate(logCutoffFor(lesson.teacher)))}</b> onward.
       This lesson is earlier, so there is nothing to fill in here.</div>`);
@@ -20933,7 +20937,7 @@ function openTeacherLogsForStudent(studentName){
     // away. This hides the ROW ONLY — the lesson itself still counts
     // everywhere it should: payable lessons, make-ups owed, attendance and
     // every total.
-    if(String(l.date||l.lesson_date||'')<logCutoffFor(l.teacher)) return false;
+    if(String(l.date||l.lesson_date||'')<logPurgeCutoffFor(l.teacher)) return false;   // v380: closed-but-kept rows stay (no "Log it")
     const d=String(l.date||l.lesson_date||'').slice(0,10);
     // Calendar month — see the note on the student list above.
     return d.slice(0,7)===logsMonthKey;
@@ -20959,7 +20963,7 @@ function openTeacherLogsForStudent(studentName){
           ${(log&&log.nextLessonGoal)?'<br>Goal: '+escapeHtml(log.nextLessonGoal):''}
         </div>
       </div>
-      <button class="btn btn-sm${hasContent?'':' btn-gold'}" onclick="${editTarget}">${hasContent?'Edit':'Log it'}</button>
+      ${(!hasContent && String(l.date||'')<logCutoffFor(l.teacher)) ? '<span class="badge badge-gray" title="Logging is closed for this date">Not logged</span>' : `<button class="btn btn-sm${hasContent?'':' btn-gold'}" onclick="${editTarget}">${hasContent?'Edit':'Log it'}</button>`}
     </div>`;
   });
 
@@ -21837,7 +21841,7 @@ window.showTeacherLogs=function(teacherName){
     (l.teacher||'')===teacherName &&
     l.status==='attended' &&
     (l.status_record||'active')!=='archived' &&
-    String(l.date||'')>=logCutoffFor(teacherName) &&
+    String(l.date||'')>=logPurgeCutoffFor(teacherName) &&   // v380: closed-but-kept logs stay readable
     String(l.date || l.month || '').slice(0,7)===String(month)
   ).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
 
@@ -30997,14 +31001,19 @@ function tvLogOf(l, idx){
   return lg||null;
 }
 function tvLogged(l, idx){ const lg=tvLogOf(l, idx); return !!lg && (typeof lessonLogHasWriting!=='function' || lessonLogHasWriting(lg)); }
-// Attended lessons a teacher can log (from the log cut-off on), optionally in one calendar month.
+// Attended lessons in the teacher's log list, optionally in one calendar
+// month. v380: lessons closed for logging (a keep-logs rule) are LISTED as
+// normal lessons — just never "to log". Only lessons whose logs were cleared
+// (clear rules / 18 Sep) are left out.
 function tvLoggable(month){
   return (db.lessons||[]).filter(l=>(l.status_record||'active')!=='archived' && String(l.status||'')==='attended' && tvMine(l)
     && !(typeof isManualMakeupRecord==='function' && isManualMakeupRecord(l))
-    && String(l.date||'')>=((typeof logCutoffFor==='function')?logCutoffFor(l.teacher):'')
+    && String(l.date||'')>=((typeof logPurgeCutoffFor==='function')?logPurgeCutoffFor(l.teacher):'')
     && (!month || String(l.date||'').slice(0,7)===month));
 }
-function tvPending(){ const idx=buildLessonLogIndex(); return tvLoggable(null).filter(l=>!tvLogged(l, idx)); }
+function tvClosed(l){ return typeof logCutoffFor==='function' && String(l.date||'')<logCutoffFor(l.teacher); }
+function tvNeedsLog(l, idx){ return !tvClosed(l) && !tvLogged(l, idx); }
+function tvPending(){ const idx=buildLessonLogIndex(); return tvLoggable(null).filter(l=>tvNeedsLog(l, idx)); }
 function tvLastLog(studentName, beforeDate){
   const n=String(studentName||'').trim().toLowerCase();
   return (db.lessonLogs||[]).filter(g=>String(g.studentName||'').trim().toLowerCase()===n && (!beforeDate || String(g.lessonDate||'')<beforeDate)
@@ -31097,23 +31106,23 @@ function tvLogs(){
   const days=[...new Set(inMonth.map(l=>{ const s=tvStudentOf(l); return s&&s.lesson_day; }).filter(Boolean))].sort((a,b)=>WEEKDAY_NAMES.indexOf(a)-WEEKDAY_NAMES.indexOf(b));
   const shown=tvState.logDay==='all'?inMonth:inMonth.filter(l=>{ const s=tvStudentOf(l); return s&&s.lesson_day===tvState.logDay; });
   const by={}; shown.forEach(l=>{ const n=l.student||'Student'; (by[n]=by[n]||[]).push(l); });
-  const need=n=>by[n].filter(l=>!tvLogged(l, idx)).length;
+  const need=n=>by[n].filter(l=>tvNeedsLog(l, idx)).length;
   const names=Object.keys(by).sort((a,b)=>need(b)-need(a)||a.localeCompare(b));
-  const toLog=shown.filter(l=>!tvLogged(l, idx)).length;
+  const toLog=shown.filter(l=>tvNeedsLog(l, idx)).length;
   const mLabel=m=>{ const [y,mm]=m.split('-'); return ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+mm-1]+' '+y; };
   return `<div class="tv-title"><h1>Lesson logs</h1><p>Tap a student to log their lessons</p></div>
   <div class="tv-chips">${months.map(m=>`<button type="button" class="tv-chip${tvState.logMonth===m?' on':''}" data-tv-month-pick="${m}">${mLabel(m)}</button>`).join('')}</div>
   ${days.length>1?`<div class="tv-chips"><button type="button" class="tv-chip${tvState.logDay==='all'?' on':''}" data-tv-day="all">All days</button>${days.map(d=>`<button type="button" class="tv-chip${tvState.logDay===d?' on':''}" data-tv-day="${d}">${d.slice(0,3)}</button>`).join('')}</div>`:''}
   <h2 class="tv-h2">${toLog} to log · ${shown.length} lesson${shown.length===1?'':'s'}</h2>
   ${names.map(n=>{ const k=need(n), s=(db.students||[]).find(x=>x.name===n);
-    return `<button type="button" class="tv-row" data-tv-student-logs="${tvEsc(n)}"><div class="tv-av">${tvEsc(n.split(' ').map(w=>w[0]).join('').slice(0,2))}</div><div class="tv-who"><b>${tvEsc(n)}${s&&String(s.plan||'').includes('trial')?' <span class="tv-mini">Trial</span>':''}</b><span>${by[n].length} lesson${by[n].length===1?'':'s'}${s?' · '+tvEsc(s.instrument||''):''}</span></div>${k?`<span class="tv-tag amber">${k} to log</span>`:'<span class="tv-tag green">✓ Done</span>'}</button>`; }).join('')
+    return `<button type="button" class="tv-row" data-tv-student-logs="${tvEsc(n)}"><div class="tv-av">${tvEsc(n.split(' ').map(w=>w[0]).join('').slice(0,2))}</div><div class="tv-who"><b>${tvEsc(n)}${s&&String(s.plan||'').includes('trial')?' <span class="tv-mini">Trial</span>':''}</b><span>${by[n].length} lesson${by[n].length===1?'':'s'}${s?' · '+tvEsc(s.instrument||''):''}</span></div>${k?`<span class="tv-tag amber">${k} to log</span>`:by[n].every(l=>tvLogged(l, idx))?'<span class="tv-tag green">✓ Done</span>':''}</button>`; }).join('')
    ||'<div class="tv-empty">No attended lessons this month yet.</div>'}`;
 }
 function tvOpenStudentLogs(name){
   const idx=buildLessonLogIndex();
   const ls=tvLoggable(tvState.logMonth).filter(l=>(l.student||'')===name).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
   openModal(name, `<p class="tv-sub">${ls.length} lesson${ls.length===1?'':'s'} this month</p>`+ls.map(l=>{ const lg=tvLogOf(l, idx), {t,ap}=tvTime(l.time);
-    return `<div class="tv-row flat"><div class="tv-who"><b>${tvEsc(tvDayLabel(lessonDateKey(l.date)))}</b><span>${tvEsc(t)} ${ap}${lg&&lg.topicCovered?' · '+tvEsc(lg.topicCovered):''}</span></div>${tvLogged(l, idx)?`<button type="button" class="tv-act ok" onclick="openTeacherLessonLogForLesson('${jsString(String(l.id))}')">✓ Logged</button>`:`<button type="button" class="tv-act gold" onclick="openTeacherLessonLogForLesson('${jsString(String(l.id))}')">Log</button>`}</div>`; }).join(''));
+    return `<div class="tv-row flat"><div class="tv-who"><b>${tvEsc(tvDayLabel(lessonDateKey(l.date)))}</b><span>${tvEsc(t)} ${ap}${lg&&lg.topicCovered?' · '+tvEsc(lg.topicCovered):''}</span></div>${tvLogged(l, idx)?`<button type="button" class="tv-act ok" onclick="openTeacherLessonLogForLesson('${jsString(String(l.id))}')">✓ Logged</button>`:tvClosed(l)?'<span class="tv-tag" title="Logging is closed for this date">Not logged</span>':`<button type="button" class="tv-act gold" onclick="openTeacherLessonLogForLesson('${jsString(String(l.id))}')">Log</button>`}</div>`; }).join(''));
 }
 
 function tvStudents(){
