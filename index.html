@@ -893,7 +893,7 @@ table.adm-list.adm-av:has(#lesson-logger)>tbody>tr{padding-left:12px}
       <div class="logo-text">Cymatics</div>
       <div class="logo-sub">Music Academy</div>
     </div>
-    <span id="build-version" title="Build version — check this against what your developer tells you when reporting an issue, to confirm you're on the file they mean" style="font-size:10px;color:var(--text-muted);opacity:0.5;margin-left:8px;align-self:flex-end;padding-bottom:2px">v2026.07.13-378</span>
+    <span id="build-version" title="Build version — check this against what your developer tells you when reporting an issue, to confirm you're on the file they mean" style="font-size:10px;color:var(--text-muted);opacity:0.5;margin-left:8px;align-self:flex-end;padding-bottom:2px">v2026.07.13-379</span>
   </div>
   <div style="display:flex;align-items:center;gap:0">
     <div id="sync-health-badge" onclick="syncHealthClick()" title="Click to sync now" style="cursor:pointer;border-radius:6px;padding:6px 12px;font-size:13px;font-weight:600;margin-right:12px;display:inline-flex;align-items:center;gap:6px;background:var(--surface2,#242220);border:1px solid var(--border)">
@@ -1842,15 +1842,16 @@ table.adm-list.adm-av:has(#lesson-logger)>tbody>tr{padding-left:12px}
     <div id="cloudclean-results" style="margin-top:14px"></div>
 
     <div style="border-top:1px solid var(--border);margin:20px 0 16px;"></div>
-    <div class="card-title" style="margin-bottom:10px">Clear Lesson Logs</div>
+    <div class="card-title" style="margin-bottom:10px">Clear Empty Lesson Logs</div>
     <div class="form-grid">
-      <div class="form-field"><label for="purge-before">Clear logs dated before</label><span style="display:flex;gap:4px"><input id="purge-before" type="text" placeholder="dd/mm/yyyy" maxlength="10" oninput="maskDateInput(this)"><button type="button" class="btn btn-sm" onclick="openDatePicker('purge-before')" title="Pick a date">📅</button></span></div>
+      <div class="form-field"><label for="purge-before">Clear empty logs dated before</label><span style="display:flex;gap:4px"><input id="purge-before" type="text" placeholder="dd/mm/yyyy" maxlength="10" oninput="maskDateInput(this)"><button type="button" class="btn btn-sm" onclick="openDatePicker('purge-before')" title="Pick a date">📅</button></span></div>
     </div>
     <div style="margin:8px 0 4px;font-size:13px;font-weight:600">Teachers</div>
     <div id="purge-teachers" style="display:flex;flex-wrap:wrap;gap:4px 14px;margin-bottom:10px"></div>
     <button class="btn" onclick="previewPurgeOldLogs()">🔍 Preview (changes nothing)</button>
-    <small style="display:block;margin-top:8px;color:var(--text-muted)">Permanently removes the lesson <b>logs</b> of the teachers you tick, dated before the day you pick — from this device and from the cloud. <b>Lessons are not touched</b>, only the notes attached to them. These do <b>not</b> go to the Deletion Log and cannot be restored. Every device drops its own copies on its next load and never uploads them again, and those teachers can no longer log lessons before that day. (Logs before 18 Sep 2026 were already cleared for everyone.)</small>
+    <small style="display:block;margin-top:8px;color:var(--text-muted)">Removes the <b>empty</b> lesson logs of the teachers you tick — logs with nothing written in them (no topic, notes, goal, homework or rating) — dated before the day you pick, from this device and from the cloud. <b>Every log a teacher wrote is kept</b>, lessons are not touched, and teachers can still log those dates. (Logs before 18 Sep 2026 were cleared for everyone.)</small>
     <div id="purgelogs-results" style="margin-top:14px"></div>
+    <div id="purge-rules" style="margin-top:12px"></div>
 
     <div style="border-top:1px solid var(--border);margin:20px 0 16px;"></div>
     <div class="card-title" style="margin-bottom:10px">Merge Duplicate Lesson Logs</div>
@@ -3490,6 +3491,7 @@ function purgeOldLessonLogsLocally(){
 }
 
 function renderPurgeTeacherChoices(){
+  try{ renderPurgeRulesList(); }catch(_){}
   const host=document.getElementById('purge-teachers'); if(!host) return;
   const ticked=new Set([...host.querySelectorAll('input:checked')].map(b=>b.value));
   const names=(db.teacherProfiles||[]).filter(t=>(t.status||'active')!=='archived').map(t=>t.name).filter(Boolean).sort();
@@ -3510,61 +3512,115 @@ function logsMatchingPurge(sel){
     return d && d<sel.before && set.has(String(logTeacherOf(l)).trim().toLowerCase());
   });
 }
+// ── Clear EMPTY lesson logs (v379, Mario 28 Dec 2026) ─────────────────
+// Was "Clear Lesson Logs": it deleted every log (written ones too) and saved
+// a rule that closed logging for those dates. Now it only removes logs with
+// nothing written in them — opening a lesson creates an empty log, and those
+// pile up. Written logs are never touched, no rule is saved, logging stays
+// open. Rules saved by earlier clears are listed below with a Remove button.
+function cloudLogRowIsEmpty(r){
+  if(!r) return false;
+  const txt=['topic_covered','notes','next_lesson_goal','homework'].some(k=>String(r[k]||'').trim().length>0);
+  const rating=r.performance_rating!=null && r.performance_rating!=='' && Number(r.performance_rating)>0;
+  return !txt && !rating;
+}
+function emptyLogsMatchingPurge(sel){
+  const set=new Set(sel.teachers.map(t=>String(t).trim().toLowerCase()));
+  return (db.lessonLogs||[]).filter(l=>{
+    const d=logEffectiveDate(l);
+    return d && d<sel.before && set.has(String(logTeacherOf(l)).trim().toLowerCase()) && !lessonLogHasWriting(l);
+  });
+}
+// Empty rows in the cloud, read page by page (a page holds at most 1000).
+async function cloudEmptyLogRows(sel){
+  const out=[];
+  for(let from=0; from<50000; from+=1000){
+    const {data,error}=await window.supabaseClientV1.from('lesson_updates')
+      .select('id,lesson_date,teacher_id,topic_covered,notes,next_lesson_goal,homework,performance_rating')
+      .lt('lesson_date', sel.before).in('teacher_id', sel.teachers).range(from, from+999);
+    if(error) throw error;
+    (data||[]).forEach(r=>{ if(cloudLogRowIsEmpty(r)) out.push(r); });
+    if(!data || data.length<1000) break;
+  }
+  return out;
+}
 async function previewPurgeOldLogs(){
   const el=document.getElementById('purgelogs-results');
   if(!el) return;
   if(!document.querySelector('#purge-teachers input')) renderPurgeTeacherChoices();
+  renderPurgeRulesList();
   const sel=purgeSelection();
   if(!/^\d{4}-\d{2}-\d{2}$/.test(sel.before) || !sel.teachers.length){
     el.innerHTML='<div style="color:var(--text-muted)">Pick a date and at least one teacher first.</div>'; return;
   }
-  const localOld=logsMatchingPurge(sel).length;
-  let cloudOld='?';
-  try{
-    if(window.supabaseClientV1){
-      const {count,error}=await window.supabaseClientV1.from('lesson_updates')
-        .select('id',{count:'exact',head:true}).lt('lesson_date', sel.before).in('teacher_id', sel.teachers);
-      if(!error) cloudOld=count;
-    }
-  }catch(_){}
+  const localEmpty=emptyLogsMatchingPurge(sel).length;
+  const written=logsMatchingPurge(sel).length-localEmpty;
+  let cloudEmpty='?';
+  try{ if(window.supabaseClientV1) cloudEmpty=(await cloudEmptyLogRows(sel)).length; }catch(_){}
   el.innerHTML=`<div style="padding:10px;border:1px solid var(--border);border-radius:6px;font-size:13px;line-height:1.9">
-      <div><b>${escapeHtml(sel.teachers.join(', '))}</b> — logs before <b>${escapeHtml(formatDateDMY(sel.before))}</b></div>
-      <div><b>${localOld}</b> log(s) on this device</div>
-      <div><b>${cloudOld}</b> log(s) in the cloud</div>
-      <div style="color:var(--text-muted)">Lessons stay exactly as they are.</div>
-      <button class="btn btn-danger" style="margin-top:8px" onclick="applyPurgeOldLogs()">Permanently clear these logs</button>
+      <div><b>${escapeHtml(sel.teachers.join(', '))}</b> — empty logs before <b>${escapeHtml(formatDateDMY(sel.before))}</b></div>
+      <div><b>${localEmpty}</b> empty log(s) on this device</div>
+      <div><b>${cloudEmpty}</b> empty log(s) in the cloud</div>
+      <div style="color:var(--text-muted)">${written} written log(s) in that range stay exactly as they are. Lessons are not touched.</div>
+      ${(localEmpty||cloudEmpty)?`<button class="btn btn-danger" style="margin-top:8px" onclick="applyPurgeOldLogs()">Clear these empty logs</button>`:'<div style="color:var(--green-text);margin-top:4px">Nothing to clear.</div>'}
     </div>`;
 }
 
 async function applyPurgeOldLogs(){
   const sel=purgeSelection();
   if(!/^\d{4}-\d{2}-\d{2}$/.test(sel.before) || !sel.teachers.length){ showToast('Pick a date and at least one teacher.'); return; }
-  if(!confirm('Permanently delete the lesson logs of '+sel.teachers.join(', ')+' dated before '+formatDateDMY(sel.before)+'?\n\n'+
-              'Only the logs — no lesson is touched.\n'+
-              'This does NOT go to the Deletion Log and cannot be undone.')) return;
-  db.logPurgeRules=logPurgeRules().concat([{before:sel.before, teachers:sel.teachers, at:new Date().toISOString()}]);
+  if(!confirm('Clear the EMPTY lesson logs of '+sel.teachers.join(', ')+' dated before '+formatDateDMY(sel.before)+'?\n\n'+
+              'Only logs with nothing written in them. Every written log is kept, no lesson is touched, and teachers can still log those dates.')) return;
+  const empties=new Set(emptyLogsMatchingPurge(sel));
+  db.lessonLogs=(db.lessonLogs||[]).filter(l=>!empties.has(l));
   save();
-  let cloudMsg='';
+  let cloudMsg='', cloudN=0;
   try{
     if(window.supabaseClientV1){
-      const {error:mErr}=await window.supabaseClientV1.from('app_meta').upsert([
-        {key:'log_purge_rules', value:'', value_string:JSON.stringify(db.logPurgeRules), updated_at:new Date().toISOString()}], {onConflict:'key'});
-      if(mErr) cloudMsg=' — the rule did NOT reach the cloud: '+mErr.message;
+      const rows=await cloudEmptyLogRows(sel);
+      const ids=rows.map(r=>r.id).filter(x=>x!=null);
+      // By the rows' own ids, after re-checking they are empty — never by
+      // date alone, which is how written logs used to go with them.
+      for(let i=0;i<ids.length;i+=200){
+        const {error}=await window.supabaseClientV1.from('lesson_updates').delete().in('id', ids.slice(i,i+200));
+        if(error) throw error;
+      }
+      cloudN=ids.length;
+      cloudMsg=' and '+cloudN+' from the cloud';
     }
-  }catch(e){ cloudMsg=' — the rule did NOT reach the cloud: '+e.message; }
-  const local=purgeOldLessonLogsLocally();
-  try{
-    if(window.supabaseClientV1){
-      // By DATE and teacher, not by id — ids were never reliable for logs.
-      const {error}=await window.supabaseClientV1.from('lesson_updates')
-        .delete().lt('lesson_date', sel.before).in('teacher_id', sel.teachers);
-      cloudMsg += error ? ' — cloud delete FAILED: '+error.message : ' and cleared from the cloud';
-    }
-  }catch(e){ cloudMsg+=' — cloud delete FAILED: '+e.message; }
+  }catch(e){ cloudMsg=' — cloud clear FAILED: '+(e && e.message || e); }
   ['renderTeacherWorkspace','renderReports','renderDatabase']
     .forEach(fn=>{ if(typeof window[fn]==='function'){ try{ window[fn](); }catch(_){} } });
-  showToast(local.removed+' old log(s) removed from this device'+cloudMsg);
+  showToast(empties.size+' empty log(s) cleared from this device'+cloudMsg+'. Written logs kept.');
   previewPurgeOldLogs();
+}
+
+// Rules saved by the old "Clear Lesson Logs" (before v379). Each one still
+// hides and blocks that teacher's logs before its date on every device.
+function renderPurgeRulesList(){
+  const host=document.getElementById('purge-rules'); if(!host) return;
+  const rules=logPurgeRules();
+  host.innerHTML=rules.length ? `<div style="font-size:13px;font-weight:600;margin-bottom:4px">Saved clear rules</div>
+    <div style="font-size:12px;color:var(--text-muted);margin-bottom:6px">From earlier clears. Each hides those teachers' logs before its date and stops them logging those dates.</div>`
+    + rules.map((r,i)=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--border);font-size:13px">
+        <span>Before <b>${escapeHtml(formatDateDMY(r.before||''))}</b> · ${escapeHtml((r.teachers||[]).join(', '))}${r.at?' <span style="color:var(--text-muted)">· set '+escapeHtml(formatDateDMY(String(r.at).slice(0,10)))+'</span>':''}</span>
+        <button class="btn btn-sm" onclick="removeLogPurgeRule(${i})">Remove rule</button></div>`).join('') : '';
+}
+async function removeLogPurgeRule(i){
+  const rules=logPurgeRules(); const r=rules[i]; if(!r) return;
+  if(!confirm('Remove the rule "before '+formatDateDMY(r.before)+'" for '+(r.teachers||[]).join(', ')+'?\n\n'+
+              'Those teachers can log those dates again. Logs that rule already cleared stay gone.')) return;
+  db.logPurgeRules=rules.filter((_,k)=>k!==i);
+  save();
+  let msg='Rule removed.';
+  try{
+    if(window.supabaseClientV1){
+      const {error}=await window.supabaseClientV1.from('app_meta').upsert([
+        {key:'log_purge_rules', value:'', value_string:JSON.stringify(db.logPurgeRules), updated_at:new Date().toISOString()}], {onConflict:'key'});
+      if(error) msg='⚠ Rule removed here only — the cloud refused: '+error.message;
+    }
+  }catch(e){ msg='⚠ Rule removed here only — '+e.message; }
+  renderPurgeRulesList(); showToast(msg);
 }
 
 function normalizeLessonLog(log,lesson){
