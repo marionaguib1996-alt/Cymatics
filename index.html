@@ -106,6 +106,7 @@ body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;min
   .tv-tab.on{background:var(--tv-goldbg)}
   .tv-tab i{position:static;margin-left:auto}
   .tv-main{margin-left:230px;padding:12px 24px 40px}
+  .tv2 #tv-wait{margin-left:230px;padding:14px 24px 0}
 }
 .tv-top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 16px 6px}
 .tv-top small{display:block;color:var(--text-muted);font-size:13px}
@@ -753,6 +754,17 @@ table.adm-list.adm-av td[colspan]::before{display:none}
 #lesson-logger .adm-q .btn{min-height:40px}
 .adm-q .ok{background:#0d2419 !important;border-color:#2d5a3a !important;color:#6fcf97 !important;min-width:44px}
 .adm-q .no{background:#2a0f0f !important;border-color:#5a2d2d !important;color:#f47c7c !important}
+.adm-q .adm-done{display:inline-flex;align-items:center;min-height:34px;padding:0 12px;border-radius:8px;font-size:13px;font-weight:600;white-space:nowrap}
+.adm-q .adm-done.is-ok{background:#0d2419;border:1px solid #2d5a3a;color:#6fcf97}
+.adm-q .adm-done.is-no{background:#2a2110;border:1px solid #5a4a2d;color:#e2c47a}
+.adm-q .adm-again{min-width:34px;padding:0 8px}
+#tv-wait{padding:10px 14px 0}
+.tv-wait-box{padding:11px 14px;border-radius:12px;background:#2a2110;border:1px solid #6a5424;color:#f0d78c;font-size:14px;line-height:1.45}
+.tv-wait-box.off{background:#2a1414;border-color:#6a2d2d;color:#f4b0b0}
+.tv-wait-box b{color:inherit}.tv-wait-box .tv-wait-row{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.tv-wait-box button{background:transparent;border:1px solid currentColor;color:inherit;border-radius:8px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}
+.tv-wait-box ul{margin:8px 0 0 18px;padding:0;font-size:13px;opacity:.9}
+.stl-badge{cursor:pointer}
 #lesson-logger td.c-meta div{display:inline-flex}
 .adm-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 16px;align-items:start}
 @media(max-width:900px){.adm-two{grid-template-columns:minmax(0,1fr)}}
@@ -893,7 +905,7 @@ table.adm-list.adm-av:has(#lesson-logger)>tbody>tr{padding-left:12px}
       <div class="logo-text">Cymatics</div>
       <div class="logo-sub">Music Academy</div>
     </div>
-    <span id="build-version" title="Build version — check this against what your developer tells you when reporting an issue, to confirm you're on the file they mean" style="font-size:10px;color:var(--text-muted);opacity:0.5;margin-left:8px;align-self:flex-end;padding-bottom:2px">v2026.07.13-383</span>
+    <span id="build-version" title="Build version — check this against what your developer tells you when reporting an issue, to confirm you're on the file they mean" style="font-size:10px;color:var(--text-muted);opacity:0.5;margin-left:8px;align-self:flex-end;padding-bottom:2px">v2026.07.13-384</span>
   </div>
   <div style="display:flex;align-items:center;gap:0">
     <div id="sync-health-badge" onclick="syncHealthClick()" title="Click to sync now" style="cursor:pointer;border-radius:6px;padding:6px 12px;font-size:13px;font-weight:600;margin-right:12px;display:inline-flex;align-items:center;gap:6px;background:var(--surface2,#242220);border:1px solid var(--border)">
@@ -2951,6 +2963,7 @@ function toggleStudentMoreMenu(event, studentId){
       : `<button onclick="closeStudentMoreMenu();freezeStudent(${s.id})">❄️ Freeze enrollment</button>`}
     <button onclick="closeStudentMoreMenu();openRefundModal(${s.id})">💸 Record refund</button>
     <button onclick="closeStudentMoreMenu();openAddCourseForm(${s.id})">+ Add another course</button>
+    <button onclick="closeStudentMoreMenu();openStudentLinks('${jsString(String(s.id))}')">👥 Link sibling or friend</button>
     <button class="danger" onclick="closeStudentMoreMenu();archiveStudent(${s.id})">🗄 Archive student</button>
   `;
   document.body.appendChild(menu);
@@ -4342,6 +4355,11 @@ function login(role,user={}){
 
 
 async function logout(){
+  // v384: logs still waiting to send live only on this device.
+  try{
+    const waiting=(typeof pendingLogUploads==='function') ? pendingLogUploads().length : 0;
+    if(waiting && typeof confirm==='function' && !confirm(waiting+' log'+(waiting===1?' hasn\'t':'s haven\'t')+' reached the cloud yet.\n\nStay logged in with internet for a minute so '+(waiting===1?'it sends':'they send')+'. Log out anyway?')) return;
+  }catch(_){}
   // End the real Supabase Auth session too, not just the local role flag —
   // otherwise a "logged out" teacher/student would still have a valid
   // session sitting in the browser that auto-resumes on next visit.
@@ -5289,7 +5307,7 @@ function renderStudents(){
     const healthDot=health.level==='ok' ? '' :
       `<span title="${escapeAttr(health.reasons.join(' · '))}" style="display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;vertical-align:middle;background:${health.level==='risk'?'#e05c5c':'#d4a017'}"></span>`;
     return `<tr>
-      <td>${healthDot}<strong>${escapeHtml(s.name)}</strong>${s.staffTeacher?` <span class="badge badge-purple" title="One of our teachers (${escapeAttr(s.staffTeacher)})${s.teacherPayRate!=null&&s.teacherPayRate!==''?' — '+escapeAttr(s.teacherPayRate)+' EGP per lesson to their teacher':''}">🎓 Teacher</span>`:''}${onlineBadge}${linkedBadge}${frozenBadge}${rebuiltBadge}</td>
+      <td>${healthDot}<strong>${escapeHtml(s.name)}</strong>${s.staffTeacher?` <span class="badge badge-purple" title="One of our teachers (${escapeAttr(s.staffTeacher)})${s.teacherPayRate!=null&&s.teacherPayRate!==''?' — '+escapeAttr(s.teacherPayRate)+' EGP per lesson to their teacher':''}">🎓 Teacher</span>`:''}${onlineBadge}${linkedBadge}${(typeof studentLinkBadge==='function')?studentLinkBadge(s):''}${frozenBadge}${rebuiltBadge}</td>
       <td>${escapeHtml(s.instrument)||'—'}</td>
       <td>${escapeHtml(s.teacher)||'—'}</td>
       <td style="white-space:nowrap">${s.lesson_day?escapeHtml(s.lesson_day):'<span style="color:var(--danger,#e06c6c)">no day set</span>'}${s.lessonTime?'<br><span style="color:var(--text-muted);font-size:12px">'+escapeHtml(formatTime12h(s.lessonTime))+'</span>':''}</td>
@@ -6370,8 +6388,13 @@ function openSellProduct(id){
     <div style="margin-bottom:10px;color:var(--text-muted)">In stock: <b>${p.qty||0}</b> · Price ${egp(p.price||0)} each</div>
     <div class="form-field"><label for="sl-qty">How many?</label><input id="sl-qty" type="number" min="1" value="1"></div>
     <div class="form-field"><label for="sl-price">Price each (EGP) — change for a one-off discount</label><input id="sl-price" type="number" min="0" value="${p.price||0}"></div>
-    <div class="form-field"><label for="sl-student-search">Student (optional)</label>
-      <input id="sl-student-search" placeholder="Type a name to search — leave blank for staff / walk-in"
+    <div class="form-field"><label for="sl-for">Who's it for?</label>
+      <select id="sl-for" onchange="sellForChanged()"><option value="student">Student or walk-in · paid now</option><option value="salary">Teacher or staff · from salary</option></select></div>
+    <div class="form-field" id="sl-payee-wrap" style="display:none"><label for="sl-payee">Take it from whose salary?</label>
+      <select id="sl-payee">${salaryPayeeOptionsHtml()}</select>
+      <small style="display:block;color:var(--text-muted);margin-top:4px">Deducted from this month's pay, with the reason on their payslip.</small></div>
+    <div class="form-field" id="sl-student-wrap"><label for="sl-student-search">Student (optional)</label>
+      <input id="sl-student-search" placeholder="Type a name to search — leave blank for a walk-in"
              oninput="filterSaleStudents('${escapeAttr(String(p.id))}')" autocomplete="off">
       <input type="hidden" id="sl-student" value="">
       <div id="sl-student-results" style="margin-top:4px"></div>
@@ -6392,9 +6415,13 @@ function confirmSellProduct(id){
   // junk for the things nobody tracks per person — water, spare strings,
   // whatever staff take. Left blank, the sale still counts for revenue and
   // stock; filled in, it also answers "who still needs their book?".
-  const buyerId=(document.getElementById('sl-student')?.value||'').trim();
+  const payee=(typeof readSalaryPayee==='function') ? readSalaryPayee() : null;   // v384
+  const buyerId=payee ? '' : (document.getElementById('sl-student')?.value||'').trim();
   const buyer=buyerId ? (db.students||[]).find(st=>String(st.id)===String(buyerId)) : null;
   if(qty<=0){ showToast('Enter a quantity.'); return; }
+  if(payee && payee.kind==='none'){ showToast('Choose whose salary to take it from.'); return; }
+  if(payee && salaryAlreadyPaid(payee, currentMonth())
+     && !confirm(payee.name+'\'s pay for '+formatMonthName(currentMonth())+' is already marked paid.\n\nRecord the deduction anyway? It will show on the payslip, but the amount already paid won\'t change.')) return;
   if(qty>(Number(p.qty)||0)){
     if(!confirm('Only '+(p.qty||0)+' in stock but selling '+qty+'.\n\nRecord it anyway? Stock will show as negative until you restock.')) return;
   }
@@ -6413,22 +6440,39 @@ function confirmSellProduct(id){
     unitCost:Number(p.cost)||0,
     month:currentMonth(),
     date:new Date().toISOString().slice(0,10),
-    note
+    // The note carries who it was charged to, so it reads right on every
+    // device; the deduction itself is pd_sale_/sa_sale_<sale id>.
+    note: payee ? ('From '+payee.name+'\'s salary'+(note?' · '+note:'')) : note
   });
   p.qty=(Number(p.qty)||0)-qty;
+  if(payee) chargeSaleToSalary(db.sales[db.sales.length-1], payee, p.name);
   save();
   if(typeof syncSaleToSupabase==='function'){ try{ syncSaleToSupabase(db.sales[db.sales.length-1]); }catch(_){} }
   if(typeof syncProductToSupabase==='function'){ try{ syncProductToSupabase(p); }catch(_){} }
   closeModal(); renderProducts();
   if(typeof renderOverview==='function') renderOverview();
-  showToast('Sold '+qty+' × '+p.name+' — '+egp(qty*unitPrice));
+  if(payee && typeof renderTeachers==='function'){ try{ renderTeachers(); }catch(_){} }
+  if(payee && typeof refreshStaffViews==='function'){ try{ refreshStaffViews(); }catch(_){} }
+  showToast('Sold '+qty+' × '+p.name+' — '+egp(qty*unitPrice)+(payee?' · taken from '+payee.name+'\'s salary':''));
 }
 
 function deleteSale(saleId){
   const sale=(db.sales||[]).find(x=>String(x.id)===String(saleId));
   if(!sale) return;
-  if(!confirm('Remove this sale of '+sale.qty+' × '+sale.productName+'?\n\nThe stock is put back.')) return;
+  const onSalary=(typeof saleSalaryDeduction==='function') ? saleSalaryDeduction(saleId) : null;
+  if(!confirm('Remove this sale of '+sale.qty+' × '+sale.productName+'?\n\nThe stock is put back.'+(onSalary?'\nThe deduction from '+onSalary.name+'\'s salary is removed too.':''))) return;
   if(typeof logRecordDeletion==='function') logRecordDeletion('sale', sale, 'sale removed');
+  if(onSalary){   // v384
+    if(onSalary.kind==='teacher'){
+      if(typeof logRecordDeletion==='function') logRecordDeletion('payrollDeduction', onSalary.rec, 'Its sale was removed');
+      db.payrollDeductions=payrollDeductionsList().filter(x=>x!==onSalary.rec); deletePayrollDeductionFromSupabase(onSalary.rec.id);
+    } else {
+      if(typeof logRecordDeletion==='function') logRecordDeletion('staffAdjustment', onSalary.rec, 'Its sale was removed');
+      db.staffAdjustments=staffAdjustmentsList().filter(x=>x!==onSalary.rec); staffCloud('staff_adjustments','delete', null, onSalary.rec.id);
+    }
+    if(typeof renderTeachers==='function'){ try{ renderTeachers(); }catch(_){} }
+    if(typeof refreshStaffViews==='function'){ try{ refreshStaffViews(); }catch(_){} }
+  }
   const p=(db.products||[]).find(x=>String(x.id)===String(sale.productId));
   if(p) p.qty=(Number(p.qty)||0)+(Number(sale.qty)||0);
   db.sales=(db.sales||[]).filter(x=>String(x.id)!==String(saleId));
@@ -6526,7 +6570,7 @@ function renderProducts(){
     const rows=stats.rows.slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
     salesEl.innerHTML=rows.length ? rows.map(sa=>`<tr>
       <td>${escapeHtml(formatLedgerDate(sa.date))}</td>
-      <td>${escapeHtml(sa.productName||'?')}${sa.studentName?`<br><span style="font-size:11px;color:var(--text-muted)">→ ${escapeHtml(sa.studentName)}</span>`:''}</td>
+      <td>${escapeHtml(sa.productName||'?')}${sa.studentName?`<br><span style="font-size:11px;color:var(--text-muted)">→ ${escapeHtml(sa.studentName)}</span>`:''}${(()=>{ const d=(typeof saleSalaryDeduction==='function')?saleSalaryDeduction(sa.id):null; return d?`<br><span class="badge badge-amber" style="font-size:10px" title="Deducted from ${escapeAttr(d.name||'')}'s pay for ${escapeAttr(formatMonthName(d.rec.month||''))}">From salary · ${escapeHtml(d.name||'')}</span>`:''; })()}</td>
       <td>${sa.qty}</td>
       <td>${egp((Number(sa.qty)||0)*(Number(sa.unitPrice)||0))}</td>
       <td style="color:var(--text-muted)">${escapeHtml(sa.note||'')}</td>
@@ -8870,6 +8914,10 @@ function groupRenewalsByFamily(rows){
     const idx=byNumber[k].concat(byNumber['o'+k.slice(1)]||[]);
     idx.forEach(i=>{ parent[find(i)]=find(idx[0]); });
   });
+  // v384: siblings and friends Mario linked by hand renew together too.
+  const byLink={};
+  eligible.forEach((row,i)=>{ const g=(typeof studentLinkGroupOf==='function') ? studentLinkGroupOf(row.s) : null; if(g) (byLink[g.id]=byLink[g.id]||[]).push(i); });
+  Object.values(byLink).forEach(idx=>idx.forEach(i=>{ parent[find(i)]=find(idx[0]); }));
   rows.forEach(row=>{
     const i=eligible.indexOf(row);
     const grouped=i>=0 && eligible.some((_,j)=>j!==i && find(j)===find(i));
@@ -8880,10 +8928,12 @@ function groupRenewalsByFamily(rows){
   Object.keys(byPhone).forEach(key=>{
     const members=byPhone[key];
     if(members.length===1){ out.push({...members[0], members:[members[0]]}); return; }
+    const linkGroup=(typeof studentLinkGroupFor==='function') ? studentLinkGroupFor(members.map(m=>m.s)) : null;
     out.push({
       s:members[0].s,
       isFamily:true,
-      familyPhone:familySharedPhone(members.map(m=>m.s)),
+      linkGroup,
+      familyPhone:(linkGroup && studentLinkSendPhone(linkGroup)) || familySharedPhone(members.map(m=>m.s)),
       members,
       courses:members.reduce((acc,m)=>acc.concat(m.courses||[m.s]), []),
       lessonCount:members.reduce((sum,m)=>sum+(m.lessonCount||0), 0),
@@ -8911,8 +8961,13 @@ function sendFamilyRenewalReminder(memberIdsCsv){
     const members=ids.map(id=>(db.students||[]).find(s=>String(s.id)===String(id))).filter(Boolean);
     if(!members.length){ showToast('Could not find those students.'); return; }
 
-    const phone=familySharedPhone(members);
-    if(!phone){ showToast('No parent phone on file.'); return; }
+    const linkGroup=(typeof studentLinkGroupFor==='function') ? studentLinkGroupFor(members) : null;
+    const phone=(linkGroup && studentLinkSendPhone(linkGroup)) || familySharedPhone(members);
+    if(!phone){ showToast('No phone on file for this group.'); return; }
+    // v384: sent to one of the students' OWN phone (friends, or an older
+    // sibling) — greet that student, not "dear" parent.
+    const sendTo=linkGroup ? studentLinkSendMember(linkGroup) : null;
+    const toStudent=!!(sendTo && !reminderGoesToParent(sendTo) && members.some(m=>String(m.id)===String(sendTo.id)));
 
     // One clause per COURSE, grouped under each student's name, so a
     // sibling who takes two instruments still reads correctly.
@@ -8970,8 +9025,12 @@ function sendFamilyRenewalReminder(memberIdsCsv){
     // one child's name.
     const names=perStudent.map(p=>p.firstName);
     const nameList=names.length>1 ? names.slice(0,-1).join(', ')+' & '+names[names.length-1] : names[0];
-    const message='Hello dear! '+REMINDER_E(0x1F60A)+'\n'+
-      'Hope '+nameList+(names.length>1?' are enjoying their':' is enjoying the')+' sessions at Cymatics '+REMINDER_E(0x1F3B6)+'\n'+
+    const meFirst=toStudent ? (sendTo.first_name||String(sendTo.name||'').split(' ')[0]) : '';
+    const others=toStudent ? perStudent.filter(p=>String(p.student.id)!==String(sendTo.id)).map(p=>p.firstName) : [];
+    const otherList=others.length>1 ? others.slice(0,-1).join(', ')+' & '+others[others.length-1] : (others[0]||'');
+    const message=(toStudent
+        ? 'Hello '+meFirst+'! '+REMINDER_E(0x1F60A)+'\n'+'Hope you'+(otherList?' & '+otherList+' are':' are')+' enjoying your sessions at Cymatics '+REMINDER_E(0x1F3B6)+'\n'
+        : 'Hello dear! '+REMINDER_E(0x1F60A)+'\n'+'Hope '+nameList+(names.length>1?' are enjoying their':' is enjoying the')+' sessions at Cymatics '+REMINDER_E(0x1F3B6)+'\n')+
       '\n'+
       'Just a reminder that the payment for '+monthName+' is due today:\n'+
       (sameSchedule?'':'\n')+clauseBlock+'\n'+
@@ -8980,7 +9039,7 @@ function sendFamilyRenewalReminder(memberIdsCsv){
       '\n'+
       reminderInstaPay()+'\n'+
       '\n'+
-      'Can\'t wait to see '+(names.length>1?'them':names[0])+'! '+REMINDER_E(0x2728);
+      (toStudent ? 'Can\'t wait to see you'+(others.length?' all':'')+'! ' : 'Can\'t wait to see '+(names.length>1?'them':names[0])+'! ')+REMINDER_E(0x2728);
 
     const win=window.open(whatsAppSendUrl(phone, message), '_blank');
     if(!win){
@@ -9201,7 +9260,7 @@ function renderRenewalsDue(opts){
       (dayFilter && familyRows.length ? 'No renewals due on '+escapeHtml(dayFilter)+'.' : 'No renewals due right now.')+'</div></div>';
     return;
   }
-  host.innerHTML=shownRows.map(({s,courses,lessonCount,amount,remindedAt,isCustomPay,deductionCount,nextMonthName,needsLessonDay,isBundleRow,sessionsCompleted,sessionsTotal,isFamily,members})=>{
+  host.innerHTML=shownRows.map(({s,courses,lessonCount,amount,remindedAt,isCustomPay,deductionCount,nextMonthName,needsLessonDay,isBundleRow,sessionsCompleted,sessionsTotal,isFamily,members,linkGroup})=>{
     // ── FAMILY ROW: siblings on one parent number ──────────────────────
     // One combined reminder (the parent gets a single message for all
     // their children), but a SEPARATE Renew button per student. Renewing
@@ -9234,14 +9293,16 @@ function renderRenewalsDue(opts){
       return `<div class="unpaid-item" style="align-items:flex-start">
         <div>
           <div class="unpaid-name">${names}
-            <span class="badge badge-purple" style="font-size:10px" title="Same parent phone — one payment covers all of them">👪 ${members.length} students</span>
+            ${linkGroup
+              ? `<span class="badge badge-purple" style="font-size:10px;cursor:pointer" title="Linked by you — one combined reminder${studentLinkSendPhone(linkGroup)?' to '+escapeAttr(studentLinkSendLabel(linkGroup)):''}. Tap to change." onclick="openStudentLinks('${jsString(String(members[0].s.id))}')">${linkGroup.label==='friend'?'🤝 Friends':'👥 Siblings'} · ${members.length}</span>`
+              : `<span class="badge badge-purple" style="font-size:10px" title="Same parent phone — one payment covers all of them">👪 ${members.length} students</span>`}
             ${famRemindedBadge} ${famDeductionBadge}
           </div>
           ${perMember}
         </div>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end">
           <span style="font-size:12px;color:var(--text-muted)">${escapeHtml(nextMonthName)} total: <b style="color:var(--gold)">${lessonCount} lesson${lessonCount===1?'':'s'} · ${egp(amount)}</b></span>
-          <button class="btn btn-sm" onclick="sendFamilyRenewalReminder('${escapeAttr(memberIds)}')" title="One WhatsApp message to the parent covering every student">${remindedAt?'📱 Remind Again':'📱 Reminder'}</button>
+          <button class="btn btn-sm" onclick="sendFamilyRenewalReminder('${escapeAttr(memberIds)}')" title="${linkGroup?'One WhatsApp message covering everyone in this group':'One WhatsApp message to the parent covering every student'}">${remindedAt?'📱 Remind Again':'📱 Reminder'}</button>
           <button class="btn btn-sm btn-gold" onclick="renewFamilyAll('${escapeAttr(courses.map(c=>c.id).join(','))}')" title="Renew every student in this family at once, each on their own current schedule">🔁 Renew all</button>
           ${renewButtons}
           <button class="btn btn-sm" title="Hide this family from the list" onclick="dismissFromRenewalsDue('${escapeAttr(courses.map(c=>c.id).join(','))}')">✕</button>
@@ -10063,6 +10124,8 @@ logger.innerHTML=(!lessonStudents.length ? `<tr class="adm-empty-row"><td colspa
     </td>
     <td><button class="btn btn-gold btn-sm" onclick="addLesson(${s.id})">Log</button></td>
    </tr>`).join('');
+   // v384: decorate straight away, so the row never flashes bare after a tap.
+   if(typeof admDecorateLogger==='function' && typeof ADM_IN_BROWSER==='function' && ADM_IN_BROWSER()){ try{ admDecorateLogger(); }catch(_){} }
  }
  if(ledger){
    
@@ -12075,6 +12138,7 @@ const DELETABLE_RECORD_TYPES={
   eventAct:         {nested:'acts',                 label:'Event act',        describe:r=>((r.item||{}).number||'?')+' '+(((r.item||{}).songs||[])[0]||'')+' — '+(r.eventName||'event')},
   exception:        {collection:'exceptions',       label:'Exception',        describe:r=>(r.studentName||'?')+' — '+(r.date||'?')},
   academyClosure:   {collection:'academyClosures',  label:'Academy closed day', describe:r=>(r.date||'?')+(r.name?' — '+r.name:'')},
+  studentLinkGroup: {collection:'studentLinks',     label:'Siblings / friends link', describe:r=>(r.label==='friend'?'Friends':'Siblings')+': '+((r.members||[]).map(m=>m.name).join(', ')||'?')},
   staffMember:      {collection:'staff',            label:'Staff member',     describe:r=>(r.name||'?')+(r.role?' — '+r.role:'')+' · '+(Number(r.salary)||0)+' EGP'},
   staffAdjustment:  {collection:'staffAdjustments', label:'Staff bonus / deduction', describe:r=>(r.staffName||'?')+' — '+(r.month||'')+' · '+(r.kind==='bonus'?'+ ':'− ')+(Number(r.amount)||0)+(r.reason?' · '+r.reason:'')}
 };
@@ -12132,6 +12196,7 @@ function pushRestoredRecordToCloud(type, r){
         ...(r.sessionMinutes!=null?{session_minutes:Number(r.sessionMinutes)||45}:{})}])
         .then(({error})=>{ if(error) console.warn('Instrument restore failed:', error.message); });
     case 'payrollDeduction': return call(typeof syncPayrollDeductionToSupabase==='function' ? syncPayrollDeductionToSupabase : null);
+    case 'studentLinkGroup': return (typeof syncStudentLinksToSupabase==='function') ? syncStudentLinksToSupabase() : undefined;
     case 'refund':
       if(!window.supabaseClientV1) return;
       return window.supabaseClientV1.from('refunds').insert([{
@@ -16962,13 +17027,14 @@ async function _autoLoadFromCloudImpl(){
      (lessons?.length||0)+' lessons · '+
      (payments?.length||0)+' payments';
    try{
-     const {data:meta}=await client.from('app_meta').select('key,value_string').in('key',['policy_message','policy_link','policy_version','log_purge_rules','academy_closures']);
+     const {data:meta}=await client.from('app_meta').select('key,value_string').in('key',['policy_message','policy_link','policy_version','log_purge_rules','academy_closures','student_links']);
      if(Array.isArray(meta)){
        const m={}; meta.forEach(r=>{ m[r.key]=r.value_string||''; });
        let version=null;
        try{ version=m.policy_version ? JSON.parse(m.policy_version) : null; }catch(_){ version=null; }
        try{ const pr=m.log_purge_rules ? JSON.parse(m.log_purge_rules) : null; if(Array.isArray(pr)) db.logPurgeRules=pr; }catch(_){}
        try{ const ac=m.academy_closures ? JSON.parse(m.academy_closures) : null; if(Array.isArray(ac)) db.academyClosures=ac; }catch(_){}   // v383
+       try{ const sl=m.student_links ? JSON.parse(m.student_links) : null; if(Array.isArray(sl)) db.studentLinks=sl; }catch(_){}   // v384
        db.policySettings={message:m.policy_message||'', link:m.policy_link||'', version};
      }
    }catch(_){}
@@ -17325,6 +17391,7 @@ function updateSyncHealthBadge(){
   const online=(typeof navigator==='undefined') || navigator.onLine!==false;
   let pending=0;
   try{ pending=(typeof window.getOutboxCount==='function') ? window.getOutboxCount() : 0; }catch(e){ pending=0; }
+  try{ if(typeof pendingLogUploads==='function') pending+=pendingLogUploads().length; }catch(e){}   // v384
 
   const notSaved=window.__notSavedCount||0, inFlight=window.__writesInFlight||0;
   if(notSaved>0){
@@ -21195,7 +21262,14 @@ function saveTeacherLessonLogNow(logId, lessonIdHint, studentNameHint){
 
 async function syncLessonLogToSupabase(log){
   try{
-    if(!window.supabaseClientV1) return;
+    // v384: the app was still connecting (slow phone, weak signal). This
+    // used to return silently — the log stayed only on the phone with
+    // nothing to say so. Queue it; the retry sends it once connected.
+    if(!window.supabaseClientV1){
+      const written=log && ['topicCovered','teacherNotes','lessonNotes','nextLessonGoal','homework'].some(k=>String(log[k]||'').trim());
+      if(written && typeof window.enqueueLessonLogRetry==='function'){ window.__lastLogSyncError='not connected yet'; window.enqueueLessonLogRetry(log); }
+      return;
+    }
     // Resolve the teacher name robustly. The lesson_updates RLS INSERT
     // policy requires lower(teacher_id) = lower(current_teacher_name()),
     // so a blank or stale teacher_id is a guaranteed 403 for a teacher
@@ -21311,27 +21385,38 @@ window.enqueueLessonLogRetry=function(log){
   if(!log || log.lessonId==null) return;
   const key=String(log.lessonId);
   db.pendingLessonLogSyncs=db.pendingLessonLogSyncs||{};
-  const attempts=(db.pendingLessonLogSyncs[key]?.attempts||0)+1;
-  if(attempts>window.MAX_LESSON_LOG_RETRIES){
-    delete db.pendingLessonLogSyncs[key];
-    if(typeof save==='function') save();
-    if(!window._lessonLogGaveUpWarned){
-      window._lessonLogGaveUpWarned=true;
-      console.warn('Lesson log sync keeps being rejected by the server — retries paused. Fix the cause (see Sync Issues), then use "Push to Cloud" on the Cloud tab.');
-    }
-    return;
+  const attempts=Math.max(db.pendingLessonLogSyncs[key]?.attempts||0, window.__logRetryCarry||0)+1;
+  // v384: a log is NEVER dropped from the queue. Dropping it after 5 tries
+  // is how Mr Ayman's December logs sat on his phone, invisible, until he
+  // happened to reopen the app (29 Dec). After 5 quick tries it slows down
+  // to one try every few minutes instead, and stays counted in the
+  // "waiting to send" line until the cloud accepts it.
+  if(attempts>window.MAX_LESSON_LOG_RETRIES && !window._lessonLogGaveUpWarned){
+    window._lessonLogGaveUpWarned=true;
+    console.warn('Lesson log sync keeps being rejected — now retrying every few minutes. See Sync Issues.');
   }
-  db.pendingLessonLogSyncs[key]={log, attempts};
+  db.pendingLessonLogSyncs[key]={log, attempts, lastTry:Date.now(), error:window.__lastLogSyncError||''};
   if(typeof save==='function') save();
 };
+// How long to wait before the next try: quick at first, then every few minutes.
+window.LOG_RETRY_SLOW_MS=3*60*1000;
+function lessonLogRetryDue(entry, now){
+  if(!entry || (entry.attempts||0)<=window.MAX_LESSON_LOG_RETRIES) return true;
+  return !entry.lastTry || (now-entry.lastTry)>=window.LOG_RETRY_SLOW_MS;
+}
 window.flushLessonLogRetries=async function(){
   const entries=Object.entries(db.pendingLessonLogSyncs||{});
   if(!entries.length || !window.supabaseClientV1) return;
+  const now=Date.now(), force=!!(arguments[0] && arguments[0].force);
   for(const [lessonId, entry] of entries){
+    if(!force && !lessonLogRetryDue(entry, now)) continue;
     // Remove first; syncLessonLogToSupabase re-enqueues on renewed failure,
-    // so a still-broken write stays queued without duplicating.
+    // so a still-broken write stays queued without duplicating. The attempt
+    // count is carried over so the slow-down still applies.
     delete db.pendingLessonLogSyncs[lessonId];
+    window.__logRetryCarry=entry.attempts||0;
     try{ await syncLessonLogToSupabase(entry.log || entry); }catch(e){ /* re-enqueued inside on failure */ }
+    window.__logRetryCarry=0;
   }
   if(typeof save==='function') save();
 };
@@ -21591,6 +21676,7 @@ function openAdminStudentProfile(studentId,studentName){
           <div class="card-title">Student Profile</div>
           <h2 style="font-family:'DM Serif Display',serif;margin-bottom:4px">${escapeHtml(student.name||'Student')}</h2>
           <div class="teacher-row-meta">${escapeHtml(student.instrument||'No instrument')} - ${escapeHtml(student.lesson_day||'No lesson day')} - ${escapeHtml(PLAN_LABELS[student.plan]||student.plan||'No plan')}</div>
+          ${(typeof studentLinkBadge==='function') ? studentLinkBadge(student, true) : ''}
         </div>
         <button class="btn btn-sm" onclick="document.getElementById('admin-student-profile-detail').innerHTML=''">Close</button>
       </div>
@@ -30028,7 +30114,7 @@ function addPayrollDeduction(teacherName){
 }
 function removePayrollDeduction(id, teacherName){
   const d=payrollDeductionsList().find(x=>String(x.id)===String(id)); if(!d) return;
-  if(!confirm('Remove the deduction of '+egp(Number(d.amount)||0)+' ('+(d.reason||'')+')?')) return;
+  if(!confirm('Remove the deduction of '+egp(Number(d.amount)||0)+' ('+(d.reason||'')+')?'+(String(d.id).startsWith('pd_sale_')?'\n\nThe product sale stays recorded — they\'ll need to pay for it another way.':''))) return;
   if(typeof logRecordDeletion==='function') logRecordDeletion('payrollDeduction', d, 'Removed in Payroll');
   db.payrollDeductions=payrollDeductionsList().filter(x=>String(x.id)!==String(id));
   save(); deletePayrollDeductionFromSupabase(id);
@@ -30178,7 +30264,7 @@ function addStaffAdjustment(id){
 }
 function removeStaffAdjustment(adjId){
   const a=staffAdjustmentsList().find(x=>String(x.id)===String(adjId)); if(!a) return;
-  if(!confirm('Remove the '+(a.kind==='bonus'?'bonus':'deduction')+' of '+egp(Number(a.amount)||0)+(a.reason?' ('+a.reason+')':'')+'?')) return;
+  if(!confirm('Remove the '+(a.kind==='bonus'?'bonus':'deduction')+' of '+egp(Number(a.amount)||0)+(a.reason?' ('+a.reason+')':'')+'?'+(String(a.id).startsWith('sa_sale_')?'\n\nThe product sale stays recorded — they\'ll need to pay for it another way.':''))) return;
   if(typeof logRecordDeletion==='function') logRecordDeletion('staffAdjustment', a, 'Removed in Payroll');
   db.staffAdjustments=staffAdjustmentsList().filter(x=>String(x.id)!==String(adjId));
   staffCloud('staff_adjustments','delete', null, adjId);
@@ -31073,7 +31159,7 @@ function tvEnsureShell(){
   let root=document.getElementById('tv2');
   if(!root){
     root=document.createElement('div'); root.id='tv2'; root.className='tv2';
-    root.innerHTML='<nav class="tv-tabs" id="tv-tabs" aria-label="Teacher sections"></nav><main class="tv-main" id="tv-main"></main>';
+    root.innerHTML='<nav class="tv-tabs" id="tv-tabs" aria-label="Teacher sections"></nav><div id="tv-wait" style="display:none" role="status"></div><main class="tv-main" id="tv-main"></main>';
     view.appendChild(root);
     root.addEventListener('click', tvOnClick);
   }
@@ -31717,6 +31803,7 @@ function openStudentActions(id){
    ${s.frozen?it('▶️','Resume enrollment','Lessons start again','resumeStudent('+s.id+')'):it('❄️','Freeze enrollment','Pause lessons','freezeStudent('+s.id+')')}
    ${it('💸','Record refund','Money back, logged in Finances','openRefundModal('+s.id+')')}
    ${it('+','Add another course','Second instrument or teacher','openAddCourseForm('+s.id+')')}
+   ${it('👥','Link sibling or friend','Renew together, one combined reminder',"openStudentLinks('"+jsString(String(s.id))+"')")}
    ${it('🗄','Archive student','Hidden; can be restored','archiveStudent('+s.id+')','danger')}
    </div>`);
 }
@@ -31762,21 +31849,53 @@ function admAttDays(){
 function admPickAttDay(dn){ window._admLoggerDayTouched=true; const s=document.getElementById('lesson-day-filter'); if(s) s.value=dn; renderLessons(); }
 function admQuickLog(id, status){
   const sel=document.getElementById('lesson_status_'+id); if(!sel) return;
+  // v384: one tap = one lesson. A second tap while it saves is ignored.
+  window.__admLogBusy=window.__admLogBusy||{};
+  if(window.__admLogBusy[id]) return;
+  window.__admLogBusy[id]=true; setTimeout(()=>{ delete window.__admLogBusy[id]; }, 900);
+  if(window.__admLogAgain) delete window.__admLogAgain[id];
   sel.value=status; addLesson(id);
 }
+// The lesson already marked (attended or absent) on the row's date, if any.
+function admLoggerIndex(){
+  const m=new Map();
+  (db.lessons||[]).forEach(l=>{
+    if((l.status_record||'active')==='archived' || !l.date) return;
+    if(String(l.status||'scheduled').toLowerCase()==='scheduled') return;
+    m.set(String(l.studentId)+'|'+l.date, l);
+  });
+  return m;
+}
+function admLogAgain(id){ window.__admLogAgain=window.__admLogAgain||{}; window.__admLogAgain[id]=true; admDecorateLogger(); }
 function admLoggerAbsent(id){
   const s=(db.students||[]).find(x=>String(x.id)===String(id));
   const opts=['absent_paid','absent_excused','sickness','teacher_absent','exception'];
   openModal('Absent · '+(s?s.name:''), `<p class="adm-act-sub">What kind of absence? Excused, sickness and teacher absent become make-ups owed.</p><div class="adm-acts">${opts.map(k=>`<button type="button" class="adm-act" onclick="closeModal();admQuickLog(${Number(id)},'${k}')"><span class="adm-act-ic">•</span><span><b>${escapeHtml(STATUS_LABELS[k]||k)}</b></span><span class="adm-act-chev">›</span></button>`).join('')}</div>`);
 }
 function admDecorateLogger(){
-  document.querySelectorAll('#lesson-logger tr').forEach(r=>{
-    if(r.querySelector('.adm-q')) return;
+  const rows=document.querySelectorAll('#lesson-logger tr'); if(!rows.length) return;
+  const idx=admLoggerIndex();
+  rows.forEach(r=>{
     const b=r.querySelector('button[onclick^="addLesson("]'); if(!b) return;
     const id=(b.getAttribute('onclick').match(/addLesson\((\d+)\)/)||[])[1]; if(!id) return;
-    const q=document.createElement('div'); q.className='adm-q';
-    q.innerHTML=`<button type="button" class="btn ok" onclick="admQuickLog(${id},'attended')" aria-label="Attended" title="Attended">✓</button><button type="button" class="btn no" onclick="admLoggerAbsent(${id})">Absent</button>`;
-    b.parentNode.appendChild(q);
+    // v384: a row whose lesson is already marked for that date says so
+    // ("✓ Attended") instead of offering ✓ again — the missing feedback
+    // is what made a first tap look like it did nothing.
+    const inp=document.getElementById('lesson_date_'+id);
+    const date=inp && typeof dmyToIso==='function' ? dmyToIso(inp.value||'') : '';
+    const done=(date && !(window.__admLogAgain||{})[id]) ? idx.get(String(id)+'|'+date) : null;
+    const key=done ? 'd'+done.id+done.status : 'open';
+    let q=r.querySelector('.adm-q');
+    if(q && q.dataset.k===key) return;
+    if(!q){ q=document.createElement('div'); q.className='adm-q'; b.parentNode.appendChild(q);
+      if(inp && !inp.dataset.admWatch){ inp.dataset.admWatch='1'; inp.addEventListener('input', ()=>admDecorateLogger()); inp.addEventListener('change', ()=>admDecorateLogger()); } }
+    q.dataset.k=key;
+    if(done){
+      const att=done.status==='attended';
+      q.innerHTML=`<span class="adm-done ${att?'is-ok':'is-no'}" title="Already marked for ${escapeAttr(formatDateDMY(date))} — edit it in the Attendance Ledger">${att?'✓ ':''}${escapeHtml(STATUS_LABELS[done.status]||done.status)}</span><button type="button" class="btn adm-again" onclick="admLogAgain(${id})" aria-label="Log another lesson this day" title="Log another lesson this day">＋</button>`;
+    } else {
+      q.innerHTML=`<button type="button" class="btn ok" onclick="admQuickLog(${id},'attended')" aria-label="Attended" title="Attended">✓</button><button type="button" class="btn no" onclick="admLoggerAbsent(${id})">Absent</button>`;
+    }
   });
 }
 
@@ -32386,6 +32505,339 @@ if(typeof document!=='undefined'){
   });
   document.addEventListener('keydown', e=>{ if(e.key==='Escape' && document.querySelector('.card.adm-sheet.open')){ const m=document.getElementById('app-modal'); if(!(m && m.style.display==='flex')) admCloseSheet(); } });
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', admLayoutV3); else admLayoutV3();
+}
+</script>
+
+
+<script>
+// ═══════════════════════════════════════════════════════════════════════
+// v384 (2 Jan 2027)
+//  1. Logs waiting to send — shown to the teacher, retried every few
+//     minutes, and reported to the admin's Log coverage.
+//  2. Products taken from a teacher's or staff member's salary.
+//  3. Siblings & friends linked by hand: renew together, one reminder.
+// ═══════════════════════════════════════════════════════════════════════
+
+// ── 1. Logs waiting to send ─────────────────────────────────────────────
+// Mr Ayman's December logs (29 Dec 2026) sat on his phone for weeks: the
+// upload failed, the app stopped retrying, and nothing on screen said so.
+function pendingLogUploads(){
+  const q=(typeof db!=='undefined' && db && db.pendingLessonLogSyncs) || {};
+  const has=l=>(typeof lessonLogHasWriting==='function') ? lessonLogHasWriting(l)
+    : ['topicCovered','teacherNotes','lessonNotes','nextLessonGoal','homework'].some(k=>String(l[k]||'').trim());
+  return Object.entries(q).map(([lessonId,e])=>({lessonId, log:(e && e.log) || e, attempts:(e && e.attempts)||0, lastTry:e && e.lastTry, error:(e && e.error)||''}))
+    .filter(x=>x.log && typeof x.log==='object' && has(x.log)
+      && !(typeof logIsBeforeCutoff==='function' && logIsBeforeCutoff(x.log)))
+    .sort((a,b)=>String(a.log.lessonDate||'').localeCompare(String(b.log.lessonDate||'')));
+}
+function logWaitItemLabel(x){
+  const d=x.log.lessonDate ? (typeof formatTeacherLessonDate==='function' ? formatTeacherLessonDate(x.log.lessonDate) : x.log.lessonDate) : 'no date';
+  return (x.log.studentName||'Student')+' · '+d;
+}
+window.__logWaitOpen=false;
+function updateLogWaitBanner(){
+  const el=document.getElementById('tv-wait'); if(!el) return;
+  const items=pendingLogUploads();
+  if(!items.length){ if(el.style.display!=='none'){ el.style.display='none'; el.innerHTML=''; } return; }
+  const n=items.length, online=(typeof navigator==='undefined') || navigator.onLine!==false;
+  const word=n===1?'log':'logs';
+  const sig=n+'|'+online+'|'+window.__logWaitOpen+'|'+(window.__logWaitSending?1:0);
+  if(el.dataset.sig===sig && el.style.display!=='none') return;
+  el.dataset.sig=sig; el.style.display='';
+  el.innerHTML=`<div class="tv-wrap"><div class="tv-wait-box${online?'':' off'}"><div class="tv-wait-row"><span>⚠ <b>${n} ${word} waiting to send</b> — ${online
+      ? 'keep the app open with internet.'
+      : 'you\'re offline. They\'re saved on this phone and send when you\'re back online. Don\'t log out or clear the app.'}</span>
+    <span style="display:flex;gap:8px"><button type="button" onclick="window.__logWaitOpen=!window.__logWaitOpen;updateLogWaitBanner()">${window.__logWaitOpen?'Hide':'Which?'}</button>${online?`<button type="button" onclick="sendWaitingLogsNow()"${window.__logWaitSending?' disabled':''}>${window.__logWaitSending?'Sending…':'Send now'}</button>`:''}</span></div>
+    ${window.__logWaitOpen?`<ul>${items.slice(0,20).map(x=>`<li>${escapeHtml(logWaitItemLabel(x))}</li>`).join('')}${n>20?`<li>…and ${n-20} more</li>`:''}</ul>`:''}</div></div>`;
+}
+async function sendWaitingLogsNow(){
+  if(window.__logWaitSending) return;
+  window.__logWaitSending=true; updateLogWaitBanner();
+  const before=pendingLogUploads().length;
+  try{ if(typeof window.flushLessonLogRetries==='function') await window.flushLessonLogRetries({force:true}); }catch(_){}
+  window.__logWaitSending=false;
+  const left=pendingLogUploads().length;
+  updateLogWaitBanner(); if(typeof updateSyncHealthBadge==='function') updateSyncHealthBadge();
+  syncLogUploadStatusToSupabase(true);
+  if(typeof showToast==='function') showToast(left ? (left+' still waiting'+(window.__lastLogSyncError?' — '+window.__lastLogSyncError:'')+'. Screenshot this for the admin.') : ('✓ '+before+' sent'));
+}
+
+// The teacher's phone tells the admin what it still holds (table
+// log_upload_status — LOG_UPLOAD_STATUS.sql). One row per teacher.
+async function syncLogUploadStatusToSupabase(force){
+  try{
+    if(!window.supabaseClientV1 || window._noLogUploadStatusTable) return;
+    if(typeof session==='undefined' || !session || session.role!=='teacher' || !session.name) return;
+    if(typeof navigator!=='undefined' && navigator.onLine===false) return;
+    const items=pendingLogUploads();
+    const sig=items.map(x=>x.lessonId).sort().join(',');
+    const last=window.__logStatusSent||null, now=Date.now();
+    if(!force && last){
+      const gap=now-last.at;
+      if(sig===last.sig && gap<(items.length?10*60000:6*3600000)) return;   // nothing new
+      if(sig!==last.sig && gap<60000) return;                               // at most once a minute
+    }
+    window.__logStatusSent={sig, at:now};
+    const oldest=items.reduce((m,x)=>{ const t=x.log.writtenAt||x.log.lessonDate||''; return (!m || (t && t<m)) ? t : m; }, '');
+    const {error}=await window.supabaseClientV1.from('log_upload_status').upsert({
+      teacher_name:session.name,
+      pending_count:items.length,
+      pending_items:items.slice(0,30).map(x=>({lesson_id:String(x.lessonId), student:x.log.studentName||'', date:x.log.lessonDate||''})),
+      last_error:items.length ? (items[items.length-1].error || window.__lastLogSyncError || '') : '',
+      oldest_at:oldest||null,
+      device:(typeof navigator!=='undefined' && navigator.userAgent) ? String(navigator.userAgent).slice(0,160) : '',
+      updated_at:new Date().toISOString()
+    }, {onConflict:'teacher_name'});
+    if(error){
+      if(/log_upload_status|does not exist|schema cache|relation/i.test(error.message||'')) window._noLogUploadStatusTable=true;
+      else window.__logStatusSent=null;
+    }
+  }catch(_){ window.__logStatusSent=null; }
+}
+// Admin: read what teachers' phones are still holding.
+async function loadLogUploadStatus(){
+  if(!window.supabaseClientV1) return null;
+  try{
+    const {data, error}=await window.supabaseClientV1.from('log_upload_status').select('*');
+    if(error){ window.__logUploadStatus={missing:/log_upload_status|does not exist|schema cache|relation/i.test(error.message||''), rows:[], at:Date.now()}; }
+    else window.__logUploadStatus={missing:false, rows:data||[], at:Date.now()};
+  }catch(_){ window.__logUploadStatus={missing:false, rows:[], at:Date.now()}; }
+  return window.__logUploadStatus;
+}
+function logUploadAgo(iso){
+  if(!iso) return 'never';
+  const m=Math.floor((Date.now()-new Date(iso).getTime())/60000);
+  if(m<1) return 'just now'; if(m<60) return m+' min ago'; if(m<1440) return Math.floor(m/60)+' h ago';
+  const d=Math.floor(m/1440); return d===1?'yesterday':d+' days ago';
+}
+function logUploadNoticeHtml(){
+  const st=window.__logUploadStatus;
+  if(!st) return '';
+  if(st.missing) return '<div class="lus-note" style="font-size:12px;color:var(--text-muted);margin-bottom:10px">📤 To see logs still waiting on teachers\' phones, run <b>LOG_UPLOAD_STATUS.sql</b> once in Supabase.</div>';
+  const waiting=(st.rows||[]).filter(r=>Number(r.pending_count)>0)
+    .sort((a,b)=>Number(b.pending_count)-Number(a.pending_count));
+  if(!waiting.length) return '<div class="lus-note" style="font-size:12px;color:var(--text-muted);margin-bottom:10px">📤 No logs waiting on teachers\' phones.</div>';
+  return `<div class="lus-note" style="padding:10px 12px;border:1px solid #6a5424;background:#2a2110;border-radius:10px;margin-bottom:12px;font-size:13px;line-height:1.55;color:#f0d78c">
+    <b>📤 Waiting on a teacher's phone — not in the cloud yet</b>
+    ${waiting.map(r=>{
+      const items=Array.isArray(r.pending_items)?r.pending_items:[];
+      const list=items.slice(0,6).map(i=>escapeHtml((i.student||'?')+' '+(i.date?formatDateDMY(i.date):''))).join(', ')+(items.length>6?', …':'');
+      const stale=r.updated_at && (Date.now()-new Date(r.updated_at).getTime())>2*86400000;
+      return `<div style="margin-top:6px"><b>${escapeHtml(r.teacher_name||'?')}</b> · ${Number(r.pending_count)} log${Number(r.pending_count)===1?'':'s'}${list?' ('+list+')':''}
+        <span style="color:var(--text-muted)"> · phone last checked in ${escapeHtml(logUploadAgo(r.updated_at))}${stale?' — ask them to open the app with internet':''}${r.last_error?' · error: '+escapeHtml(String(r.last_error).slice(0,120)):''}</span></div>`;
+    }).join('')}
+    <div style="margin-top:6px;font-size:12px;color:var(--text-muted)">Their pay counts these as not logged until they arrive. Opening the app with internet sends them.</div></div>`;
+}
+(function(){
+  const orig=window.renderLogCoverage;
+  if(typeof orig!=='function') return;
+  window.renderLogCoverage=function(){
+    orig.apply(this, arguments);
+    const el=document.getElementById('log-coverage'); if(!el) return;
+    const add=()=>{ const old=el.querySelector('.lus-note'); if(old) old.remove(); const h=logUploadNoticeHtml(); if(h) el.insertAdjacentHTML('afterbegin', h); };
+    add();
+    const st=window.__logUploadStatus;
+    if(typeof session!=='undefined' && session && session.role==='admin' && window.supabaseClientV1 && (!st || Date.now()-st.at>60000) && !window.__logUploadLoading){
+      window.__logUploadLoading=true;
+      loadLogUploadStatus().then(add).finally(()=>{ window.__logUploadLoading=false; });
+    }
+  };
+})();
+if(typeof window!=='undefined' && typeof document!=='undefined'){
+  setInterval(()=>{ try{ updateLogWaitBanner(); }catch(_){} }, 3000);
+  setInterval(()=>{ try{ syncLogUploadStatusToSupabase(false); }catch(_){} }, 60000);
+  window.addEventListener('online', ()=>{ try{ updateLogWaitBanner(); syncLogUploadStatusToSupabase(true); }catch(_){} });
+  window.addEventListener('offline', ()=>{ try{ updateLogWaitBanner(); }catch(_){} });
+}
+
+// ── 2. Products taken from salary ───────────────────────────────────────
+// Mario (2 Jan 2027): "Ms Mariam took 5 water — deduct it from her salary
+// directly". The sale counts as normal (stock and revenue), and a deduction
+// with the same id stem comes off that month's pay: pd_sale_<sale id> for a
+// teacher, sa_sale_<sale id> for staff. Deleting the sale removes it.
+function salaryPayeeOptionsHtml(){
+  const teachers=(db.teacherProfiles||[]).filter(t=>(t.status||'active')!=='archived' && t.name).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
+  const staff=(typeof staffList==='function'?staffList():[]).filter(x=>(x.status||'active')!=='archived' && x.name).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
+  return '<option value="">Choose who</option>'
+    +(teachers.length?'<optgroup label="Teachers">'+teachers.map(t=>`<option value="t:${escapeAttr(t.name)}">${escapeHtml(t.name)}</option>`).join('')+'</optgroup>':'')
+    +(staff.length?'<optgroup label="Staff">'+staff.map(x=>`<option value="s:${escapeAttr(String(x.id))}">${escapeHtml(x.name)}${x.role?' · '+escapeHtml(x.role):''}</option>`).join('')+'</optgroup>':'');
+}
+function sellForChanged(){
+  const v=document.getElementById('sl-for')?.value;
+  const stu=document.getElementById('sl-student-wrap'), pay=document.getElementById('sl-payee-wrap');
+  if(stu) stu.style.display=v==='salary'?'none':'';
+  if(pay) pay.style.display=v==='salary'?'':'none';
+}
+function saleSalaryDeduction(saleId){
+  const id=String(saleId);
+  const t=(db.payrollDeductions||[]).find(d=>String(d.id)==='pd_sale_'+id);
+  if(t) return {kind:'teacher', rec:t, name:t.teacher};
+  const s=(db.staffAdjustments||[]).find(a=>String(a.id)==='sa_sale_'+id);
+  if(s) return {kind:'staff', rec:s, name:s.staffName};
+  return null;
+}
+function chargeSaleToSalary(sale, payee, productName){
+  const amount=(Number(sale.qty)||0)*(Number(sale.unitPrice)||0);
+  const reason=sale.qty+' × '+productName+' (products)';
+  const by=(typeof eventEditorName==='function'?eventEditorName():''), at=new Date().toISOString();
+  if(payee.kind==='teacher'){
+    const d={id:'pd_sale_'+sale.id, teacher:payee.name, month:sale.month, amount, reason, createdBy:by, createdAt:at};
+    payrollDeductionsList().push(d); syncPayrollDeductionToSupabase(d);
+  } else {
+    const st=staffById(payee.id);
+    const a={id:'sa_sale_'+sale.id, staffId:String(payee.id), staffName:st?st.name:payee.name, month:sale.month, kind:'deduction', amount, reason, createdBy:by, createdAt:at};
+    staffAdjustmentsList().push(a); staffCloud('staff_adjustments','upsert', staffAdjustmentPayload(a));
+  }
+}
+function readSalaryPayee(){
+  if(document.getElementById('sl-for')?.value!=='salary') return null;
+  const v=String(document.getElementById('sl-payee')?.value||'');
+  if(v.startsWith('t:')) return {kind:'teacher', name:v.slice(2)};
+  if(v.startsWith('s:')){ const st=staffById(v.slice(2)); return st ? {kind:'staff', id:String(st.id), name:st.name} : {kind:'none'}; }
+  return {kind:'none'};
+}
+function salaryAlreadyPaid(payee, month){
+  if(payee.kind==='staff') return !!(typeof staffPaidRecord==='function' && staffPaidRecord(payee.id, month));
+  const pp=db.payrollPaid||{};
+  return Object.keys(pp).some(k=>{ const v=pp[k]; return v && (v.paid||v===true) && k.toLowerCase().startsWith(String(payee.name).toLowerCase()+'_') && k.endsWith(month); });
+}
+
+// ── 3. Siblings & friends ───────────────────────────────────────────────
+// Mario (2 Jan 2027): link siblings and friends without typing one as the
+// other's parent. A group is {id, label:'sibling'|'friend', members:[{id,
+// name}], sendTo:<member id or ''>}. Kept in app_meta 'student_links' (no
+// SQL). Members are matched by id, then by EXACT name — ids change.
+function studentLinks(){ if(!Array.isArray(db.studentLinks)) db.studentLinks=[]; return db.studentLinks; }
+function studentLinkMemberMatches(m, s){
+  if(!m || !s) return false;
+  if(m.id!=null && String(m.id)===String(s.id)) return true;
+  return !!m.name && String(m.name).trim().toLowerCase()===String(s.name||'').trim().toLowerCase();
+}
+function studentLinkGroupOf(s){
+  if(!s) return null;
+  return studentLinks().find(g=>(g.members||[]).some(m=>studentLinkMemberMatches(m, s)))||null;
+}
+// The one group that holds every one of these students, if there is one.
+function studentLinkGroupFor(list){
+  const arr=(list||[]).filter(Boolean); if(arr.length<2) return null;
+  const g=studentLinkGroupOf(arr[0]);
+  return (g && arr.every(s=>studentLinkGroupOf(s)===g)) ? g : null;
+}
+function studentLinkStudents(g){
+  const active=(db.students||[]).filter(s=>(s.status||'active')!=='archived');
+  return (g.members||[]).map(m=>active.find(s=>m.id!=null && String(s.id)===String(m.id)) || active.find(s=>studentLinkMemberMatches({name:m.name}, s))).filter(Boolean);
+}
+function studentLinkSendMember(g){
+  if(!g || !g.sendTo) return null;
+  const m=(g.members||[]).find(x=>String(x.id)===String(g.sendTo) || (x.name && String(x.name)===String(g.sendToName||'')));
+  if(!m) return null;
+  return (db.students||[]).find(s=>studentLinkMemberMatches(m, s))||null;
+}
+function studentLinkSendPhone(g){ const s=studentLinkSendMember(g); return s ? reminderPhoneOf(s) : ''; }
+function studentLinkSendLabel(g){
+  const s=studentLinkSendMember(g); if(!s) return '';
+  return (reminderGoesToParent(s)?(s.first_name||s.name)+'\'s parent':(s.first_name||s.name))+' ('+reminderPhoneOf(s)+')';
+}
+function studentLinkBadge(s, big){
+  const g=studentLinkGroupOf(s); if(!g) return '';
+  const others=studentLinkStudents(g).filter(x=>!studentLinkMemberMatches({id:x.id,name:x.name}, s)).map(x=>x.first_name||String(x.name||'').split(' ')[0]);
+  if(!others.length) return '';
+  const ic=g.label==='friend'?'🤝':'👥', word=g.label==='friend'?'Friend':'Sibling';
+  return `${big?'<div style="margin-top:6px">':' '}<span class="badge badge-purple stl-badge" title="Linked — they renew together with one combined reminder. Tap to change." onclick="event.stopPropagation();openStudentLinks('${jsString(String(s.id))}')">${ic} ${word}${others.length>1?'s':''}: ${escapeHtml(others.join(', '))}</span>${big?'</div>':''}`;
+}
+async function syncStudentLinksToSupabase(){
+  if(!window.supabaseClientV1) return '';
+  try{
+    const {error}=await window.supabaseClientV1.from('app_meta').upsert([
+      {key:'student_links', value:'', value_string:JSON.stringify(studentLinks()), updated_at:new Date().toISOString()}], {onConflict:'key'});
+    return error ? error.message : '';
+  }catch(e){ return e.message; }
+}
+function refreshAfterLinks(){
+  save(); syncStudentLinksToSupabase();
+  ['renderStudents','renderRenewalsDue'].forEach(fn=>{ if(typeof window[fn]==='function'){ try{ window[fn](); }catch(_){} } });
+}
+function openStudentLinks(studentId){
+  const s=(db.students||[]).find(x=>String(x.id)===String(studentId)); if(!s) return;
+  const g=studentLinkGroupOf(s), sid=jsString(String(s.id));
+  const people=g ? studentLinkStudents(g) : [s];
+  const memberRows=g ? people.map(p=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--border)">
+      <span><b>${escapeHtml(p.name)}</b> <span style="color:var(--text-muted);font-size:12px">· ${escapeHtml(p.instrument||'')}${p.lesson_day?' · '+escapeHtml(p.lesson_day):''} · ${escapeHtml(reminderPhoneOf(p)||'no phone')}${reminderGoesToParent(p)?' (parent)':''}</span></span>
+      <button class="btn btn-sm" title="Take ${escapeAttr(p.name)} out of this group" onclick="unlinkStudent('${sid}','${jsString(String(p.id))}')">Unlink</button></div>`).join('') : '';
+  const phoneOpts=people.filter(p=>reminderPhoneOf(p)).map(p=>`<option value="${escapeAttr(String(p.id))}"${g && String(g.sendTo)===String(p.id)?' selected':''}>${escapeHtml(reminderGoesToParent(p)?(p.first_name||p.name)+'\'s parent':(p.first_name||p.name))} — ${escapeHtml(reminderPhoneOf(p))}</option>`).join('');
+  openModal('Siblings & friends — '+escapeHtml(s.name), `
+    <p style="color:var(--text-muted);font-size:13px;margin-bottom:12px">Linked students renew together in Renewals and get <b>one combined reminder</b> to the number you pick. Nobody is entered as anyone's parent.</p>
+    ${g?`<div style="margin-bottom:12px">
+      <div class="form-field"><label for="stl-label">They are</label><select id="stl-label" onchange="saveStudentLinkSettings('${sid}')"><option value="sibling"${g.label!=='friend'?' selected':''}>👥 Siblings</option><option value="friend"${g.label==='friend'?' selected':''}>🤝 Friends</option></select></div>
+      ${memberRows}
+      <div class="form-field" style="margin-top:10px"><label for="stl-send">Send the combined reminder to</label><select id="stl-send" onchange="saveStudentLinkSettings('${sid}')"><option value="">Choose a number</option>${phoneOpts}</select></div>
+    </div>`:''}
+    <div class="form-field"><label for="stl-q">${g?'+ Add someone else':'Link with'}</label>
+      <input id="stl-q" placeholder="Type a student's name" autocomplete="off" oninput="filterStudentLinkSearch('${sid}')">
+      <div id="stl-results" style="margin-top:4px"></div></div>
+    ${g?'':`<div class="form-field"><label for="stl-label">They are</label><select id="stl-label"><option value="sibling">👥 Siblings</option><option value="friend">🤝 Friends</option></select></div>`}`);
+}
+function filterStudentLinkSearch(studentId){
+  const q=String(document.getElementById('stl-q')?.value||'').trim().toLowerCase();
+  const box=document.getElementById('stl-results'); if(!box) return;
+  if(!q){ box.innerHTML=''; return; }
+  const me=(db.students||[]).find(x=>String(x.id)===String(studentId));
+  const g=me?studentLinkGroupOf(me):null;
+  const seen=new Set();
+  const hits=(db.students||[]).filter(x=>(x.status||'active')!=='archived' && String(x.name||'').toLowerCase().includes(q)
+    && String(x.id)!==String(studentId) && !(g && studentLinkGroupOf(x)===g))
+    .filter(x=>{ const k=String(x.name||'').trim().toLowerCase(); if(seen.has(k)) return false; seen.add(k); return true; })   // one row per person, not per course
+    .slice(0,6);
+  box.innerHTML=hits.length ? hits.map(x=>{ const other=studentLinkGroupOf(x);
+      return `<div onclick="linkStudents('${jsString(String(studentId))}','${jsString(String(x.id))}')" style="padding:7px 9px;cursor:pointer;border:1px solid var(--border);border-radius:6px;margin-bottom:4px;font-size:13px">
+        ${escapeHtml(x.name)} <span style="color:var(--text-muted)">· ${escapeHtml(x.instrument||'')}${other?' · already linked with others — they join this group':''}</span></div>`; }).join('')
+    : '<div style="font-size:12px;color:var(--text-muted)">No match.</div>';
+}
+function linkStudents(aId, bId){
+  const a=(db.students||[]).find(x=>String(x.id)===String(aId)), b=(db.students||[]).find(x=>String(x.id)===String(bId));
+  if(!a || !b){ showToast('Could not find that student.'); return; }
+  const ga=studentLinkGroupOf(a), gb=studentLinkGroupOf(b);
+  const label=document.getElementById('stl-label')?.value==='friend' ? 'friend' : 'sibling';
+  const mem=s=>({id:String(s.id), name:s.name||''});
+  if(ga && gb && ga!==gb){
+    // Two groups meet: one group with everyone.
+    (gb.members||[]).forEach(m=>{ if(!(ga.members||[]).some(x=>studentLinkMemberMatches(x, {id:m.id, name:m.name}))) ga.members.push(m); });
+    db.studentLinks=studentLinks().filter(g=>g!==gb);
+  } else if(ga){ if(!gb) ga.members.push(mem(b)); }
+  else if(gb){ gb.members.push(mem(a)); }
+  else {
+    // Default number: a parent phone in the group if there is one, else the first student's own.
+    const pick=[a,b].find(reminderGoesToParent) || [a,b].find(s=>reminderPhoneOf(s));
+    studentLinks().push({id:'sl_'+uniqueIdPart(), label, members:[mem(a), mem(b)], sendTo:pick?String(pick.id):'', sendToName:pick?pick.name:'', createdAt:new Date().toISOString()});
+  }
+  refreshAfterLinks(); openStudentLinks(aId);
+  showToast('Linked '+(a.first_name||a.name)+' and '+(b.first_name||b.name)+'.');
+}
+function saveStudentLinkSettings(studentId){
+  const s=(db.students||[]).find(x=>String(x.id)===String(studentId)); const g=studentLinkGroupOf(s); if(!g) return;
+  g.label=document.getElementById('stl-label')?.value==='friend' ? 'friend' : 'sibling';
+  const send=String(document.getElementById('stl-send')?.value||'');
+  const who=(db.students||[]).find(x=>String(x.id)===send);
+  g.sendTo=send; g.sendToName=who?who.name:'';
+  refreshAfterLinks();
+  showToast('Saved.');
+}
+function unlinkStudent(studentId, memberId){
+  const s=(db.students||[]).find(x=>String(x.id)===String(studentId)); const g=studentLinkGroupOf(s); if(!g) return;
+  const who=(db.students||[]).find(x=>String(x.id)===String(memberId));
+  if(!who) return;
+  const left=(g.members||[]).filter(m=>!studentLinkMemberMatches(m, who));
+  if(!confirm(left.length<2 ? 'Unlink '+who.name+'? This ends the group — they\'ll renew and get reminders separately again.' : 'Take '+who.name+' out of this group?')) return;
+  if(left.length<2){
+    if(typeof logRecordDeletion==='function') logRecordDeletion('studentLinkGroup', g, 'Unlinked');
+    db.studentLinks=studentLinks().filter(x=>x!==g);
+  } else {
+    g.members=left;
+    if(String(g.sendTo)===String(who.id)){ g.sendTo=''; g.sendToName=''; }
+  }
+  refreshAfterLinks();
+  const stay=String(studentId)===String(memberId) ? null : studentId;
+  if(stay && studentLinkGroupOf(s)) openStudentLinks(stay); else closeModal();
 }
 </script>
 
